@@ -535,6 +535,9 @@ def allITilde4 : List Mat4 :=
 
 theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 2000000 in
+theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
         allITilde4.contains (Mat4.mul A B) := by decide
@@ -543,8 +546,10 @@ def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
     allITilde4.any fun B => decide (Mat4.mul A B = Mat4.id) && decide (Mat4.mul B A = Mat4.id)
 
+set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 2000000 in
 theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
+
 
 /-! ### 5. Absorbing Markov Chain, Reflection Positivity, Yaglom Spectrum & Z^3 Isotropy -/
 
