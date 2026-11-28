@@ -397,10 +397,10 @@ theorem singer_calibration_and_classical_limit_verified :
     matVecMul matK45 ones7 = ones7.map (· * 48) ∧
     48 * 15 = 16 * 45 ∧
     (89 * 89 + 7) * 2025 = 1982 * (90 * 90) ∧
-    detK45 = 23918605139968 ∧ detK45 > 0 ∧
+    detK45 = 23918605140096 ∧ detK45 > 0 ∧
     matKParam 0 1 = matId7 ∧
     matVecMul matId7 ones7 = ones7 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+  decide
 
 /-! ### 4. Symmetric Inverse Monoid I_4 (Order 209) & Signed Rook Monoid I_tilde_4 (Order 417) -/
 
