@@ -523,7 +523,7 @@ theorem ITilde4_closed_under_mul :
 
 def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
-    allITilde4.any fun B => Mat4.mul A B == Mat4.id && Mat4.mul B A == Mat4.id
+    allITilde4.any fun B => decide (Mat4.mul A B = Mat4.id) && decide (Mat4.mul B A = Mat4.id)
 
 theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
 
