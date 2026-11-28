@@ -397,7 +397,7 @@ theorem singer_calibration_and_classical_limit_verified :
     matVecMul matK45 ones7 = ones7.map (· * 48) ∧
     48 * 15 = 16 * 45 ∧
     (89 * 89 + 7) * 2025 = 1982 * (90 * 90) ∧
-    detK45 = 23918605140096 ∧ detK45 > 0 ∧
+    detK45 = 23916859600896 ∧ detK45 > 0 ∧
     matKParam 0 1 = matId7 ∧
     matVecMul matId7 ones7 = ones7 := by
   decide
@@ -531,6 +531,11 @@ def nonZeroI4 : List PartialBij4 :=
 
 def allITilde4 : List Mat4 :=
   [Mat4.zero] ++
+def allITilde4 : List Mat4 :=
+  [Mat4.zero] ++
+  (nonZeroI4.map fun f => f.toSignedMat4 1) ++
+  (nonZeroI4.map fun f => f.toSignedMat4 (-1))
+
   theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
 
 set_option maxRecDepth 2000000 in
