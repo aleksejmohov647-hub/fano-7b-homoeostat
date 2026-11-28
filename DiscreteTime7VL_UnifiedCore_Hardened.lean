@@ -512,10 +512,9 @@ def nonZeroI4 : List PartialBij4 :=
 
 def allITilde4 : List Mat4 :=
   [Mat4.zero] ++
-  (nonZeroI4.flatMap fun f => [f.toSignedMat4 1, f.toSignedMat4 (-1)])
+  theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
 
-theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
-
+set_option maxRecDepth 2000000 in
 theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
@@ -525,7 +524,8 @@ def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
     allITilde4.any fun B => decide (Mat4.mul A B = Mat4.id) && decide (Mat4.mul B A = Mat4.id)
 
-theorem units_ITilde4_order : unitsITilde4.length = 48 := by native_decide
+set_option maxRecDepth 2000000 in
+theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
 
 /-! ### 5. Absorbing Markov Chain, Reflection Positivity, Yaglom Spectrum & Z^3 Isotropy -/
 
@@ -603,6 +603,8 @@ theorem invariants_check :
 
 /-! ### 6. Combinatorial Space-Time Inversion Duality Bridge (4x3 <-> 3x4 => chi = 16/15) -/
 
+/-! ### 6. Combinatorial Space-Time Inversion Duality Bridge (4x3 <-> 3x4 => chi = 16/15) -/
+
 def invBaseDeficit : Nat := 4 - 3
 def totalMarkovCycleWeight : Nat := piFull48.foldl (· + ·) 0
 def observerCalibrationDenom : Nat := totalMarkovCycleWeight - F_vac.length
@@ -615,6 +617,7 @@ theorem spacetime_inversion_duality_bridge :
     totalMarkovCycleWeight * 15 = 16 * observerCalibrationDenom ∧
     matKParam invBaseDeficit observerCalibrationDenom = matK45 ∧
     matKParam 0 1 = matId7 := by
+  rw [units_ITilde4_order]
   decide
 
 end DiscreteTime7VL_UnifiedCore
