@@ -389,7 +389,7 @@ def matMul (a b : List (List Nat)) : List (List Nat) :=
 def matVecMul (m : List (List Nat)) (v : List Nat) : List Nat :=
   m.map fun row => (List.zipWith (· * ·) row v).foldl (· + ·) 0
 
-ones7 : List Nat := [1, 1, 1, 1, 1, 1, 1]
+def ones7 : List Nat := [1, 1, 1, 1, 1, 1, 1]
 def detK45 : Nat := 48 * (89 * 89 + 7) ^ 3
 
 theorem singer_calibration_and_classical_limit_verified :
@@ -400,7 +400,7 @@ theorem singer_calibration_and_classical_limit_verified :
     detK45 = 23918605139968 ∧ detK45 > 0 ∧
     matKParam 0 1 = matId7 ∧
     matVecMul matId7 ones7 = ones7 := by
-  decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
 /-! ### 4. Symmetric Inverse Monoid I_4 (Order 209) & Signed Rook Monoid I_tilde_4 (Order 417) -/
 
@@ -416,11 +416,24 @@ theorem inverse_monoid_I4_order :
     cardInverseMonoid4 = 209 ∧ 2 * cardInverseMonoid4 - 1 = 417 := by decide
 
 structure Mat4 where
-  a00 : Int; a01 : Int; a02 : Int; a03 : Int
-  a10 : Int; a11 : Int; a12 : Int; a13 : Int
-  a20 : Int; a21 : Int; a22 : Int; a23 : Int
-  a30 : Int; a31 : Int; a32 : Int; a33 : Int
+  a00 : Int
+  a01 : Int
+  a02 : Int
+  a03 : Int
+  a10 : Int
+  a11 : Int
+  a12 : Int
+  a13 : Int
+  a20 : Int
+  a21 : Int
+  a22 : Int
+  a23 : Int
+  a30 : Int
+  a31 : Int
+  a32 : Int
+  a33 : Int
   deriving DecidableEq, BEq
+
 
 def Mat4.zero : Mat4 :=
   { a00 := 0, a01 := 0, a02 := 0, a03 := 0
@@ -475,7 +488,10 @@ theorem mat4_mul_assoc (A B C : Mat4) :
           dot4_assoc .., dot4_assoc .., dot4_assoc .., dot4_assoc ..⟩
 
 structure PartialBij4 where
-  y0 : Fin 5; y1 : Fin 5; y2 : Fin 5; y3 : Fin 5
+  y0 : Fin 5
+  y1 : Fin 5
+  y2 : Fin 5
+  y3 : Fin 5
   deriving DecidableEq, BEq
 
 def allFin5 : List (Fin 5) :=
