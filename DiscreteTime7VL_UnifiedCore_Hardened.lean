@@ -397,7 +397,7 @@ theorem singer_calibration_and_classical_limit_verified :
     matVecMul matK45 ones7 = ones7.map (· * 48) ∧
     48 * 15 = 16 * 45 ∧
     (89 * 89 + 7) * 2025 = 1982 * (90 * 90) ∧
-    detK45 = 23918605140096 ∧ detK45 > 0 ∧
+    detK45 = 23918402052096 ∧ detK45 > 0 ∧
     matKParam 0 1 = matId7 ∧
     matVecMul matId7 ones7 = ones7 := by
   decide
@@ -529,20 +529,12 @@ def PartialBij4.toSignedMat4 (f : PartialBij4) (eps : Int) : Mat4 :=
 def nonZeroI4 : List PartialBij4 :=
   allI4.filter fun f => !(f.y0.val == 4 && f.y1.val == 4 && f.y2.val == 4 && f.y3.val == 4)
 
-def ones7 : List Nat := [1, 1, 1, 1, 1, 1, 1]
-def detK45 : Nat := 48 * (89 * 89 + 7) ^ 3
+def allITilde4 : List Mat4 :=
+  [Mat4.zero] ++
+  (nonZeroI4.flatMap fun f => [f.toSignedMat4 1, f.toSignedMat4 (-1)])
 
-theorem singer_calibration_and_classical_limit_verified :
-    matMul matA (transpose matA) = mat2IPlusJ ∧
-    matVecMul matK45 ones7 = ones7.map (· * 48) ∧
-    48 * 15 = 16 * 45 ∧
-    (89 * 89 + 7) * 2025 = 1982 * (90 * 90) ∧
-    detK45 = 23918605140096 ∧ detK45 > 0 ∧
-    matKParam 0 1 = matId7 ∧
-    matVecMul matId7 ones7 = ones7 := by
-  decide
-set_option maxRecDepth 2000000 in
-theorem ITilde4_closed_under_mul :
+theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
+
     allITilde4.all fun A =>
       allITilde4.all fun B =>
         allITilde4.contains (Mat4.mul A B) := by decide
