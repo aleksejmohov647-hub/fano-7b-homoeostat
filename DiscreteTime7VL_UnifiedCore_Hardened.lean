@@ -1,5 +1,7 @@
-/-!
 set_option maxRecDepth 2000000
+
+/-!
+
   7VL: Combinatorial Foundations of Discrete Time (Unified Verified Core v5.7)
   Author: Alex Mokhov (ORCID: 0009-0005-7759-1974)
   Environment: Standalone Lean 4 (Init only, zero external dependencies, zero sorry)
@@ -387,7 +389,7 @@ def matMul (a b : List (List Nat)) : List (List Nat) :=
 def matVecMul (m : List (List Nat)) (v : List Nat) : List Nat :=
   m.map fun row => (List.zipWith (· * ·) row v).foldl (· + ·) 0
 
-def ones7 : List Nat := [1, 1, 1, 1, 1, 1, 1]
+ones7 : List Nat := [1, 1, 1, 1, 1, 1, 1]
 def detK45 : Nat := 48 * (89 * 89 + 7) ^ 3
 
 theorem singer_calibration_and_classical_limit_verified :
