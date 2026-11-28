@@ -1,4 +1,5 @@
 /-!
+set_option maxRecDepth 2000000
   7VL: Combinatorial Foundations of Discrete Time (Unified Verified Core v5.7)
   Author: Alex Mokhov (ORCID: 0009-0005-7759-1974)
   Environment: Standalone Lean 4 (Init only, zero external dependencies, zero sorry)
