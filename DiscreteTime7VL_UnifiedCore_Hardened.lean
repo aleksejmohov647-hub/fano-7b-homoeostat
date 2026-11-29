@@ -565,10 +565,8 @@ def rowMulVec4 (a r0 r1 r2 r3 : Int × Int × Int × Int) : Int × Int × Int ×
 theorem negVec4_valid (v : Int × Int × Int × Int) (hv : isValidVec4 v = true) :
     isValidVec4 (-v.1, -v.2.1, -v.2.2.1, -v.2.2.2) = true := by
   rcases v with ⟨x0, x1, x2, x3⟩
-  simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hv ⊢
-  rcases hv with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
-                 ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
-                 ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;> simp
+  simp only [isValidVec4, Bool.or_eq_true, decide_eq_true_eq] at hv ⊢
+  omega
 
 theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
     (ha : isValidVec4 a = true)
@@ -587,14 +585,11 @@ theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
   · simpa [rowMulVec4] using hr3
   · simpa [rowMulVec4] using negVec4_valid _ hr3
 
+ set_option maxHeartbeats 2000000 in
 theorem mul_isSignedPartialBij (A B : Mat4)
     (hA : A.isSignedPartialBij = true) (hB : B.isSignedPartialBij = true) :
     (Mat4.mul A B).isSignedPartialBij = true := by
-  simp only [Mat4.isSignedPartialBij, Bool.and_eq_true] at hA hB ⊢
-  rcases hA with ⟨⟨⟨⟨⟨⟨⟨ha0, ha1⟩, ha2⟩, ha3⟩, hac0⟩, hac1⟩, hac2⟩, hac3⟩
-  rcases hB with ⟨⟨⟨⟨⟨⟨⟨hb0, hb1⟩, hb2⟩, hb3⟩, hbc0⟩, hbc1⟩, hbc2⟩, hbc3⟩
-  refine ⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
-  · exact rowMulVec4_valid _ _ _ _ _ ha0 hb0 hb1 hb2 hb3
+ · exact rowMulVec4_valid _ _ _ _ _ ha0 hb0 hb1 hb2 hb3
   · exact rowMulVec4_valid _ _ _ _ _ ha1 hb0 hb1 hb2 hb3
   · exact rowMulVec4_valid _ _ _ _ _ ha2 hb0 hb1 hb2 hb3
   · exact rowMulVec4_valid _ _ _ _ _ ha3 hb0 hb1 hb2 hb3
