@@ -562,30 +562,30 @@ def rowMulVec4 (a r0 r1 r2 r3 : Int × Int × Int × Int) : Int × Int × Int ×
    a.1 * r0.2.2.1 + a.2.1 * r1.2.2.1 + a.2.2.1 * r2.2.2.1 + a.2.2.2 * r3.2.2.1,
    a.1 * r0.2.2.2 + a.2.1 * r1.2.2.2 + a.2.2.1 * r2.2.2.2 + a.2.2.2 * r3.2.2.2)
 
+theorem negVec4_valid (v : Int × Int × Int × Int) (hv : isValidVec4 v = true) :
+    isValidVec4 (-v.1, -v.2.1, -v.2.2.1, -v.2.2.2) = true := by
+  rcases v with ⟨x0, x1, x2, x3⟩
+  simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hv ⊢
+  rcases hv with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+                 ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+                 ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;> simp
+
 theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
     (ha : isValidVec4 a = true)
     (hr0 : isValidVec4 r0 = true) (hr1 : isValidVec4 r1 = true)
     (hr2 : isValidVec4 r2 = true) (hr3 : isValidVec4 r3 = true) :
     isValidVec4 (rowMulVec4 a r0 r1 r2 r3) = true := by
-  rcases r0 with ⟨x0, x1, x2, x3⟩
-  rcases r1 with ⟨y0, y1, y2, y3⟩
-  rcases r2 with ⟨z0, z1, z2, z3⟩
-  rcases r3 with ⟨w0, w1, w2, w3⟩
   simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq] at ha
   rcases ha with (((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl
   · simp [rowMulVec4, isValidVec4]
   · simpa [rowMulVec4] using hr0
-  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr0 ⊢
-    omega
+  · simpa [rowMulVec4] using negVec4_valid _ hr0
   · simpa [rowMulVec4] using hr1
-  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr1 ⊢
-    omega
+  · simpa [rowMulVec4] using negVec4_valid _ hr1
   · simpa [rowMulVec4] using hr2
-  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr2 ⊢
-    omega
+  · simpa [rowMulVec4] using negVec4_valid _ hr2
   · simpa [rowMulVec4] using hr3
-  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr3 ⊢
-    omega
+  · simpa [rowMulVec4] using negVec4_valid _ hr3
 
 theorem mul_isSignedPartialBij (A B : Mat4)
     (hA : A.isSignedPartialBij = true) (hB : B.isSignedPartialBij = true) :
@@ -598,10 +598,14 @@ theorem mul_isSignedPartialBij (A B : Mat4)
   · exact rowMulVec4_valid _ _ _ _ _ ha1 hb0 hb1 hb2 hb3
   · exact rowMulVec4_valid _ _ _ _ _ ha2 hb0 hb1 hb2 hb3
   · exact rowMulVec4_valid _ _ _ _ _ ha3 hb0 hb1 hb2 hb3
-  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc0 hac0 hac1 hac2 hac3
-  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc1 hac0 hac1 hac2 hac3
-  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc2 hac0 hac1 hac2 hac3
-  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc3 hac0 hac1 hac2 hac3
+  · have h := rowMulVec4_valid _ _ _ _ _ hbc0 hac0 hac1 hac2 hac3
+    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
+  · have h := rowMulVec4_valid _ _ _ _ _ hbc1 hac0 hac1 hac2 hac3
+    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
+  · have h := rowMulVec4_valid _ _ _ _ _ hbc2 hac0 hac1 hac2 hac3
+    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
+  · have h := rowMulVec4_valid _ _ _ _ _ hbc3 hac0 hac1 hac2 hac3
+    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
 
 theorem ITilde4_all_valid :
     allITilde4.all Mat4.isSignedPartialBij = true := by decide
