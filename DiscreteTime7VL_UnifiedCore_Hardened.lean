@@ -604,15 +604,15 @@ theorem mul_isSignedPartialBij (A B : Mat4)
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
   · have h := rowMulVec4_valid _ _ _ _ _ ha3 hb0 hb1 hb2 hb3
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
-  · have h := rowMulVec4_valid _ _ _ _ _ hb4 ha0 ha1 ha2 ha3
+  · have h := rowMulVec4_valid _ _ _ _ _ hb4 ha4 ha5 ha6 ha7
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
-  · have h := rowMulVec4_valid _ _ _ _ _ hb5 ha0 ha1 ha2 ha3
+  · have h := rowMulVec4_valid _ _ _ _ _ hb5 ha4 ha5 ha6 ha7
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
-  · have h := rowMulVec4_valid _ _ _ _ _ hb6 ha0 ha1 ha2 ha3
+  · have h := rowMulVec4_valid _ _ _ _ _ hb6 ha4 ha5 ha6 ha7
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
-  · have h := rowMulVec4_valid _ _ _ _ _ hb7 ha0 ha1 ha2 ha3
+  · have h := rowMulVec4_valid _ _ _ _ _ hb7 ha4 ha5 ha6 ha7
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
- 
+
 
 
 theorem ITilde4_all_valid :
