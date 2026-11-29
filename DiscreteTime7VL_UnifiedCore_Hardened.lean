@@ -565,7 +565,7 @@ def rowMulVec4 (a r0 r1 r2 r3 : Int × Int × Int × Int) : Int × Int × Int ×
 theorem negVec4_valid (v : Int × Int × Int × Int) (hv : isValidVec4 v = true) :
     isValidVec4 (-v.1, -v.2.1, -v.2.2.1, -v.2.2.2) = true := by
   rcases v with ⟨x0, x1, x2, x3⟩
-  simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hv ⊢
+  simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq, or_assoc] at hv ⊢
   rcases hv with ht | ht | ht | ht | ht | ht | ht | ht | ht <;> simp_all
 
 
