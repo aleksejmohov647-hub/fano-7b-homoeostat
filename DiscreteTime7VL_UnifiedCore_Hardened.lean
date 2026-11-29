@@ -568,8 +568,19 @@ theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
     (hr2 : isValidVec4 r2 = true) (hr3 : isValidVec4 r3 = true) :
     isValidVec4 (rowMulVec4 a r0 r1 r2 r3) = true := by
   simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq] at ha
-  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr0 hr1 hr2 hr3 ⊢ <;>
+  rcases ha with (((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl
+  · simp [rowMulVec4, isValidVec4]
+  · simpa [rowMulVec4] using hr0
+  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr0 ⊢
+    omega
+  · simpa [rowMulVec4] using hr1
+  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr1 ⊢
+    omega
+  · simpa [rowMulVec4] using hr2
+  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr2 ⊢
+    omega
+  · simpa [rowMulVec4] using hr3
+  · simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr3 ⊢
     omega
 
 theorem mul_isSignedPartialBij (A B : Mat4)
@@ -595,14 +606,13 @@ theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
         (Mat4.mul A B).isSignedPartialBij := by
-  rw [List.all_eq_true]
+  have hValid : allITilde4.all Mat4.isSignedPartialBij = true := ITilde4_all_valid
+  rw [List.all_eq_true] at hValid ⊢
   intro A hA
   rw [List.all_eq_true]
   intro B hB
-  rw [List.all_eq_true] at ITilde4_all_valid
-  exact mul_isSignedPartialBij A B (ITilde4_all_valid A hA) (ITilde4_all_valid B hB)
-
-def unitsITilde4 : List Mat4 :=
+  exact mul_isSignedPartialBij A B (hValid A hA) (hValid B hB)
+ 
   allITilde4.filter fun A =>
     Mat4.mul A A.transpose == Mat4.id && Mat4.mul A.transpose A == Mat4.id
 
@@ -611,6 +621,12 @@ theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
 def matVecMulInt (m : List (List Int)) (v : List Int) : List Int :=
   m.map fun row => (List.zipWith (· * ·) row v).foldl (· + ·) 0
 
+
+def pMacro240 : List (List Nat) :=
+  [[150, 30, 30, 30],
+   [60, 120, 60, 0],
+   [32, 32, 120, 56],
+   [53, 0, 93, 94]]
 
 def piFull48 : List Nat := [16, 8, 15, 9]
 
