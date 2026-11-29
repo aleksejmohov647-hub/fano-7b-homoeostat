@@ -567,6 +567,10 @@ theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
     (hr0 : isValidVec4 r0 = true) (hr1 : isValidVec4 r1 = true)
     (hr2 : isValidVec4 r2 = true) (hr3 : isValidVec4 r3 = true) :
     isValidVec4 (rowMulVec4 a r0 r1 r2 r3) = true := by
+  rcases r0 with ⟨x0, x1, x2, x3⟩
+  rcases r1 with ⟨y0, y1, y2, y3⟩
+  rcases r2 with ⟨z0, z1, z2, z3⟩
+  rcases r3 with ⟨w0, w1, w2, w3⟩
   simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq] at ha
   rcases ha with (((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl
   · simp [rowMulVec4, isValidVec4]
@@ -612,7 +616,8 @@ theorem ITilde4_closed_under_mul :
   rw [List.all_eq_true]
   intro B hB
   exact mul_isSignedPartialBij A B (hValid A hA) (hValid B hB)
- 
+
+def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
     Mat4.mul A A.transpose == Mat4.id && Mat4.mul A.transpose A == Mat4.id
 
@@ -624,9 +629,9 @@ def matVecMulInt (m : List (List Int)) (v : List Int) : List Int :=
 
 def pMacro240 : List (List Nat) :=
   [[150, 30, 30, 30],
-   [60, 120, 60, 0],
-   [32, 32, 120, 56],
-   [53, 0, 93, 94]]
+,
+ ,
+ ]
 
 def piFull48 : List Nat := [16, 8, 15, 9]
 
