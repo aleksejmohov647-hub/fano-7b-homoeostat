@@ -595,7 +595,7 @@ theorem mul_isSignedPartialBij (A B : Mat4)
   simp only [Mat4.isSignedPartialBij, Bool.and_eq_true] at hA hB ⊢
   rcases hA with ⟨⟨⟨⟨⟨⟨⟨ha0, ha1⟩, ha2⟩, ha3⟩, ha4⟩, ha5⟩, ha6⟩, ha7⟩
   rcases hB with ⟨⟨⟨⟨⟨⟨⟨hb0, hb1⟩, hb2⟩, hb3⟩, hb4⟩, hb5⟩, hb6⟩, hb7⟩
-    refine ⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
   · have h := rowMulVec4_valid _ _ _ _ _ ha0 hb0 hb1 hb2 hb3
     simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
   · have h := rowMulVec4_valid _ _ _ _ _ ha1 hb0 hb1 hb2 hb3
