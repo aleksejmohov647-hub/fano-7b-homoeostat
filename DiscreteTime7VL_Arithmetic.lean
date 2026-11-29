@@ -128,31 +128,28 @@ theorem perron_eigenvalue_pow (eps den : Nat) : ∀ k : Nat,
     simp only [powCirc7, powNat] at ih hstep ⊢
     rw [hstep, ih]
 
-theorem observer_k_step_spectral_law (k : Nat) :
-    (powCirc7 1 45 k).rowSum * powNat 15 k =
-      powNat 16 k * powNat 45 k := by
-  have hp := perron_eigenvalue_pow 1 45 k
-  dsimp at hp ⊢
-  rw [hp]
-  induction k with
-  | zero => simp [powNat]
-  | succ n ih =>
-    have hsum : (powCirc7 1 45 n).rowSum = powNat (45 + 3 * 1) n :=
-      perron_eigenvalue_pow 1 45 n
-    have ih' : powNat (45 + 3 * 1) n * powNat 15 n = powNat 16 n * powNat 45 n := ih hsum
+theorem observer_k_step_spectral_law : ∀ k : Nat,
+    powNat 48 k * powNat 15 k = powNat 16 k * powNat 45 k
+  | 0 => by simp [powNat]
+  | n + 1 => by
+    have ih := observer_k_step_spectral_law n
     simp only [powNat]
-    have h48 : 45 + 3 * 1 = 16 * 3 := by decide
+    have h48 : 48 = 16 * 3 := by decide
     have h45 : 45 = 15 * 3 := by decide
-    calc ((45 + 3 * 1) * powNat (45 + 3 * 1) n) * (15 * powNat 15 n)
-        = (16 * 3 * powNat (45 + 3 * 1) n) * (15 * powNat 15 n) := by rw [h48]
-      _ = (16 * 15 * 3) * (powNat (45 + 3 * 1) n * powNat 15 n) := by
+    calc (48 * powNat 48 n) * (15 * powNat 15 n)
+        = (16 * 3 * powNat 48 n) * (15 * powNat 15 n) := by rw [h48]
+      _ = (16 * (15 * 3)) * (powNat 48 n * powNat 15 n) := by
           simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-      _ = (16 * (15 * 3)) * (powNat 16 n * powNat 45 n) := by
-          rw [ih']
-          simp only [Nat.mul_assoc]
-      _ = (16 * 45) * (powNat 16 n * powNat 45 n) := by rw [← h45]
+      _ = (16 * 45) * (powNat 16 n * powNat 45 n) := by rw [← h45, ih]
       _ = (16 * powNat 16 n) * (45 * powNat 45 n) := by
           simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+
+theorem observer_k_step_operator_law (k : Nat) :
+    (powCirc7 1 45 k).rowSum * powNat 15 k = powNat 16 k * powNat 45 k := by
+  have hp := perron_eigenvalue_pow 1 45 k
+  have hbase : 45 + 3 * 1 = 48 := by decide
+  rw [hp, hbase]
+  exact observer_k_step_spectral_law k
 
 /-! ### 4. Pigeonhole-Deficit 7VL Arithmetic & Emergent Peano Limit -/
 
