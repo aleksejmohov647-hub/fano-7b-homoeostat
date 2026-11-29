@@ -597,18 +597,23 @@ theorem mul_isSignedPartialBij (A B : Mat4)
   rcases hB with ⟨⟨⟨⟨⟨⟨⟨hb0, hb1⟩, hb2⟩, hb3⟩, hb4⟩, hb5⟩, hb6⟩, hb7⟩
   refine ⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
 
- · exact rowMulVec4_valid _ _ _ _ _ ha0 hb0 hb1 hb2 hb3
-  · exact rowMulVec4_valid _ _ _ _ _ ha1 hb0 hb1 hb2 hb3
-  · exact rowMulVec4_valid _ _ _ _ _ ha2 hb0 hb1 hb2 hb3
-  · exact rowMulVec4_valid _ _ _ _ _ ha3 hb0 hb1 hb2 hb3
-  · have h := rowMulVec4_valid _ _ _ _ _ hbc0 hac0 hac1 hac2 hac3
-    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
-  · have h := rowMulVec4_valid _ _ _ _ _ hbc1 hac0 hac1 hac2 hac3
-    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
-  · have h := rowMulVec4_valid _ _ _ _ _ hbc2 hac0 hac1 hac2 hac3
-    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
-  · have h := rowMulVec4_valid _ _ _ _ _ hbc3 hac0 hac1 hac2 hac3
-    simp only [Mat4.mul, rowMulVec4, Int.mul_comm] at h ⊢; exact h
+  · have h := rowMulVec4_valid _ _ _ _ ha0 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha1 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha2 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha3 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha4 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha5 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha6 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+  · have h := rowMulVec4_valid _ _ _ _ ha7 hb0 hb1 hb2 hb3 hb4 hb5 hb6 hb7
+    simpa [Mat4.mul, rowMulVec4, Int.mul_comm] using h
+
 
 theorem ITilde4_all_valid :
     allITilde4.all Mat4.isSignedPartialBij = true := by decide
@@ -654,6 +659,7 @@ def pCond12Int : List (List Int) :=
 
 def piStar13 : List Nat := [4, 3, 3, 3]
 def v4Eigen : List Int := [9, -4, -4, -4]
+def piFull48 : List Nat :=
 
 theorem markov_reflection_positivity_and_yaglom_verified :
     pMacro240.all (fun r => r.foldl (· + ·) 0 == 240) = true ∧
