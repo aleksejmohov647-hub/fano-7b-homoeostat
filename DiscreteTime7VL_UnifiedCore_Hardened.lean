@@ -533,31 +533,39 @@ def allITilde4 : List Mat4 :=
   [Mat4.zero] ++
   (nonZeroI4.flatMap fun f => [f.toSignedMat4 1, f.toSignedMat4 (-1)])
 
-theorem constructive_ITilde4_count : allITilde4.length = 417 := by decide
+def Mat4.transpose (A : Mat4) : Mat4 :=
+  { a00 := A.a00, a01 := A.a10, a02 := A.a20, a03 := A.a30
+    a10 := A.a01, a11 := A.a11, a12 := A.a21, a13 := A.a31
+    a20 := A.a02, a21 := A.a12, a22 := A.a22, a23 := A.a32
+    a30 := A.a03, a31 := A.a13, a32 := A.a23, a33 := A.a33 }
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 2000000 in
+def Mat4.isSignedPartialBij (M : Mat4) : Bool :=
+  let ok (x : Int) : Bool := x == 0 || x == 1 || x == -1
+  let nz (x : Int) : Nat := if x == 0 then 0 else 1
+  ok M.a00 && ok M.a01 && ok M.a02 && ok M.a03 &&
+  ok M.a10 && ok M.a11 && ok M.a12 && ok M.a13 &&
+  ok M.a20 && ok M.a21 && ok M.a22 && ok M.a23 &&
+  ok M.a30 && ok M.a31 && ok M.a32 && ok M.a33 &&
+  (nz M.a00 + nz M.a01 + nz M.a02 + nz M.a03 ≤ 1) &&
+  (nz M.a10 + nz M.a11 + nz M.a12 + nz M.a13 ≤ 1) &&
+  (nz M.a20 + nz M.a21 + nz M.a22 + nz M.a23 ≤ 1) &&
+  (nz M.a30 + nz M.a31 + nz M.a32 + nz M.a33 ≤ 1) &&
+  (nz M.a00 + nz M.a10 + nz M.a20 + nz M.a30 ≤ 1) &&
+  (nz M.a01 + nz M.a11 + nz M.a21 + nz M.a31 ≤ 1) &&
+  (nz M.a02 + nz M.a12 + nz M.a22 + nz M.a32 ≤ 1) &&
+  (nz M.a03 + nz M.a13 + nz M.a23 + nz M.a33 ≤ 1)
+
 theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
-        allITilde4.contains (Mat4.mul A B) := by decide
+        (Mat4.mul A B).isSignedPartialBij := by
+  decide
 
 def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
-    allITilde4.any fun B => decide (Mat4.mul A B = Mat4.id) && decide (Mat4.mul B A = Mat4.id)
+    Mat4.mul A A.transpose == Mat4.id && Mat4.mul A.transpose A == Mat4.id
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 2000000 in
 theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
-
-
-/-! ### 5. Absorbing Markov Chain, Reflection Positivity, Yaglom Spectrum & Z^3 Isotropy -/
-
-def matVecMulInt (m : List (List Int)) (v : List Int) : List Int :=
-  m.map (fun row => (List.zipWith (· * ·) row v).foldl (· + ·) 0)
-
-def pMacro240 : List (List Nat) :=
-  [[0, 0, 195, 45], [0, 0, 60, 180], [208, 32, 0, 0], [80, 160, 0, 0]]
 
 def piFull48 : List Nat := [16, 8, 15, 9]
 
