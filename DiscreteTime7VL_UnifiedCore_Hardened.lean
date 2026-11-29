@@ -554,7 +554,7 @@ def Mat4.isSignedPartialBij (M : Mat4) : Bool :=
   (nz M.a01 + nz M.a11 + nz M.a21 + nz M.a31 ≤ 1) &&
   (nz M.a02 + nz M.a12 + nz M.a22 + nz M.a32 ≤ 1) &&
   (nz M.a03 + nz M.a13 + nz M.a23 + nz M.a33 ≤ 1)
-
+set_option maxHeartbeats 4000000 in
 theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
@@ -566,6 +566,10 @@ def unitsITilde4 : List Mat4 :=
     Mat4.mul A A.transpose == Mat4.id && Mat4.mul A.transpose A == Mat4.id
 
 theorem units_ITilde4_order : unitsITilde4.length = 48 := by decide
+
+def matVecMulInt (m : List (List Int)) (v : List Int) : List Int :=
+  m.map fun row => (List.zipWith (· * ·) row v).foldl (· + ·) 0
+
 
 def piFull48 : List Nat := [16, 8, 15, 9]
 
