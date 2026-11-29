@@ -539,27 +539,68 @@ def Mat4.transpose (A : Mat4) : Mat4 :=
     a20 := A.a02, a21 := A.a12, a22 := A.a22, a23 := A.a32
     a30 := A.a03, a31 := A.a13, a32 := A.a23, a33 := A.a33 }
 
+def isValidVec4 (v : Int × Int × Int × Int) : Bool :=
+  v == (0, 0, 0, 0) ||
+  v == (1, 0, 0, 0) || v == (-1, 0, 0, 0) ||
+  v == (0, 1, 0, 0) || v == (0, -1, 0, 0) ||
+  v == (0, 0, 1, 0) || v == (0, 0, -1, 0) ||
+  v == (0, 0, 0, 1) || v == (0, 0, 0, -1)
+
 def Mat4.isSignedPartialBij (M : Mat4) : Bool :=
-  let ok (x : Int) : Bool := x == 0 || x == 1 || x == -1
-  let nz (x : Int) : Nat := if x == 0 then 0 else 1
-  ok M.a00 && ok M.a01 && ok M.a02 && ok M.a03 &&
-  ok M.a10 && ok M.a11 && ok M.a12 && ok M.a13 &&
-  ok M.a20 && ok M.a21 && ok M.a22 && ok M.a23 &&
-  ok M.a30 && ok M.a31 && ok M.a32 && ok M.a33 &&
-  (nz M.a00 + nz M.a01 + nz M.a02 + nz M.a03 ≤ 1) &&
-  (nz M.a10 + nz M.a11 + nz M.a12 + nz M.a13 ≤ 1) &&
-  (nz M.a20 + nz M.a21 + nz M.a22 + nz M.a23 ≤ 1) &&
-  (nz M.a30 + nz M.a31 + nz M.a32 + nz M.a33 ≤ 1) &&
-  (nz M.a00 + nz M.a10 + nz M.a20 + nz M.a30 ≤ 1) &&
-  (nz M.a01 + nz M.a11 + nz M.a21 + nz M.a31 ≤ 1) &&
-  (nz M.a02 + nz M.a12 + nz M.a22 + nz M.a32 ≤ 1) &&
-  (nz M.a03 + nz M.a13 + nz M.a23 + nz M.a33 ≤ 1)
-set_option maxHeartbeats 4000000 in
+  isValidVec4 (M.a00, M.a01, M.a02, M.a03) &&
+  isValidVec4 (M.a10, M.a11, M.a12, M.a13) &&
+  isValidVec4 (M.a20, M.a21, M.a22, M.a23) &&
+  isValidVec4 (M.a30, M.a31, M.a32, M.a33) &&
+  isValidVec4 (M.a00, M.a10, M.a20, M.a30) &&
+  isValidVec4 (M.a01, M.a11, M.a21, M.a31) &&
+  isValidVec4 (M.a02, M.a12, M.a22, M.a32) &&
+  isValidVec4 (M.a03, M.a13, M.a23, M.a33)
+
+def rowMulVec4 (a r0 r1 r2 r3 : Int × Int × Int × Int) : Int × Int × Int × Int :=
+  (a.1 * r0.1 + a.2.1 * r1.1 + a.2.2.1 * r2.1 + a.2.2.2 * r3.1,
+   a.1 * r0.2.1 + a.2.1 * r1.2.1 + a.2.2.1 * r2.2.1 + a.2.2.2 * r3.2.1,
+   a.1 * r0.2.2.1 + a.2.1 * r1.2.2.1 + a.2.2.1 * r2.2.2.1 + a.2.2.2 * r3.2.2.1,
+   a.1 * r0.2.2.2 + a.2.1 * r1.2.2.2 + a.2.2.1 * r2.2.2.2 + a.2.2.2 * r3.2.2.2)
+
+theorem rowMulVec4_valid (a r0 r1 r2 r3 : Int × Int × Int × Int)
+    (ha : isValidVec4 a = true)
+    (hr0 : isValidVec4 r0 = true) (hr1 : isValidVec4 r1 = true)
+    (hr2 : isValidVec4 r2 = true) (hr3 : isValidVec4 r3 = true) :
+    isValidVec4 (rowMulVec4 a r0 r1 r2 r3) = true := by
+  simp only [isValidVec4, Bool.or_eq_true, beq_iff_eq] at ha
+  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [rowMulVec4, isValidVec4, Bool.or_eq_true, beq_iff_eq, Prod.mk.injEq] at hr0 hr1 hr2 hr3 ⊢ <;>
+    omega
+
+theorem mul_isSignedPartialBij (A B : Mat4)
+    (hA : A.isSignedPartialBij = true) (hB : B.isSignedPartialBij = true) :
+    (Mat4.mul A B).isSignedPartialBij = true := by
+  simp only [Mat4.isSignedPartialBij, Bool.and_eq_true] at hA hB ⊢
+  rcases hA with ⟨⟨⟨⟨⟨⟨⟨ha0, ha1⟩, ha2⟩, ha3⟩, hac0⟩, hac1⟩, hac2⟩, hac3⟩
+  rcases hB with ⟨⟨⟨⟨⟨⟨⟨hb0, hb1⟩, hb2⟩, hb3⟩, hbc0⟩, hbc1⟩, hbc2⟩, hbc3⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+  · exact rowMulVec4_valid _ _ _ _ _ ha0 hb0 hb1 hb2 hb3
+  · exact rowMulVec4_valid _ _ _ _ _ ha1 hb0 hb1 hb2 hb3
+  · exact rowMulVec4_valid _ _ _ _ _ ha2 hb0 hb1 hb2 hb3
+  · exact rowMulVec4_valid _ _ _ _ _ ha3 hb0 hb1 hb2 hb3
+  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc0 hac0 hac1 hac2 hac3
+  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc1 hac0 hac1 hac2 hac3
+  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc2 hac0 hac1 hac2 hac3
+  · simpa only [rowMulVec4, Int.mul_comm] using rowMulVec4_valid _ _ _ _ _ hbc3 hac0 hac1 hac2 hac3
+
+theorem ITilde4_all_valid :
+    allITilde4.all Mat4.isSignedPartialBij = true := by decide
+
 theorem ITilde4_closed_under_mul :
     allITilde4.all fun A =>
       allITilde4.all fun B =>
         (Mat4.mul A B).isSignedPartialBij := by
-  decide
+  rw [List.all_eq_true]
+  intro A hA
+  rw [List.all_eq_true]
+  intro B hB
+  rw [List.all_eq_true] at ITilde4_all_valid
+  exact mul_isSignedPartialBij A B (ITilde4_all_valid A hA) (ITilde4_all_valid B hB)
 
 def unitsITilde4 : List Mat4 :=
   allITilde4.filter fun A =>
