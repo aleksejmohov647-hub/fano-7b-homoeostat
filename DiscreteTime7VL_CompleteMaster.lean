@@ -201,6 +201,26 @@ theorem universal_tower_cancellation_all_ranks (n : Nat) (hn : n ≥ 2) :
       ((k + 2) * fact (k + 1) - sub (k + 2)) + (fact (k + 1) - sub (k + 1)) := by omega
   rw [h_inner, Nat.mul_add]
   omega
+  have h2k : 2 + k = k + 2 := Nat.add_comm 2 k
+  rw [hsub_arg, h2k]
+  simp only [delta, fact, sub]
+  have hk1 := sub_le_fact (k + 1)
+  have hk2 := sub_le_fact (k + 2)
+  have hmul_fact : (k + 2 + 1) * ((k + 2) * fact (k + 1)) =
+      (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) := by
+    calc (k + 2 + 1) * ((k + 2) * fact (k + 1))
+        = (k + 2) * ((k + 2) * fact (k + 1)) + 1 * ((k + 2) * fact (k + 1)) := Nat.add_mul _ _ _
+      _ = (k + 2) * ((k + 2) * fact (k + 1)) + (k + 2) * fact (k + 1) := by rw [Nat.one_mul]
+      _ = (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) := (Nat.mul_add _ _ _).symm
+  have hsub_fact : (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) -
+      (k + 2) * (sub (k + 2) + sub (k + 1)) =
+      (k + 2) * (((k + 2) * fact (k + 1) + fact (k + 1)) - (sub (k + 2) + sub (k + 1))) :=
+    (Nat.mul_sub_left_distrib _ _ _).symm
+  rw [hmul_fact, hsub_fact]
+  have h_inner : ((k + 2) * fact (k + 1) + fact (k + 1)) - (sub (k + 2) + sub (k + 1)) =
+      ((k + 2) * fact (k + 1) - sub (k + 2)) + (fact (k + 1) - sub (k + 1)) := by omega
+  rw [h_inner, Nat.mul_add]
+  omega
 
 
 /-! ### 1b. Fano Plane PG(2,2), GL(3,2), Stabilizer S_4, Regular A_4 & Preorder Paradox -/
@@ -343,10 +363,22 @@ theorem inverse_monoid_I4_order :
     cardInverseMonoid4 = 209 ∧ 2 * cardInverseMonoid4 - 1 = 417 := by decide
 
 structure Mat4 where
-  a00 : Int; a01 : Int; a02 : Int; a03 : Int
-  a10 : Int; a11 : Int; a12 : Int; a13 : Int
-  a20 : Int; a21 : Int; a22 : Int; a23 : Int
-  a30 : Int; a31 : Int; a32 : Int; a33 : Int
+  a00 : Int
+  a01 : Int
+  a02 : Int
+  a03 : Int
+  a10 : Int
+  a11 : Int
+  a12 : Int
+  a13 : Int
+  a20 : Int
+  a21 : Int
+  a22 : Int
+  a23 : Int
+  a30 : Int
+  a31 : Int
+  a32 : Int
+  a33 : Int
   deriving DecidableEq, BEq
 
 def Mat4.zero : Mat4 :=
@@ -386,7 +418,10 @@ def Mat4.transpose (A : Mat4) : Mat4 :=
     a30 := A.a03, a31 := A.a13, a32 := A.a23, a33 := A.a33 }
 
 structure PartialBij4 where
-  y0 : Fin 5; y1 : Fin 5; y2 : Fin 5; y3 : Fin 5
+  y0 : Fin 5
+  y1 : Fin 5
+  y2 : Fin 5
+  y3 : Fin 5
   deriving DecidableEq, BEq
 
 def allFin5 : List (Fin 5) :=
@@ -478,8 +513,15 @@ def matKParam (eps den : Nat) : List (List Nat) :=
       (if i == j then den else 0) + eps * singerInc i j
 
 structure Circ7 where
-  c0 : Nat; c1 : Nat; c2 : Nat; c3 : Nat; c4 : Nat; c5 : Nat; c6 : Nat
+  c0 : Nat
+  c1 : Nat
+  c2 : Nat
+  c3 : Nat
+  c4 : Nat
+  c5 : Nat
+  c6 : Nat
   deriving DecidableEq, Repr
+
 
 def Circ7.zero : Circ7 := { c0 := 0, c1 := 0, c2 := 0, c3 := 0, c4 := 0, c5 := 0, c6 := 0 }
 def Circ7.id : Circ7 := { c0 := 1, c1 := 0, c2 := 0, c3 := 0, c4 := 0, c5 := 0, c6 := 0 }
@@ -555,18 +597,12 @@ theorem powCirc7_rowSum (eps den : Nat) : ∀ k : Nat,
 theorem observer_k_step_spectral_law (k : Nat) :
     (powCirc7 invBaseDeficit observerCalibrationDenom k).rowSum * powNat 15 k =
       powNat 16 k * powNat 45 k := by
-  have hp := powCirc7_rowSum invBaseDeficit observerCalibrationDenom k
-  rw [hp]
+  rw [powCirc7_rowSum]
   induction k with
   | zero => simp [powNat]
   | succ n ih =>
-    have hsum : (powCirc7 invBaseDeficit observerCalibrationDenom n).rowSum =
-        powNat (observerCalibrationDenom + 3 * invBaseDeficit) n :=
-      powCirc7_rowSum invBaseDeficit observerCalibrationDenom n
-    have ih' : powNat (observerCalibrationDenom + 3 * invBaseDeficit) n * powNat 15 n =
-        powNat 16 n * powNat 45 n := ih hsum
     have h48 : observerCalibrationDenom + 3 * invBaseDeficit = 48 := by decide
-    rw [h48] at ih' ⊢
+    rw [h48] at ih ⊢
     simp only [powNat]
     have h48_fac : 48 = 16 * 3 := by decide
     have h45_fac : 45 = 15 * 3 := by decide
@@ -574,12 +610,15 @@ theorem observer_k_step_spectral_law (k : Nat) :
         = (16 * 3 * powNat 48 n) * (15 * powNat 15 n) := by rw [h48_fac]
       _ = (16 * (15 * 3)) * (powNat 48 n * powNat 15 n) := by
           simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-      _ = (16 * 45) * (powNat 16 n * powNat 45 n) := by rw [← h45_fac, ih']
+      _ = (16 * 45) * (powNat 16 n * powNat 45 n) := by rw [← h45_fac, ih]
       _ = (16 * powNat 16 n) * (45 * powNat 45 n) := by
           simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
 
+
 structure ObserverNum where
-  steps : Nat; eps : Nat; den : Nat
+  steps : Nat
+  eps : Nat
+  den : Nat
   deriving DecidableEq, Repr
 
 def pigeonholeDeficit (a b : Nat) : Nat := a - b
