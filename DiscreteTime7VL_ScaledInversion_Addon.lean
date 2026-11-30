@@ -1,12 +1,7 @@
-/-!
-  DiscreteTime7VL_ScaledInversion_Addon.lean
-  Formal verification of scaled order-isomorphism obstruction (4n x 3n != 3n x 4n in PreOrd)
-  and the 7n/12 Fano-H12 loop identity in Lean 4 (Init only, zero external dependencies, zero sorry).
--/
+namespace DiscreteTime7VL_ScaledInversion
 
-namespace DiscreteTime7VL_ScaledAddon
-
-/-! ### 1. Classic & Inductive Pigeonhole Principle -/
+/-! ### Scaled Preorder Inversion Paradox (4n x 3n != 3n x 4n) & 7n/12 Loop Identity
+    Standalone Lean 4 Certificate (Init only, zero external dependencies, zero sorry) -/
 
 /-- Classic Pigeonhole Principle: no injective function exists from `Fin a` to `Fin b` when `b < a`. -/
 theorem no_inj_of_lt : ∀ (b a : Nat), b < a → ∀ (g : Fin a → Fin b), Function.Injective g → False
@@ -25,7 +20,7 @@ theorem no_inj_of_lt : ∀ (b a : Nat), b < a → ∀ (g : Fin a → Fin b), Fun
         ⟨(g last).val, by
           have hne_idx : idx ≠ last := by
             intro heq
-            have hval := @congrArg (Fin (a + 1)) Nat Fin.val idx last heq
+            have hval : idx.val = last.val := congrArg (fun x : Fin (a + 1) => x.val) heq
             dsimp [idx, last] at hval
             omega
           have hne_val : y.val ≠ (g last).val := by
@@ -38,27 +33,32 @@ theorem no_inj_of_lt : ∀ (b a : Nat), b < a → ∀ (g : Fin a → Fin b), Fun
       intro i j hij
       let idxI : Fin (a + 1) := ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
       let idxJ : Fin (a + 1) := ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
-      have hval : (g' i).val = (g' j).val := @congrArg (Fin b) Nat Fin.val (g' i) (g' j) hij
+      have hval : (g' i).val = (g' j).val := congrArg (fun x : Fin b => x.val) hij
       dsimp [g'] at hval
       by_cases hi_lt : (g idxI).val < b <;> by_cases hj_lt : (g idxJ).val < b
-      · simp only [hi_lt, hj_lt, ↓reduceDIte] at hval
+      · rw [dif_pos hi_lt, dif_pos hj_lt] at hval
+        dsimp at hval
         have hidx_eq : idxI = idxJ := hinj (Fin.ext hval)
-        have hival : i.val = j.val := @congrArg (Fin (a + 1)) Nat Fin.val idxI idxJ hidx_eq
+        have hival : idxI.val = idxJ.val := congrArg (fun x : Fin (a + 1) => x.val) hidx_eq
         exact Fin.ext hival
-      · simp only [hi_lt, hj_lt, ↓reduceDIte] at hval
+      · rw [dif_pos hi_lt, dif_neg hj_lt] at hval
+        dsimp at hval
         have hidx_eq : idxI = last := hinj (Fin.ext hval)
-        have hival : i.val = a := @congrArg (Fin (a + 1)) Nat Fin.val idxI last hidx_eq
+        have hival : idxI.val = last.val := congrArg (fun x : Fin (a + 1) => x.val) hidx_eq
+        dsimp [idxI, last] at hival
         omega
-      · simp only [hi_lt, hj_lt, ↓reduceDIte] at hval
+      · rw [dif_neg hi_lt, dif_pos hj_lt] at hval
+        dsimp at hval
         have hidx_eq : last = idxJ := hinj (Fin.ext hval)
-        have hjval : a = j.val := @congrArg (Fin (a + 1)) Nat Fin.val last idxJ hidx_eq
+        have hjval : last.val = idxJ.val := congrArg (fun x : Fin (a + 1) => x.val) hidx_eq
+        dsimp [idxJ, last] at hjval
         omega
       · have hi_eq_b : (g idxI).val = b := by
           have := (g idxI).isLt; omega
         have hj_eq_b : (g idxJ).val = b := by
           have := (g idxJ).isLt; omega
         have hidx_eq : idxI = idxJ := hinj (Fin.ext (hi_eq_b.trans hj_eq_b.symm))
-        have hival : i.val = j.val := @congrArg (Fin (a + 1)) Nat Fin.val idxI idxJ hidx_eq
+        have hival : idxI.val = idxJ.val := congrArg (fun x : Fin (a + 1) => x.val) hidx_eq
         exact Fin.ext hival
     no_inj_of_lt b a (by omega) g' hinj'
 
@@ -67,8 +67,6 @@ theorem no_inj_of_lt : ∀ (b a : Nat), b < a → ∀ (g : Fin a → Fin b), Fun
 theorem no_inj_four_mul_to_three_mul (n : Nat) (hn : n ≥ 1) :
     ∀ (g : Fin (4 * n) → Fin (3 * n)), Function.Injective g → False :=
   no_inj_of_lt (3 * n) (4 * n) (by omega)
-
-/-! ### 2. Scaled Topological Time Obstruction in PreOrd (4n x 3n != 3n x 4n) -/
 
 structure ScaledBulkFlag (n : Nat) where
   point : Fin (4 * n)
@@ -97,8 +95,7 @@ theorem no_order_iso_scaled_4n_3n (n : Nat) (hn : n ≥ 1) :
   have hbase : scaledDualFlagLe (f ⟨i, ⟨0, hfib⟩⟩) (f ⟨j, ⟨0, hfib⟩⟩) := hij
   exact (hiff _ _).mpr hbase
 
-/-! ### 3. Standalone Fano Plane PG(2,2) Orbits & 7n/12 Loop Asymmetry Identity -/
-
+/-- Standalone Fano Plane PG(2,2) flag definitions for self-contained CI verification -/
 def fanoIncident (p l : Fin 7) : Bool :=
   let d := (p.val + 7 - l.val) % 7
   d == 0 || d == 1 || d == 3
@@ -133,4 +130,4 @@ theorem scaled_four_thirds_loop_identity (n : Nat) :
           simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
     _ = 12 * (n * n) := rfl
 
-end DiscreteTime7VL_ScaledAddon
+end DiscreteTime7VL_ScaledInversion
