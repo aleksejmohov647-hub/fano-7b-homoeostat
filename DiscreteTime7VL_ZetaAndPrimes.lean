@@ -15,13 +15,19 @@ def fact : Nat → Nat
   | n + 1 => (n + 1) * fact n
 
 /-! ### 1. 7-Component Circulant Algebra & Normalized Partial Zeta Sum -/
-
 structure Circ7 where
-  c0 : Nat; c1 : Nat; c2 : Nat; c3 : Nat; c4 : Nat; c5 : Nat; c6 : Nat
+  c0 : Nat
+  c1 : Nat
+  c2 : Nat
+  c3 : Nat
+  c4 : Nat
+  c5 : Nat
+  c6 : Nat
   deriving DecidableEq, Repr
 
 def Circ7.zero : Circ7 :=
   { c0 := 0, c1 := 0, c2 := 0, c3 := 0, c4 := 0, c5 := 0, c6 := 0 }
+
 
 def Circ7.id : Circ7 :=
   { c0 := 1, c1 := 0, c2 := 0, c3 := 0, c4 := 0, c5 := 0, c6 := 0 }
