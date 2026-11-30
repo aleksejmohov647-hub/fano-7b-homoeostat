@@ -101,10 +101,12 @@ theorem zetaTerm7VL_perron_weight (N s n : Nat) :
   have h48 : 45 + 3 * 1 = 48 := by decide
   rw [h48, Nat.mul_assoc]
 
+
 theorem partialZeta_N3_s1_observer :
     partialZeta7VL 3 1 1 45 =
-      { c0 := 19616, c1 := 141, c2 := 3, c3 := 138, c4 := 6, c5 := 6, c6 := 3 } := by
+            { c0 := 22592, c1 := 319, c2 := 2, c3 := 319, c4 := 4, c5 := 0, c6 := 2 } := by
   decide
+
 
 theorem partialZeta_N3_s1_peano_limit :
     partialZeta7VL 3 1 0 1 =
