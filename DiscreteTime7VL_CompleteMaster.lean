@@ -180,10 +180,28 @@ theorem uniqueness_prime_subfactorial (n : Nat) :
 theorem universal_tower_cancellation_all_ranks (n : Nat) (hn : n ≥ 2) :
     (n + 1) * delta n - n * sub (n - 1) = delta (n + 1) - sub n := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-  simp only [delta, fact, sub, Nat.add_sub_cancel]
+  have hsub_arg : 2 + k - 1 = k + 1 := by omega
+  have h2k : 2 + k = k + 2 := Nat.add_comm 2 k
+  rw [hsub_arg, h2k]
+  simp only [delta, fact, sub]
   have hk1 := sub_le_fact (k + 1)
   have hk2 := sub_le_fact (k + 2)
+  have hmul_fact : (k + 2 + 1) * ((k + 2) * fact (k + 1)) =
+      (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) := by
+    calc (k + 2 + 1) * ((k + 2) * fact (k + 1))
+        = (k + 2) * ((k + 2) * fact (k + 1)) + 1 * ((k + 2) * fact (k + 1)) := Nat.add_mul _ _ _
+      _ = (k + 2) * ((k + 2) * fact (k + 1)) + (k + 2) * fact (k + 1) := by rw [Nat.one_mul]
+      _ = (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) := (Nat.mul_add _ _ _).symm
+  have hsub_fact : (k + 2) * ((k + 2) * fact (k + 1) + fact (k + 1)) -
+      (k + 2) * (sub (k + 2) + sub (k + 1)) =
+      (k + 2) * (((k + 2) * fact (k + 1) + fact (k + 1)) - (sub (k + 2) + sub (k + 1))) :=
+    (Nat.mul_sub_left_distrib _ _ _).symm
+  rw [hmul_fact, hsub_fact]
+  have h_inner : ((k + 2) * fact (k + 1) + fact (k + 1)) - (sub (k + 2) + sub (k + 1)) =
+      ((k + 2) * fact (k + 1) - sub (k + 2)) + (fact (k + 1) - sub (k + 1)) := by omega
+  rw [h_inner, Nat.mul_add]
   omega
+
 
 /-! ### 1b. Fano Plane PG(2,2), GL(3,2), Stabilizer S_4, Regular A_4 & Preorder Paradox -/
 
