@@ -98,9 +98,7 @@ theorem zetaTerm7VL_perron_weight (N s n : Nat) :
       powNat (fact N / n) s * powNat 45 (N - n) * powNat 48 (n - 1) := by
   dsimp [zetaTerm7VL]
   rw [rowSum_smul, powCirc7_rowSum]
-  have h48 : 45 + 3 * 1 = 48 := by decide
-  rw [h48, Nat.mul_assoc]
-
+  
 
 theorem partialZeta_N3_s1_observer :
     partialZeta7VL 3 1 1 45 =
