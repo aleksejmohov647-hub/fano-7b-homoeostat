@@ -169,9 +169,6 @@ This lock at $n = 3$ rigidly fixes the geometry of the minimal observer:
 
 ![Fano Plane PG(2,2) and Spectrum of 7-Valued Time Operator](figure2_fano_spectrum.png)
 
-Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) generates the 7 eigenvalues of the Singer evolution operator \(\^{K}\). Mode \(j=0\) (\(\lambda_0 = 16/15\)) drives the macroscopic arrow of time, while at \(\varepsilon \to 0\) all 7 eigenvalues collapse onto \(1\).
----
-
 ---
 
 ## 4. Why Verify the Philosophy of Time on a Computer (Lean 4)?
@@ -187,16 +184,10 @@ The theorem prover has machine-checked:
 
 ---
 
-**Source Code & Machine-Verified Reports (Master Edition v2.1):**
-
 * **GitHub Repository (Lean 4 Artifacts & CI):** https://github.com
 * **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** https://doi.org
 
-
 ---
-
-**Source Code & Machine-Verified Reports (Master Edition v2.1):**
-
 * **GitHub Repository (Lean 4 Artifacts & CI):** [://github.com](https://://github.com)
 * **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** [DOI: 10.5281/zenodo.24710515](https://doi.org)
 Figure 1: Compressing 4 states into 3 memory slots merges two distinctions (left), making exact backward reconstruction impossible (right) and establishing a strict arrow of time.
