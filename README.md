@@ -169,7 +169,7 @@ This lock at $n = 3$ rigidly fixes the geometry of the minimal observer:
 
 ![Fano Plane PG(2,2) and Spectrum of 7-Valued Time Operator](figure2_fano_spectrum.png)
 
-*Figure 2: The 7-point Fano plane $\mathrm{PG}(2,2)$ (left) generates the 7 eigenvalues of the Singer evolution operator $\hat{K}$ (right). Mode $j=0$ ($\lambda_0 = 16/15$) drives the macroscopic arrow of time, while at $\varepsilon \to 0$ all 7 eigenvalues collapse onto $1$.*
+Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) generates the 7 eigenvalues of the Singer evolution operator \(\^{K}\). Mode \(j=0\) (\(\lambda_0 = 16/15\)) drives the macroscopic arrow of time, while at \(\varepsilon \to 0\) all 7 eigenvalues collapse onto \(1\).
 ---
 
 ## 4. Why Verify the Philosophy of Time on a Computer (Lean 4)?
@@ -189,34 +189,36 @@ The theorem prover has machine-checked:
 
 * **GitHub Repository (Lean 4 Artifacts & CI):** [://github.com](https://://github.com)
 * **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** [DOI: 10.5281/zenodo.24710515](https://doi.org)
+Figure 1: Compressing 4 states into 3 memory slots merges two distinctions (left), making exact backward reconstruction impossible (right) and establishing a strict arrow of time.
 ```mermaid
 flowchart LR
-    subgraph Forward["Forward Compression: 4 → 3 (ε > 0, Lossy)"]
+    subgraph Forward["Forward Compression: 4 to 3 (Lossy)"]
         direction LR
         S1((S1)) --> M1[Slot M1]
         S2((S2)) --> M2[Slot M2]
         S3((S3)) --> M3[Slot M3: Collision]
         S4((S4)) --> M3
     end
-    subgraph Reverse["Reverse Step: 3 → 4 (Irreversible)"]
+    subgraph Reverse["Reverse Step: 3 to 4 (Irreversible)"]
         direction LR
         RM1[Slot M1] --> RS1((S1))
         RM2[Slot M2] --> RS2((S2))
-        RM3[Slot M3] -.-> RS3((? Lost))
-        RM3 -.-> RS4((? Lost))
+        RM3[Slot M3] -.-> RS3((Lost))
+        RM3 -.-> RS4((Lost))
     end
     style M3 fill:#7f1d1d,stroke:#ef4444,color:#fff
     style RS3 fill:#334155,stroke:#94a3b8,color:#fff
     style RS4 fill:#334155,stroke:#94a3b8,color:#fff
 ```
+Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) generates the 7 eigenvalues of the Singer evolution operator \(\^{K}\). Mode \(j=0\) (\(\lambda_0 = 16/15\)) drives the macroscopic arrow of time, while at \(\varepsilon \to 0\) all 7 eigenvalues collapse onto \(1\).
 ```mermaid
 flowchart TD
-    Root["Saturation Root n = 3 (!3 = 2)"] --> Fano["Fano Plane PG(2,2): 3 + 4 = 7 Modes"]
-    Fano --> Monoid["Signed Rook Monoid Ĩ₄: |U(Ĩ₄)| = 48"]
-    Monoid --> Quantum["Subtract 3 Vacuum Flags → 48 / 45 = 16/15 (χ > 1)"]
-    Quantum --> K0["Mode j = 0: Macroscopic Arrow of Time (λ₀ = 16/15)"]
-    Quantum --> K16["Modes j = 1..6: Internal Phase Rotations"]
-    Quantum --> Limit["Limit ε → 0: Collapses to Scalar Identity I₇ (Timeless)"]
+    Root["Saturation Root n = 3 (subfactorial = 2)"] --> Fano["Fano Plane PG(2,2): 3 + 4 = 7 Modes"]
+    Fano --> Monoid["Signed Rook Monoid I4: 48 Units"]
+    Monoid --> Quantum["Subtract 3 Vacuum Flags -> 48 / 45 = 16/15"]
+    Quantum --> K0["Mode j = 0: Arrow of Time (16/15)"]
+    Quantum --> K16["Modes j = 1..6: Phase Rotations"]
+    Quantum --> Limit["Limit eps = 0: Scalar Identity I7"]
     style Root fill:#1e3a8a,stroke:#3b82f6,color:#fff
     style Quantum fill:#064e3b,stroke:#10b981,color:#fff
     style K0 fill:#7f1d1d,stroke:#ef4444,color:#fff
