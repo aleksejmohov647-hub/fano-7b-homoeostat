@@ -172,6 +172,8 @@ This lock at $n = 3$ rigidly fixes the geometry of the minimal observer:
 Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) generates the 7 eigenvalues of the Singer evolution operator \(\^{K}\). Mode \(j=0\) (\(\lambda_0 = 16/15\)) drives the macroscopic arrow of time, while at \(\varepsilon \to 0\) all 7 eigenvalues collapse onto \(1\).
 ---
 
+---
+
 ## 4. Why Verify the Philosophy of Time on a Computer (Lean 4)?
 
 Discussions about the nature of time easily drift into poetic metaphors that cannot be tested. To eliminate any possibility of algebraic slip-ups or hand-waving, the entire combinatorial and operator core of this framework has been formalized in **Lean 4** (using only the standalone `Init` kernel, zero external dependencies, and zero `sorry` placeholders).
@@ -182,6 +184,14 @@ The theorem prover has machine-checked:
 * **Combinatorial Locking:** Uniqueness of the saturation root $n = 3$ ($!3 = 2$) and the $168$-element symmetry group $\mathrm{GL}(3,2)$ of the Fano plane.
 * **Symmetric Cycle Calibration:** Self-adjointness of the bidirectional `3-4-3-4` operator $\hat{S} = \hat{K}\hat{K}^T$ and Perron row-sum conservation ($48^2 = 2304$).
 * **The Lossless Classical Limit:** Exact collapse of the $7$-component operator zeta function $\hat{Z}_{7\text{VL}}(s; \varepsilon)$ back into the classical $1\text{D}$ scalar Peano sum as $\varepsilon \to 0$.
+
+---
+
+**Source Code & Machine-Verified Reports (Master Edition v2.1):**
+
+* **GitHub Repository (Lean 4 Artifacts & CI):** https://github.com
+* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** https://doi.org
+
 
 ---
 
