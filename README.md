@@ -118,3 +118,48 @@ If you use these formal proofs or RTL cores, please cite the archived Zenodo rel
 [![Lean 4 Verification](https://github.com)](https://github.com)
 [![DOI](https://zenodo.org)](https://doi.org)
 [![ORCID](https://shields.io)](https://orcid.org)
+
+Why Time Doesn’t Exist for the Universe — Yet Flows for Us: How Compressing "4 into 3" Creates the Arrow of Time
+
+In grade-school arithmetic, \(4 \times 3\) and \(3 \times 4\) are the exact same thing (\(12\)). Classical physics works the same way: flip the sign of time in Newton’s or Schrödinger’s equations, and the universe runs backward just as smoothly as it runs forward. At the most fundamental level, the laws of nature don't care which way is past and which way is future.
+Yet every real observer experiences a strict arrow of time: cups shatter, memory only stores what has already happened, and the future remains open. Where does this asymmetry come from if it isn’t written into the fundamental laws?
+It turns out you can derive the flow of time without any mysticism—purely from combinatorics and finite memory limits. Even better, the entire logical chain can be machine-verified from scratch in the Lean 4 theorem prover.
+
+1. The Whole-System View (\(\varepsilon = 0\)): Time Does Not Exist
+
+Imagine stepping completely outside the system and looking at it as a single, closed whole where not a single bit of information is ever lost (\(\varepsilon = 0\)).
+In modern theoretical physics (such as the Wheeler–DeWitt equation or the Page–Wootters mechanism), a closed universe as a whole does not evolve in time. It exists all at once as a timeless, static superposition of consistent states:
+• There is no "yesterday," "now," or "tomorrow."
+• Moving from state \(A\) to \(B\) and back from \(B\) to \(A\) are completely symmetric (\(4 \times 3 = 3 \times 4\)).
+• For an "omniscient" observer with infinite memory, time freezes into a simple scalar identity (\(1\)).
+
+2. The 3-Observer View (ε > 0): Where Past, Present, and Future Come From
+
+The picture changes instantly the moment we look at the world from the inside—through the eyes of a finite observer with limited memory.
+To make sense of its environment, a finite observer must compress incoming states into a smaller internal model—effectively packing 4 states into 3 memory slots (4 → 3).
+Here, the elementary Pigeonhole Principle kicks in: you cannot put 4 pigeons into 3 holes one per hole. Some distinctions inevitably merge and get lost (ε > 0). And on the reverse step (3 → 4), those erased details cannot be recovered.
+Figure 1: Compressing 4 states into 3 memory slots merges two distinctions (left), making exact backward reconstruction impossible (right) and establishing a strict arrow of time.
+This irreducible gap between forward compression and backward expansion (\(4n\times 3n\not{\cong }3n\times 4n\)) splits reality into three tenses for the observer:
+• The Past: States that have already passed through compression and left a persistent trace (permutations with fixed points—the system's memory).
+• The Present: The active act of distinguishing states inside the current memory window.
+• The Future: Uncompressed states that appear to a bounded observer as open possibilities and superposition.
+
+3. Why the System Locks onto 3, 7, and the Time Quantum 16/15
+
+When we calculate the exact balance between total scrambling (derangements !n) and preserved memory traces (\(\Delta_n = n! - !n\)), a striking combinatorial fact emerges: there is only one integer where the system reaches maximum structural capacity without explosive chaos—and that number is n = 3 (where !3 = 2 is the unique prime subfactorial).
+This lock at n = 3 rigidly fixes the geometry of the minimal observer:
+1. A 7-Component Tick of Time: The smallest finite geometry capable of distinguishing states without ambiguity is the Fano projective plane \(\mathrm{PG}(2,2)\), built from 7 points and 7 lines (3 + 4 = 7). Because of this, a single tick of time for a finite observer is not a single number—it is a 7 × 7 circulant matrix (the Singer operator K̂): one dominant mode drives macroscopic time forward, while the other six govern internal phase rotations.
+2. The Time-Dilation Quantum χ = 16/15: Counting all invertible symmetries of this minimal structure (48 units in the signed rook monoid Ĩ₄) and subtracting the 3 empty (vacuum) line flags leaves 45 active transitions. Their ratio, \(48 / 45 = \mathbf{16/15 > 1}\), sets the fundamental single-step time-dilation factor.
+Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) (left) generates the 7 eigenvalues of the Singer evolution operator K̂ (right). Mode j=0 (λ₀ = 16/15) drives the macroscopic arrow of time, while at ε → 0 all 7 eigenvalues collapse onto 1.
+
+4. Why Verify the Philosophy of Time on a Computer (Lean 4)?
+
+Discussions about the nature of time easily drift into poetic metaphors that cannot be tested. To eliminate any possibility of algebraic slip-ups or hand-waving, the entire combinatorial and operator core of this framework has been formalized in Lean 4 (using only the standalone Init kernel, zero external dependencies, and zero sorry placeholders).
+The theorem prover has machine-checked:
+• Scaled Preorder Non-Isomorphism: \(4n\times 3n\not{\cong }3n\times 4n\) in \(\mathbf{PreOrd}\) for every scale n ≥ 1.
+• Combinatorial Locking: Uniqueness of the saturation root n = 3 (!3 = 2) and the 168-element symmetry group \(\mathrm{GL}(3,2)\) of the Fano plane.
+• Symmetric Cycle Calibration: Self-adjointness of the bidirectional 3-4-3-4 operator \(\hat{S} = \hat{K}\hat{K}^T\) and Perron row-sum conservation (48² = 2304).
+• The Lossless Classical Limit: Exact collapse of the 7-component operator zeta function \(\hat{Z}_{7\text{VL}}(s; \varepsilon)\) back into the classical 1D scalar Peano sum as ε → 0.
+Source Code & Machine-Verified Reports (Master Edition v2.1):
+• GitHub Repository (Lean 4 Artifacts & CI): github.com
+• Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code): DOI: 10.5281/zenodo.24710515
