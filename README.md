@@ -7,7 +7,7 @@
 ### Archived Preprints & Persistent DOIs (Zenodo)
 * **UV–IR Bridge to $U(4) \to SU(2)$ Solitons & Flavor Mixing:** [doi.org/10.5281/zenodo.24527324](https://doi.org)
 * **$\mathcal{A}_4$-Equivariant Fourth-Order 3D Isotropic Lattice Operators:** [doi.org/10.5281/zenodo.24171129](https://doi.org)
-* **Core 7VL Formalization, Modular Invariants & Hardware RTL:** [doi.org/10.5281/zenodo.24043887](https://doi.org)
+* **Core 7VL Formalization, Modular Invariants & Hardware RTL:** https://doi.org/10.5281/zenodo.24710515
 
 ---
 
@@ -186,7 +186,7 @@ The theorem prover has machine-checked:
 **Source Code & Machine-Verified Reports (Master Edition v2.1):**
 
 * **GitHub Repository (Lean 4 Artifacts & CI):** [://github.com](https://://github.com)
-* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** [doi.org/10.5281/zenodo.24710515](https://doi.org)
+* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** https://doi.org/10.5281/zenodo.24710515
 
 Figure 1: Compressing 4 states into 3 memory slots merges two distinctions (left), making exact backward reconstruction impossible (right) and establishing a strict arrow of time.
 ```mermaid
