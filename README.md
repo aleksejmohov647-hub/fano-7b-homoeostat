@@ -183,13 +183,11 @@ The theorem prover has machine-checked:
 * **The Lossless Classical Limit:** Exact collapse of the $7$-component operator zeta function $\hat{Z}_{7\text{VL}}(s; \varepsilon)$ back into the classical $1\text{D}$ scalar Peano sum as $\varepsilon \to 0$.
 
 ---
+**Source Code & Machine-Verified Reports (Master Edition v2.1):**
 
-* **GitHub Repository (Lean 4 Artifacts & CI):** https://github.com
-* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** https://doi.org
-
----
 * **GitHub Repository (Lean 4 Artifacts & CI):** [://github.com](https://://github.com)
-* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** [DOI: 10.5281/zenodo.24710515](https://doi.org)
+* **Zenodo Archive (Bilingual Master Reports v2.1 + Lean 4 Code):** [doi.org/10.5281/zenodo.24710515](https://doi.org)
+
 Figure 1: Compressing 4 states into 3 memory slots merges two distinctions (left), making exact backward reconstruction impossible (right) and establishing a strict arrow of time.
 ```mermaid
 flowchart LR
