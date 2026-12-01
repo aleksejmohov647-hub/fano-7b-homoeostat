@@ -211,7 +211,7 @@ flowchart LR
     style RS3 fill:#334155,stroke:#94a3b8,color:#fff
     style RS4 fill:#334155,stroke:#94a3b8,color:#fff
 ```
-Figure 2: The 7-point Fano plane \(\mathrm{PG}(2,2)\) generates the 7 eigenvalues of the Singer evolution operator \(\^{K}\). Mode \(j=0\) (\(\lambda_0 = 16/15\)) drives the macroscopic arrow of time, while at \(\varepsilon \to 0\) all 7 eigenvalues collapse onto \(1\).
+
 ```mermaid
 flowchart TD
     Root["Saturation Root n = 3 (subfactorial = 2)"] --> Fano["Fano Plane PG(2,2): 3 + 4 = 7 Modes"]
