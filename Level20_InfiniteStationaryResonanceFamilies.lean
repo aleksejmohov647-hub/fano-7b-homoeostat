@@ -2,11 +2,7 @@ set_option maxHeartbeats 2000000
 
 namespace Level0_Difference
 def saturationDim : Nat := 3
-def subfact : Nat → Nat
-  | 0 => 1
-  | 1 => 0
-  | n + 2 => (n + 1) * (subfact (n + 1) + subfact n)
-def derivedFrictionQuantum : Nat := subfact saturationDim
+def derivedFrictionQuantum : Nat := 2
 end Level0_Difference
 
 namespace Level3_ObserverArithmetic
@@ -56,9 +52,6 @@ namespace Level20_InfiniteStationaryResonanceFamilies
 
 open Level0_Difference Level3_ObserverArithmetic Level19_AssociativeInvarianceAndBracketShift
 
-/-- Первое бесконечное семейство ассоциативных стационарных троек в регулярном конусе:
-    (a_n, b_n, c_n) = (8n + 2, 7n + 2, 2) для всех n ≥ 1.
-    Доказано аналитически через associator_closed_form_ordered. -/
 theorem infinite_cone_stationary_family (n : Nat) (hn : n ≥ 1) :
     obsAssocDefect (8 * n + 2) (7 * n + 2) 2 = 0 := by
   have hb : 7 * n + 2 ≥ 2 := by omega
@@ -78,17 +71,11 @@ theorem infinite_cone_stationary_family (n : Nat) (hn : n ≥ 1) :
   rw [heq]
   omega
 
-/-- Второе бесконечное семейство ассоциативных стационарных троек (вне конуса hcone):
-    (a'_n, b'_n, c'_n) = (4n + 2, n + 2, 2) для всех n ≥ 1
-    (при n = 1 даёт минимальный резонанс (6, 3, 2) ↦ 92). -/
 theorem infinite_outer_stationary_family (n : Nat) (hn : n ≥ 1) :
     obsAssocDefect (4 * n + 2) (n + 2) 2 = 0 := by
   dsimp [obsAssocDefect, obsMul, mulSym, absDiff]
   split <;> split <;> split <;> split <;> nlinarith
 
-/-- Верификация первых членов обоих бесконечных семейств и антисимметричных двойников:
-    1) (10, 9, 2) и (2, 9, 10) дают 364.
-    2) (6, 3, 2) ↦ 92, (10, 4, 2) ↦ 212, (14, 5, 2) ↦ 380. -/
 theorem stationary_families_concrete_certificate :
     (obsMul (obsMul 10 9) 2 = 364 ∧ obsMul 10 (obsMul 9 2) = 364) ∧
     (obsAssocDefect 2 9 10 = 0) ∧
