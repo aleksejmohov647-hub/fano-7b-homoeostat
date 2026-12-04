@@ -290,24 +290,25 @@ theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
     assocDefectSym eps a b c > 0 := by
   have hid := out_of_cone_associator_identity eps a b c heps hc (by omega) hbc hout
   have h2 : mulSym eps b c = b * c + eps * (b - c) := mulSym_of_ge eps b c hbc
-  have h_gt : (a - b) * (2 * c + eps - 1) > (eps + 1) * (b - c) := by
+    have h_gt : (a - b) * (2 * c + eps - 1) > (eps + 1) * (b - c) := by
     have h_ab_pos : a - b ≥ 1 := by omega
-    have h_a_bound : a - b ≥ b * c + eps * (b - c) - b := by rw [h2] at hout; omega
-    have h_bc_prod : b * c ≥ b := Nat.le_mul_of_pos_right b hc
-    have h_ab_ge_eps_bc : a - b ≥ eps * (b - c) := by omega
-    have h_coeff : 2 * c + eps - 1 ≥ eps + 1 := by omega
-    have h_mul1 : (a - b) * (2 * c + eps - 1) ≥ (a - b) * (eps + 1) :=
-      Nat.mul_le_mul_left (a - b) h_coeff
-    have h_mul2 : (a - b) * (eps + 1) ≥ (eps * (b - c)) * (eps + 1) :=
-      Nat.mul_le_mul_right (eps + 1) h_ab_ge_eps_bc
-    have h_mul3 : (eps * (b - c)) * (eps + 1) ≥ (1 * (b - c)) * (eps + 1) :=
-      Nat.mul_le_mul_right (eps + 1) (Nat.mul_le_mul_right (b - c) heps)
-    have h_comm : (1 * (b - c)) * (eps + 1) = (eps + 1) * (b - c) := by
-      rw [Nat.one_mul, Nat.mul_comm]
-    have h_strict : (a - b) * (2 * c + eps - 1) ≥ 2 := by
-      have : (a - b) * (2 * c + eps - 1) ≥ 1 * 2 := Nat.mul_le_mul h_ab_pos (by omega)
+    by_cases hbc_eq : b = c
+    · subst hbc_eq
+      simp only [Nat.sub_self, Nat.mul_zero]
+      exact Nat.mul_pos h_ab_pos (by omega)
+    · have h_bc_pos : b - c ≥ 1 := by omega
+      have h_a_bound : a - b ≥ b * c + eps * (b - c) - b := by rw [h2] at hout; omega
+      have h_bc_prod : b * c ≥ b := Nat.le_mul_of_pos_right b hc
+      have h_ab_ge_bc : a - b ≥ b - c := by
+        have : eps * (b - c) ≥ 1 * (b - c) := Nat.mul_le_mul_right (b - c) heps
+        omega
+      have h1_lt : (b - c) * (eps + 1) < (b - c) * (2 * c + eps - 1) :=
+        Nat.mul_lt_mul_of_pos_left (by omega) h_bc_pos
+      have h2_le : (b - c) * (2 * c + eps - 1) ≤ (a - b) * (2 * c + eps - 1) :=
+        Nat.mul_le_mul_right _ h_ab_ge_bc
+      rw [Nat.mul_comm (eps + 1) (b - c)]
       omega
-    omega
+
   have h_eps_gt : eps * ((a - b) * (2 * c + eps - 1)) > eps * ((eps + 1) * (b - c)) :=
     Nat.mul_lt_mul_of_pos_left h_gt (by omega)
   unfold assocDefectSym absDiff
