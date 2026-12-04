@@ -304,10 +304,9 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   have hx_ge6 : x8 ≥ x7 := by rw [← hx8, ← hx7]; exact hm7
   have hx_ge7 : x9 - x8 ≤ (x2 - x3) + (x2 - x3) + x5 := by
     rw [← hx9, ← hx8, ← hx2, ← hx3, ← hx5, ← h_dbl]; exact hm8
-  have hx_ge8 : x2 - x3 + (x2 - x3) + x5 ≥ x9 - x8 := by
-  have : (x2 - x3) + (x2 - x3) + x5 = x2 - x3 + (x2 - x3) + x5 := rfl
-    omega
-  rw [Nat.add_sub_assoc hx_ge6 x6, Nat.add_sub_assoc hx_ge8]
+  
+  have hx_ge8 : x2 - x3 + (x2 - x3) + x5 ≥ x9 - x8 := hx_ge7
+  rw [← Nat.add_sub_assoc hx_ge6 x6, ← Nat.add_sub_assoc hx_ge8 _]
   omega
 
 theorem out_of_cone_no_nontrivial_assoc (eps a b c : Nat)
