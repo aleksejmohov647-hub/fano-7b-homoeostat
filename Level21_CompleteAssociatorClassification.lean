@@ -114,18 +114,9 @@ theorem general_cone_associator_identity (eps a b c : Nat)
     omega
   rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
   rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6, ← e5]
-    have hm5 : eps * a * b + eps * (eps * (a - b)) ≥ eps * c := by
-    have h_c_ac : eps * c ≤ eps * a * c := by
-      have : eps * 1 ≤ eps * a := Nat.mul_le_mul_left eps (by omega)
-      simpa using Nat.mul_le_mul_right c this
-    have : eps * c ≤ eps * a * b := Nat.le_trans h_c_ac hm2
-    omega
-  have h2ac : 2 * (eps * a * c) = eps * a * c + eps * a * c := Nat.two_mul _
-  have h2bc : 2 * (eps * b * c) = eps * b * c + eps * b * c := Nat.two_mul _
-  rw [h2ac, h2bc]
+  have hm5 : eps * c ≤ eps * a * b := Nat.le_trans (by simpa using Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps (by omega : 1 ≤ a))) hm2
+  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c)]
   omega
-
- 
 
 theorem general_cone_zero_associator_iff (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a ≥ b) (hbc : b ≥ c) (hcone : mulSym eps b c ≥ a) :
@@ -161,15 +152,12 @@ theorem universal_resonance_family_all_eps (eps c k : Nat) (heps : eps ≥ 2) (h
   have hcone : mulSym eps b c ≥ a := by
     rw [mulSym_of_ge eps b c hbc]; dsimp [a, b]
     simp only [Nat.add_sub_cancel_left]
-        have h_eps_ge : eps * ((2 * c + eps + 1) * k) ≥
-        (2 * c + eps + 1) * k + (2 * c + eps + 1) * k := by
-      have h1 : eps * ((2 * c + eps + 1) * k) ≥ 2 * ((2 * c + eps + 1) * k) :=
-        Nat.mul_le_mul_right _ heps
-      rwa [Nat.two_mul] at h1
-    have h_diff : (2 * c + 2 * eps) * k ≤ (2 * c + eps + 1) * k + (2 * c + eps + 1) * k := by
-      rw [← Nat.add_mul]
-      exact Nat.mul_le_mul_right k (by omega)
+    have h_bc_ge : (c + (2 * c + eps + 1) * k) * c ≥ c + (2 * c + eps + 1) * k := Nat.le_mul_of_pos_right _ hc
+    have h_eps_ge : eps * ((2 * c + eps + 1) * k) ≥ (2 * c + eps + 1) * k + (2 * c + eps + 1) * k := by rw [← Nat.two_mul]; exact Nat.mul_le_mul_right _ heps
+    have h_diff : (2 * c + 2 * eps) * k ≤ (2 * c + eps + 1) * k + (2 * c + eps + 1) * k := by rw [← Nat.add_mul]; exact Nat.mul_le_mul_right k (by omega)
     omega
+ 
+     
 
 
   rw [general_cone_zero_associator_iff eps a b c (by omega) hc hab hbc hcone]
