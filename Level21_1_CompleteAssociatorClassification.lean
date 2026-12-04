@@ -197,8 +197,10 @@ theorem primitive_resonance_family_gcd (eps c d k : Nat)
       exact Nat.mul_le_mul_right _ heps
     have h_sum : (q1 + q2) * k ≤ q1 * k + q1 * k := by
       rw [← Nat.add_mul]
-      have h_q2_le_q1 : q2 ≤ q1 := Nat.le_of_mul_le_mul_right (by rw [hq1, hq2]; omega) hd
-      exact Nat.mul_le_mul_right k (by omega)
+    have h_mul_le : q2 * d ≤ q1 * d := by rw [hq1, hq2]; omega
+    have h_q2_le_q1 : q2 ≤ q1 := Nat.le_of_mul_le_mul_right h_mul_le hd
+    exact Nat.mul_le_mul_right k (by omega)
+  
            
     omega
   rw [general_cone_zero_associator_iff eps a b c (by omega) hc hab hbc hcone]
@@ -285,11 +287,8 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   have h_sub_eps1 : eps * c ≤ eps * a * b + eps * (eps * (a - b)) := Nat.le_add_right_of_le hm5
   have h_sub_eps2 : eps * b * c + eps * (eps * (b - c)) ≤ eps * a := hm4
   have h_dbl : (eps * a * c + eps * a * c) - (eps * b * c + eps * b * c) =
-      (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
-  rw [h4, h5, h1, h2]
-  rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
-  rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6]
-  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), h_dbl]
+    (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
+  rw [h_dbl]
   generalize hx1 : a * (b * c) = x1
   generalize hx2 : eps * a * c = x2
   generalize hx3 : eps * b * c = x3
@@ -299,41 +298,32 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   generalize hx7 : eps * c = x7
   generalize hx8 : eps * b = x8
   generalize hx9 : eps * a = x9
-  rw [hx1, hx2, hx3, hx4, hx5, hx6, hx7, hx8, hx9] at *
-  have hx_ge1 : x2 ≥ x3 := by
-    rw [← hx2, ← hx3]
-    exact Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps (by omega))
-  have hx_ge2 : x8 ≥ x7 := by
-    rw [← hx8, ← hx7]
-    exact Nat.mul_le_mul_left eps hbc
-  have hx_ge3 : x9 ≥ x8 := by
-    rw [← hx9, ← hx8]
-    exact Nat.mul_le_mul_left eps (by omega)
-    have hx_ge4 : x4 ≥ x2 := by
-    rw [← hx4, ← hx2]
-    exact Nat.mul_le_mul_left (eps * a) hbc
-  have hx_ge5 : x5 ≥ x6 := by
-    rw [← hx5, ← hx6]
-    exact Nat.mul_le_mul_left eps (Nat.mul_le_mul_left eps (by omega))
-  have hx_ge6 : x2 + x4 ≥ x3 + x3 := by omega
+  have hx_ge1 : x2 ≥ x3 := by rw [← hx2, ← hx3]; exact hm1
+  have hx_ge2 : x4 ≥ x2 := by rw [← hx4, ← hx2]; exact hm2
+  have hx_ge3 : x9 ≥ x8 := by rw [← hx9, ← hx8]; exact hm3
+  have hx_ge4 : x9 ≥ x3 + x6 := by rw [← hx9, ← hx3, ← hx6]; exact hm4
+  have hx_ge5 : x4 ≥ x7 := by rw [← hx4, ← hx7]; exact hm5
+  have hx_ge6 : x8 ≥ x7 := by rw [← hx8, ← hx7]; exact hm7
+  have hx_ge7 : x9 - x8 ≤ (x2 - x3) + (x2 - x3) + x5 := by
+    rw [← hx9, ← hx8, ← hx2, ← hx3, ← hx5, ← h_dbl]; exact hm8
   omega
 
-  theorem out_of_cone_no_nontrivial_assoc
-    (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) :
+theorem out_of_cone_no_nontrivial_assoc (eps a b c : Nat)
+    (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a ≥ b) (hbc : b ≥ c) (hout : a > mulSym eps b c) :
     assocDefectSym eps a b c > 0 := by
-
-  have hid := out_of_cone_associator_identity heps hc hab hbc
-  have h2 : mulSym eps b c = b * c + eps * (b - c) := by
-    unfold mulSym; split_ifs <;> omega
+  have hid := out_of_cone_associator_identity eps a b c heps hc hab hbc (by omega)
+  have h2 : mulSym eps b c = b * c + eps * (b - c) := mulSym_of_ge eps b c hbc
   have h_gt : (a - b) * (2 * c + eps - 1) > (b - c) * (eps + 1) := by
-    have h_ab_pos : a - b ≥ 1 := by omega
+    have h_ab_pos : a - b ≥ 1 := by
+      have : b * c ≥ b := Nat.le_mul_of_pos_right b (by omega)
+      rw [h2] at hout; omega
     by_cases hbc_eq : b = c
     · subst hbc_eq
       simp only [Nat.sub_self, Nat.mul_zero]
       exact Nat.mul_pos h_ab_pos (by omega)
     · have h_bc_pos : b - c ≥ 1 := by omega
       have h_a_bound : a - b ≥ b * c + eps * (b - c) - b := by
-        rw [h2] at hab; omega
+        rw [h2] at hout; omega
       have h_bc_prod : b * c ≥ b := Nat.le_mul_of_pos_right b (by omega)
       have h_ab_ge_bc : a - b ≥ b - c := by
         have : eps * (b - c) ≥ 1 * (b - c) := Nat.mul_le_mul_right _ heps
@@ -349,10 +339,6 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   by_cases hge : mulSym eps (mulSym eps a b) c ≥ mulSym eps a (mulSym eps b c)
   · simp [hge]; omega
   · simp [hge]; omega
-
-
-
-  
 
 theorem obs_resonance_family_eps2 (c k : Nat) (hc : c ≥ 1) (hk : k ≥ 1) :
     let b := c + (2 * c + 3) * k
