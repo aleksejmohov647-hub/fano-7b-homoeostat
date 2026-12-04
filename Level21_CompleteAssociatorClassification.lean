@@ -115,9 +115,13 @@ theorem general_cone_associator_identity (eps a b c : Nat)
   rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
   rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6, ← e5]
   have hm5 : eps * c ≤ eps * a * b := Nat.le_trans (by simpa using Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps (by omega : 1 ≤ a))) hm2
-  have hm6 : eps * b ≥ eps * c := Nat.mul_le_mul_left eps hbc
-  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), Nat.mul_sub eps b c]
+  have hm6 : eps * b * c + eps * b * c ≤ eps * a * c + eps * a * c := Nat.add_le_add hm1 hm1
+  have hm7 : eps * c ≤ eps * b := Nat.mul_le_mul_left eps hbc
+  have e7 : eps * (eps * (b - c)) = eps * (eps * b - eps * c) := by rw [Nat.mul_sub eps b c]
+  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), Nat.mul_sub eps b c, ← e7]
   omega
+
+ 
 
 
 theorem general_cone_zero_associator_iff (eps a b c : Nat)
