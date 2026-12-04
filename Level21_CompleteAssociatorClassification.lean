@@ -70,15 +70,26 @@ theorem general_cone_associator_identity (eps a b c : Nat)
   have hm1 : eps * a * c ≥ eps * b * c := Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps hab)
   have hm2 : eps * a * b ≥ eps * a * c := Nat.mul_le_mul_left (eps * a) hbc
   have hm3 : eps * a ≥ eps * b := Nat.mul_le_mul_left eps hab
+  have hm4 : eps * b * c + eps * (eps * (b - c)) ≥ eps * a := by
+    have : eps * (b * c + eps * (b - c)) ≥ eps * a := Nat.mul_le_mul_left eps h_sub2
+    rw [Nat.mul_add, ← Nat.mul_assoc eps b c] at this
+    exact this
   have e1 : eps * (a - b) * c = eps * a * c - eps * b * c := by rw [Nat.mul_sub, Nat.sub_mul]
   have e2 : eps * (a * b + eps * (a - b) - c) = eps * a * b + eps * (eps * (a - b)) - eps * c := by
     rw [Nat.mul_sub, Nat.mul_add, Nat.mul_assoc eps a b]
   have e3 : a * (eps * (b - c)) = eps * a * b - eps * a * c := by
-    rw [Nat.mul_sub eps b c, Nat.mul_sub a (eps * b) (eps * c), Nat.mul_left_comm a eps b, Nat.mul_left_comm a eps c]
+    rw [Nat.mul_sub eps b c, Nat.mul_sub a (eps * b) (eps * c),
+        Nat.mul_left_comm a eps b, Nat.mul_left_comm a eps c,
+        ← Nat.mul_assoc eps a b, ← Nat.mul_assoc eps a c]
   have e4 : eps * (b * c + eps * (b - c) - a) = eps * b * c + eps * (eps * (b - c)) - eps * a := by
     rw [Nat.mul_sub, Nat.mul_add, Nat.mul_assoc eps b c]
   have e5 : eps * ((eps - 1) * (b - c)) + eps * (b - c) = eps * (eps * (b - c)) := by
-    rw [← Nat.mul_add, ← Nat.add_mul]; have : eps - 1 + 1 = eps := by omega; rw [this]
+    have h_inner : (eps - 1) * (b - c) + (b - c) = eps * (b - c) := by
+      calc (eps - 1) * (b - c) + (b - c)
+        _ = (eps - 1) * (b - c) + 1 * (b - c) := by rw [Nat.one_mul]
+        _ = (eps - 1 + 1) * (b - c) := (Nat.add_mul _ _ _).symm
+        _ = eps * (b - c) := by congr 1; omega
+    rw [← Nat.mul_add, h_inner]
   have e6 : eps * ((a - b) * (2 * c + eps + 1)) =
       2 * (eps * a * c) - 2 * (eps * b * c) + eps * (eps * (a - b)) + eps * a - eps * b := by
     have h_dist : (a - b) * (2 * c + eps + 1) = (a - b) * (2 * c) + (a - b) * eps + (a - b) := by
@@ -143,8 +154,9 @@ theorem universal_resonance_family_all_eps (eps c k : Nat) (heps : eps ≥ 2) (h
       Nat.le_mul_of_pos_right _ hc
     have h_eps_ge : eps * ((2 * c + eps + 1) * k) ≥ 2 * ((2 * c + eps + 1) * k) :=
       Nat.mul_le_mul_right _ heps
-    have h_k : (2 * c + eps + 1) * k ≥ 2 * c + eps + 1 :=
-      Nat.le_mul_of_pos_right (2 * c + eps + 1) hk
+    have h_k : (2 * c + eps + 1) * k ≥ eps + 2 * c + 1 := by
+      have : (2 * c + eps + 1) * k ≥ 2 * c + eps + 1 := Nat.le_mul_of_pos_right _ hk
+      omega
     omega
   rw [general_cone_zero_associator_iff eps a b c (by omega) hc hab hbc hcone]
   dsimp [a, b]
