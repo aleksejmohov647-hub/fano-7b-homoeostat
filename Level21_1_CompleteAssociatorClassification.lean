@@ -290,7 +290,13 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
   rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6]
   rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), h_dbl]
+  have h_e5 : eps * (eps * (b - c)) + (eps * b - eps * c) = eps * ((eps + 1) * (b - c)) := by
+    have : (eps * (b - c) + (b - c)) = (eps + 1) * (b - c) := by
+      rw [Nat.add_mul, Nat.one_mul]
+    rw [← Nat.mul_sub eps b c, ← Nat.mul_add, this]
+  rw [h_e5]
   omega
+
 
 
 
