@@ -306,11 +306,14 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
     rw [← hx9, ← hx8, ← hx2, ← hx3, ← hx5, ← h_dbl]; exact hm8
   
   have hx_ge8 : x2 - x3 + (x2 - x3) + x5 ≥ x9 - x8 := hx_ge7
-  have hx_ge9 : x4 + x5 ≥ x7 := Nat.le_add_right_of_le hx_ge5
-  have hx_ge10 : x6 + x8 ≥ x7 := Nat.le_add_left_of_le hx_ge6
   rw [← Nat.add_sub_assoc hx_ge6 x6, ← Nat.add_sub_assoc hx_ge8 _]
-  
+  have hu : x4 + x5 - x7 + x7 = x4 + x5 := Nat.sub_add_cancel (Nat.le_add_right_of_le hx_ge5)
+  have hv : x6 + x8 - x7 + x7 = x6 + x8 := Nat.sub_add_cancel (Nat.le_add_left_of_le hx_ge6)
+  have ht : (x1 + (x4 - x2) + (x9 - (x3 + x6)) + (x2 - x3 + (x2 - x3) + x5) - (x9 - x8)) + (x9 - x8) =
+      x1 + (x4 - x2) + (x9 - (x3 + x6)) + (x2 - x3 + (x2 - x3) + x5) :=
+    Nat.sub_add_cancel (Nat.le_add_left_of_le hx_ge7)
   omega
+
  
 theorem out_of_cone_no_nontrivial_assoc (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a ≥ b) (hbc : b ≥ c) (hout : a > mulSym eps b c) :
