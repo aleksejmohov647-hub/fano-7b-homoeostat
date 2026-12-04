@@ -113,12 +113,14 @@ theorem general_cone_associator_identity (eps a b c : Nat)
     rw [h_dist, Nat.mul_add eps, Nat.mul_add eps, t1, t2, Nat.mul_sub eps a b]
     omega
   rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
-  rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6, ← e5]
+  rw [← e5, Nat.mul_sub eps b c] at e4
+  rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6]
   have hm5 : eps * c ≤ eps * a * b := Nat.le_trans (by simpa using Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps (by omega : 1 ≤ a))) hm2
   have hm6 : eps * b * c + eps * b * c ≤ eps * a * c + eps * a * c := Nat.add_le_add hm1 hm1
   have hm7 : eps * c ≤ eps * b := Nat.mul_le_mul_left eps hbc
-  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), Nat.mul_sub eps b c]
+  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c)]
   omega
+ 
 theorem general_cone_zero_associator_iff (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a ≥ b) (hbc : b ≥ c) (hcone : mulSym eps b c ≥ a) :
     assocDefectSym eps a b c = 0 ↔ (a - b) * (2 * c + eps + 1) = (eps - 1) * (b - c) := by
