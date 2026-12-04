@@ -15,6 +15,43 @@ def absDiff (a b : Nat) : Nat := if a ≥ b then a - b else b - a
 def mulSym (eps a b : Nat) : Nat := a * b + eps * absDiff a b
 def obsMul (a b : Nat) : Nat := mulSym derivedFrictionQuantum a b
 end Level3_ObserverArithmetic
+
+namespace Level19_AssociativeInvarianceAndBracketShift
+open Level0_Difference Level3_ObserverArithmetic
+
+def obsAssocDefect (a b c : Nat) : Nat :=
+  absDiff (obsMul (obsMul a b) c) (obsMul a (obsMul b c))
+
+theorem associator_closed_form_ordered (a b c : Nat)
+    (hb : b ≥ 2) (hab : a ≥ b) (hbc : b ≥ c) (hcone : obsMul b c ≥ a) :
+    obsMul (obsMul a b) c + 2 * (b - c) * (a - 2) =
+    obsMul a (obsMul b c) + 2 * (a - b) * (c + 2) := by
+  have h1 : obsMul a b = a * b + 2 * (a - b) := by
+    change mulSym 2 a b = a * b + 2 * (a - b)
+    dsimp [mulSym, absDiff]
+    split <;> omega
+  have h2 : obsMul b c = b * c + 2 * (b - c) := by
+    change mulSym 2 b c = b * c + 2 * (b - c)
+    dsimp [mulSym, absDiff]
+    split <;> omega
+  have h3 : obsMul a b ≥ c := by nlinarith
+  have h4 : obsMul (obsMul a b) c = obsMul a b * c + 2 * (obsMul a b - c) := by
+    change mulSym 2 (obsMul a b) c = obsMul a b * c + 2 * (obsMul a b - c)
+    dsimp [mulSym, absDiff]
+    split <;> omega
+  have h5 : obsMul a (obsMul b c) = a * obsMul b c + 2 * (obsMul b c - a) := by
+    change mulSym 2 a (obsMul b c) = a * obsMul b c + 2 * (obsMul b c - a)
+    dsimp [mulSym, absDiff]
+    split <;> omega
+  rw [h4, h5, h1, h2]
+  have h_sub1 : a * b + 2 * (a - b) ≥ c := by nlinarith
+  have h_sub2 : b * c + 2 * (b - c) ≥ a := by
+    rw [h2] at hcone
+    exact hcone
+  zify [hab, hbc, h1, h2, h_sub1, h_sub2, hb]
+  ring
+end Level19_AssociativeInvarianceAndBracketShift
+
 namespace Level20_InfiniteStationaryResonanceFamilies
 
 open Level0_Difference Level3_ObserverArithmetic Level19_AssociativeInvarianceAndBracketShift
