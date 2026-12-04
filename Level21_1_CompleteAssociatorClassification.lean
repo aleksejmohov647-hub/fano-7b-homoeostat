@@ -290,10 +290,18 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
   rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6]
   rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), h_dbl]
-  have h_e5 : eps * (eps * (b - c)) + (eps * b - eps * c) = eps * ((eps + 1) * (b - c)) := by
-    rw [Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_sub]
-  rw [Nat.add_assoc _ (eps * (eps * (b - c))) (eps * b - eps * c), h_e5]
+  generalize hx1 : a * (b * c) = x1
+  generalize hx2 : eps * a * c = x2
+  generalize hx3 : eps * b * c = x3
+  generalize hx4 : eps * a * b = x4
+  generalize hx5 : eps * (eps * (a - b)) = x5
+  generalize hx6 : eps * (eps * (b - c)) = x6
+  generalize hx7 : eps * c = x7
+  generalize hx8 : eps * b = x8
+  generalize hx9 : eps * a = x9
+  rw [hx1, hx2, hx3, hx4, hx5, hx6, hx7, hx8, hx9] at *
   omega
+
 
   theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) (hout : a ≥ mulSym eps b c) :
