@@ -285,8 +285,14 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   have h_sub_eps1 : eps * c ≤ eps * a * b + eps * (eps * (a - b)) := Nat.le_add_right_of_le hm5
   have h_sub_eps2 : eps * b * c + eps * (eps * (b - c)) ≤ eps * a := hm4
   have h_dbl : (eps * a * c + eps * a * c) - (eps * b * c + eps * b * c) =
-    (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
+      (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
+  rw [h4, h5, h1, h2]
+  rw [Nat.add_mul (a * b) (eps * (a - b)) c, Nat.mul_add a (b * c) (eps * (b - c))]
+  rw [Nat.mul_assoc a b c, e1, e2, e3, e4, e6]
+  rw [Nat.two_mul (eps * a * c), Nat.two_mul (eps * b * c), h_dbl]
   omega
+
+
 
   theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) (hout : a ≥ mulSym eps b c) :
