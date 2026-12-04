@@ -282,8 +282,12 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
       have : (eps * a - eps * b) * 1 ≤ (eps * a - eps * b) * c := Nat.mul_le_mul_left _ hc
       simpa [Nat.sub_mul] using this
     omega
-  have hm_dbl : (eps * a * c + eps * a * c) - (eps * b * c + eps * b * c) = (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
+  have h_sub_eps1 : eps * c ≤ eps * a * b + eps * (eps * (a - b)) := Nat.le_add_right_of_le hm5
+  have h_sub_eps2 : eps * b * c + eps * (eps * (b - c)) ≤ eps * a := hm4
+  have h_dbl : (eps * a * c + eps * a * c) - (eps * b * c + eps * b * c) =
+    (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
   omega
+
   theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) (hout : a ≥ mulSym eps b c) :
     assocDefectSym eps a b c > 0 := by
