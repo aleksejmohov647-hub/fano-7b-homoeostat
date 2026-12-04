@@ -11,6 +11,11 @@ def absDiff (a b : Nat) : Nat := if a ≥ b then a - b else b - a
 def mulSym (eps a b : Nat) : Nat := a * b + eps * absDiff a b
 def obsMul (a b : Nat) : Nat := mulSym derivedFrictionQuantum a b
 
+theorem mulSym_of_ge (eps x y : Nat) (h : x ≥ y) :
+    mulSym eps x y = x * y + eps * (x - y) := by
+  unfold mulSym absDiff
+  simp [h]
+
 theorem mulSym_comm (eps a b : Nat) : mulSym eps a b = mulSym eps b a := by
   unfold mulSym absDiff
   by_cases h1 : a ≥ b <;> by_cases h2 : b ≥ a
@@ -42,16 +47,14 @@ theorem general_cone_associator_identity (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a ≥ b) (hbc : b ≥ c) (hcone : mulSym eps b c ≥ a) :
     mulSym eps (mulSym eps a b) c + eps * ((eps - 1) * (b - c)) =
     mulSym eps a (mulSym eps b c) + eps * ((a - b) * (2 * c + eps + 1)) := by
-  have h1 : mulSym eps a b = a * b + eps * (a - b) := by
-    simp only [mulSym, absDiff, hab, ↓reduceIte]
-  have h2 : mulSym eps b c = b * c + eps * (b - c) := by
-    simp only [mulSym, absDiff, hbc, ↓reduceIte]
+  have h1 : mulSym eps a b = a * b + eps * (a - b) := mulSym_of_ge eps a b hab
+  have h2 : mulSym eps b c = b * c + eps * (b - c) := mulSym_of_ge eps b c hbc
   have h_ab : a * b ≥ b := Nat.le_mul_of_pos_left b (by omega)
   have h3 : mulSym eps a b ≥ c := by rw [h1]; omega
-  have h4 : mulSym eps (mulSym eps a b) c = mulSym eps a b * c + eps * (mulSym eps a b - c) := by
-    simp only [mulSym, absDiff, h3, ↓reduceIte]
-  have h5 : mulSym eps a (mulSym eps b c) = a * mulSym eps b c + eps * (mulSym eps b c - a) := by
-    simp only [mulSym, absDiff, hcone, ↓reduceIte]
+  have h4 : mulSym eps (mulSym eps a b) c = mulSym eps a b * c + eps * (mulSym eps a b - c) :=
+    mulSym_of_ge eps (mulSym eps a b) c h3
+  have h5 : mulSym eps a (mulSym eps b c) = a * mulSym eps b c + eps * (mulSym eps b c - a) :=
+    mulSym_of_ge eps a (mulSym eps b c) hcone
   rw [h4, h5, h1, h2]
   have h_sub1 : a * b + eps * (a - b) ≥ c := by omega
   have h_sub2 : b * c + eps * (b - c) ≥ a := by rw [h2] at hcone; exact hcone
@@ -125,7 +128,7 @@ theorem universal_resonance_family_all_eps (eps c k : Nat) (heps : eps ≥ 2) (h
     omega
   have hbc : b ≥ c := by dsimp [b]; omega
   have hcone : mulSym eps b c ≥ a := by
-    simp only [mulSym, absDiff, hbc, ↓reduceIte]; dsimp [a, b]
+    rw [mulSym_of_ge eps b c hbc]; dsimp [a, b]
     have sub_bc : c + (2 * c + eps + 1) * k - c = (2 * c + eps + 1) * k := by omega
     rw [sub_bc]
     have h_bc_ge : (c + (2 * c + eps + 1) * k) * c ≥ c + (2 * c + eps + 1) * k :=
@@ -154,7 +157,7 @@ theorem obs_resonance_family_eps2 (c k : Nat) (hc : c ≥ 1) (hk : k ≥ 1) :
   have h1 : obsAssocDefect a b c = 0 :=
     universal_resonance_family_all_eps 2 c k (by omega) hc hk
   refine ⟨h1, ?_⟩
-  unfold obsAssocDefect assocDefectSym at h1 ⊢
+  unfold obsAssocDefect assocDefectSym derivedFrictionQuantum at h1 ⊢
   rw [mulSym_comm 2 c b, mulSym_comm 2 (mulSym 2 b c) a, mulSym_comm 2 b a, mulSym_comm 2 c (mulSym 2 a b)]
   have habs : ∀ x y, absDiff x y = absDiff y x := by intro x y; unfold absDiff; split <;> split <;> omega
   rw [habs]; exact h1
