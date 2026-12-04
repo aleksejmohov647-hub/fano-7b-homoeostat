@@ -309,7 +309,15 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   have hx_ge3 : x9 ≥ x8 := by
     rw [← hx9, ← hx8]
     exact Nat.mul_le_mul_left eps (by omega)
+    have hx_ge4 : x4 ≥ x2 := by
+    rw [← hx4, ← hx2]
+    exact Nat.mul_le_mul_left (eps * a) hbc
+  have hx_ge5 : x5 ≥ x6 := by
+    rw [← hx5, ← hx6]
+    exact Nat.mul_le_mul_left eps (Nat.mul_le_mul_left eps (by omega))
+  have hx_ge6 : x2 + x4 ≥ x3 + x3 := by omega
   omega
+
   theorem out_of_cone_no_nontrivial_assoc
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) :
     assocDefectSym eps a b c > 0 := by
