@@ -300,39 +300,50 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   generalize hx8 : eps * b = x8
   generalize hx9 : eps * a = x9
   rw [hx1, hx2, hx3, hx4, hx5, hx6, hx7, hx8, hx9] at *
+  have hx_ge1 : x2 ≥ x3 := by
+    rw [← hx2, ← hx3]
+    exact Nat.mul_le_mul_right c (Nat.mul_le_mul_left eps (by omega))
+  have hx_ge2 : x8 ≥ x7 := by
+    rw [← hx8, ← hx7]
+    exact Nat.mul_le_mul_left eps hbc
+  have hx_ge3 : x9 ≥ x8 := by
+    rw [← hx9, ← hx8]
+    exact Nat.mul_le_mul_left eps (by omega)
   omega
-
-
-  theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
-    (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) (hout : a ≥ mulSym eps b c) :
+  theorem out_of_cone_no_nontrivial_assoc
+    (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) :
     assocDefectSym eps a b c > 0 := by
-   have hid := out_of_cone_associator_identity eps a b c heps hc (by omega) hbc hout
-  have h2 : mulSym eps b c = b * c + eps * (b - c) := mulSym_of_ge eps b c hbc
-  have h_gt : (a - b) * (2 * c + eps - 1) > (eps + 1) * (b - c) := by
+  have hid := out_of_cone_associator_identity heps hc hab hbc
+  have h2 : mulSym eps b c = b * c + eps * (b - c) := by
+    unfold mulSym; split_ifs <;> omega
+  have h_gt : (a - b) * (2 * c + eps - 1) > (b - c) * (eps + 1) := by
     have h_ab_pos : a - b ≥ 1 := by omega
     by_cases hbc_eq : b = c
     · subst hbc_eq
       simp only [Nat.sub_self, Nat.mul_zero]
       exact Nat.mul_pos h_ab_pos (by omega)
     · have h_bc_pos : b - c ≥ 1 := by omega
-      have h_a_bound : a - b ≥ b * c + eps * (b - c) - b := by rw [h2] at hout; omega
-      have h_bc_prod : b * c ≥ b := Nat.le_mul_of_pos_right b hc
+      have h_a_bound : a - b ≥ b * c + eps * (b - c) - b := by
+        rw [h2] at hab; omega
+      have h_bc_prod : b * c ≥ b := Nat.le_mul_of_pos_right b (by omega)
       have h_ab_ge_bc : a - b ≥ b - c := by
-        have : eps * (b - c) ≥ 1 * (b - c) := Nat.mul_le_mul_right (b - c) heps
+        have : eps * (b - c) ≥ 1 * (b - c) := Nat.mul_le_mul_right _ heps
         omega
       have h1_lt : (b - c) * (eps + 1) < (b - c) * (2 * c + eps - 1) :=
         Nat.mul_lt_mul_of_pos_left (by omega) h_bc_pos
       have h2_le : (b - c) * (2 * c + eps - 1) ≤ (a - b) * (2 * c + eps - 1) :=
         Nat.mul_le_mul_right _ h_ab_ge_bc
-      rw [Nat.mul_comm (eps + 1) (b - c)]
       omega
-
-  have h_eps_gt : eps * ((a - b) * (2 * c + eps - 1)) > eps * ((eps + 1) * (b - c)) :=
+  have h_eps_gt : eps * ((a - b) * (2 * c + eps - 1)) > eps * ((b - c) * (eps + 1)) :=
     Nat.mul_lt_mul_of_pos_left h_gt (by omega)
   unfold assocDefectSym absDiff
   by_cases hge : mulSym eps (mulSym eps a b) c ≥ mulSym eps a (mulSym eps b c)
   · simp [hge]; omega
   · simp [hge]; omega
+
+
+
+  
 
 theorem obs_resonance_family_eps2 (c k : Nat) (hc : c ≥ 1) (hk : k ≥ 1) :
     let b := c + (2 * c + 3) * k
