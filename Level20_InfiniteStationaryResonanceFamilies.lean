@@ -1,3 +1,20 @@
+set_option maxHeartbeats 2000000
+
+namespace Level0_Difference
+def saturationDim : Nat := 3
+def subfact : Nat → Nat
+  | 0 => 1
+  | 1 => 0
+  | n + 2 => (n + 1) * (subfact (n + 1) + subfact n)
+def derivedFrictionQuantum : Nat := subfact saturationDim
+end Level0_Difference
+
+namespace Level3_ObserverArithmetic
+open Level0_Difference
+def absDiff (a b : Nat) : Nat := if a ≥ b then a - b else b - a
+def mulSym (eps a b : Nat) : Nat := a * b + eps * absDiff a b
+def obsMul (a b : Nat) : Nat := mulSym derivedFrictionQuantum a b
+end Level3_ObserverArithmetic
 namespace Level20_InfiniteStationaryResonanceFamilies
 
 open Level0_Difference Level3_ObserverArithmetic Level19_AssociativeInvarianceAndBracketShift
