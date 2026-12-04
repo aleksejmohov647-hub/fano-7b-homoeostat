@@ -197,10 +197,9 @@ theorem primitive_resonance_family_gcd (eps c d k : Nat)
       exact Nat.mul_le_mul_right _ heps
     have h_sum : (q1 + q2) * k ≤ q1 * k + q1 * k := by
       rw [← Nat.add_mul]
-      have h_q2_le_q1 : q2 ≤ q1 := by
-        have h_qd : q2 * d ≤ q1 * d := by omega
-        exact Nat.le_of_mul_le_mul_right h_qd hd
+      have h_q2_le_q1 : q2 ≤ q1 := Nat.le_of_mul_le_mul_right (by rw [hq1, hq2]; omega) hd
       exact Nat.mul_le_mul_right k (by omega)
+           
     omega
   rw [general_cone_zero_associator_iff eps a b c (by omega) hc hab hbc hcone]
   dsimp [a, b]
@@ -283,14 +282,14 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
       have : (eps * a - eps * b) * 1 ≤ (eps * a - eps * b) * c := Nat.mul_le_mul_left _ hc
       simpa [Nat.sub_mul] using this
     omega
+  have hm_dbl : (eps * a * c + eps * a * c) - (eps * b * c + eps * b * c) = (eps * a * c - eps * b * c) + (eps * a * c - eps * b * c) := by omega
   omega
-
-theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
+  theorem out_of_cone_no_nontrivial_associativity (eps a b c : Nat)
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) (hout : a ≥ mulSym eps b c) :
     assocDefectSym eps a b c > 0 := by
-  have hid := out_of_cone_associator_identity eps a b c heps hc (by omega) hbc hout
+   have hid := out_of_cone_associator_identity eps a b c heps hc (by omega) hbc hout
   have h2 : mulSym eps b c = b * c + eps * (b - c) := mulSym_of_ge eps b c hbc
-    have h_gt : (a - b) * (2 * c + eps - 1) > (eps + 1) * (b - c) := by
+  have h_gt : (a - b) * (2 * c + eps - 1) > (eps + 1) * (b - c) := by
     have h_ab_pos : a - b ≥ 1 := by omega
     by_cases hbc_eq : b = c
     · subst hbc_eq
