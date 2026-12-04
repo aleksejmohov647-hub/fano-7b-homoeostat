@@ -16,6 +16,15 @@ theorem mulSym_of_ge (eps x y : Nat) (h : x ≥ y) :
   unfold mulSym absDiff
   simp [h]
 
+theorem mulSym_of_le (eps x y : Nat) (h : y ≥ x) :
+    mulSym eps x y = x * y + eps * (y - x) := by
+  unfold mulSym absDiff
+  by_cases hxy : x ≥ y
+  · have : x = y := by omega
+    subst this
+    simp [Nat.sub_self]
+  · simp [hxy]
+
 theorem mulSym_comm (eps a b : Nat) : mulSym eps a b = mulSym eps b a := by
   unfold mulSym absDiff
   by_cases h1 : a ≥ b <;> by_cases h2 : b ≥ a
@@ -54,7 +63,7 @@ theorem general_cone_associator_identity (eps a b c : Nat)
   have h4 : mulSym eps (mulSym eps a b) c = mulSym eps a b * c + eps * (mulSym eps a b - c) :=
     mulSym_of_ge eps (mulSym eps a b) c h3
   have h5 : mulSym eps a (mulSym eps b c) = a * mulSym eps b c + eps * (mulSym eps b c - a) :=
-    mulSym_of_ge eps a (mulSym eps b c) hcone
+    mulSym_of_le eps a (mulSym eps b c) hcone
   rw [h4, h5, h1, h2]
   have h_sub1 : a * b + eps * (a - b) ≥ c := by omega
   have h_sub2 : b * c + eps * (b - c) ≥ a := by rw [h2] at hcone; exact hcone
@@ -65,7 +74,7 @@ theorem general_cone_associator_identity (eps a b c : Nat)
   have e2 : eps * (a * b + eps * (a - b) - c) = eps * a * b + eps * (eps * (a - b)) - eps * c := by
     rw [Nat.mul_sub, Nat.mul_add, Nat.mul_assoc eps a b]
   have e3 : a * (eps * (b - c)) = eps * a * b - eps * a * c := by
-    rw [Nat.mul_sub, ← Nat.mul_assoc, Nat.mul_comm a eps, ← Nat.mul_assoc, Nat.mul_comm a eps]
+    rw [Nat.mul_sub, Nat.mul_left_comm a eps b, Nat.mul_left_comm a eps c]
   have e4 : eps * (b * c + eps * (b - c) - a) = eps * b * c + eps * (eps * (b - c)) - eps * a := by
     rw [Nat.mul_sub, Nat.mul_add, Nat.mul_assoc eps b c]
   have e5 : eps * ((eps - 1) * (b - c)) + eps * (b - c) = eps * (eps * (b - c)) := by
@@ -129,8 +138,7 @@ theorem universal_resonance_family_all_eps (eps c k : Nat) (heps : eps ≥ 2) (h
   have hbc : b ≥ c := by dsimp [b]; omega
   have hcone : mulSym eps b c ≥ a := by
     rw [mulSym_of_ge eps b c hbc]; dsimp [a, b]
-    have sub_bc : c + (2 * c + eps + 1) * k - c = (2 * c + eps + 1) * k := by omega
-    rw [sub_bc]
+    simp only [Nat.add_sub_cancel_left]
     have h_bc_ge : (c + (2 * c + eps + 1) * k) * c ≥ c + (2 * c + eps + 1) * k :=
       Nat.le_mul_of_pos_right _ (by omega)
     have h_eps_ge : eps * ((2 * c + eps + 1) * k) ≥ 2 * ((2 * c + eps + 1) * k) :=
