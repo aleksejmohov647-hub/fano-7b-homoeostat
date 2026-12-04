@@ -185,8 +185,7 @@ theorem primitive_resonance_family_gcd (eps c d k : Nat)
   have hq2 : q2 * d = eps - 1 := Nat.div_mul_cancel hd2
   have hab : a ≥ b := by
     dsimp [a, b]
-    have : (q1 + q2) * k ≥ q1 * k := Nat.mul_le_mul_right k (by omega)
-    omega
+    exact Nat.add_le_add_left (Nat.mul_le_mul_right k (Nat.le_add_right q1 q2)) c
   have hbc : b ≥ c := by dsimp [b]; omega
   have hcone : mulSym eps b c ≥ a := by
     rw [mulSym_of_ge eps b c hbc]; dsimp [a, b]
@@ -195,14 +194,13 @@ theorem primitive_resonance_family_gcd (eps c d k : Nat)
     have h_eps_ge : eps * (q1 * k) ≥ q1 * k + q1 * k := by
       rw [← Nat.two_mul]
       exact Nat.mul_le_mul_right _ heps
-      have h_sum : (q1 + q2) * k ≤ q1 * k + q1 * k := by
+    have h_mul_le : q2 * d ≤ q1 * d := by rw [hq1, hq2]; omega
+    have h_q2_le_q1 : q2 ≤ q1 := Nat.le_of_mul_le_mul_right h_mul_le hd
+    have h_sum : (q1 + q2) * k ≤ q1 * k + q1 * k := by
       rw [← Nat.add_mul]
-      have h_mul_le : q2 * d ≤ q1 * d := by rw [hq1, hq2]; omega
-      have h_q2_le_q1 : q2 ≤ q1 := Nat.le_of_mul_le_mul_right h_mul_le hd
-      have h_q12 : q1 + q2 ≤ q1 + q1 := Nat.add_le_add_left h_q2_le_q1 q1
-      exact Nat.mul_le_mul_right k h_q12
-        
+      exact Nat.mul_le_mul_right k (Nat.add_le_add_left h_q2_le_q1 q1)
     omega
+
   rw [general_cone_zero_associator_iff eps a b c (by omega) hc hab hbc hcone]
   dsimp [a, b]
   have sub_ab : c + (q1 + q2) * k - (c + q1 * k) = q2 * k := by
@@ -306,8 +304,10 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   have hx_ge6 : x8 ≥ x7 := by rw [← hx8, ← hx7]; exact hm7
   have hx_ge7 : x9 - x8 ≤ (x2 - x3) + (x2 - x3) + x5 := by
     rw [← hx9, ← hx8, ← hx2, ← hx3, ← hx5, ← h_dbl]; exact hm8
-    
-  zify [hx_ge1, hx_ge2, hx_ge3, hx_ge4, hx_ge5, hx_ge6, hx_ge7] at *
+  have hx_ge8 : x2 - x3 + (x2 - x3) + x5 ≥ x9 - x8 := by
+  have : (x2 - x3) + (x2 - x3) + x5 = x2 - x3 + (x2 - x3) + x5 := rfl
+    omega
+  rw [Nat.add_sub_assoc hx_ge6 x6, Nat.add_sub_assoc hx_ge8]
   omega
 
 theorem out_of_cone_no_nontrivial_assoc (eps a b c : Nat)
