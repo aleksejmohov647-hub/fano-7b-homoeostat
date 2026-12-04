@@ -313,6 +313,7 @@ theorem out_of_cone_associator_identity (eps a b c : Nat)
   theorem out_of_cone_no_nontrivial_assoc
     (heps : eps ≥ 1) (hc : c ≥ 1) (hab : a > b) (hbc : b ≥ c) :
     assocDefectSym eps a b c > 0 := by
+
   have hid := out_of_cone_associator_identity heps hc hab hbc
   have h2 : mulSym eps b c = b * c + eps * (b - c) := by
     unfold mulSym; split_ifs <;> omega
