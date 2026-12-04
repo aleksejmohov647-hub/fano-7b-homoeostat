@@ -59,7 +59,6 @@ private theorem poly_expand_left (n : Nat) :
   have h5 : 4 * (56 * (n * n)) = 224 * (n * n) := by rw [← Nat.mul_assoc]
   have h6 : 4 * (30 * n) = 120 * n := by rw [← Nat.mul_assoc]
   rw [h4, Nat.mul_add, Nat.mul_add, h5, h6]
-  rfl
 
 private theorem poly_expand_right (n : Nat) :
     (8 * n + 2) * (28 * n + 4) = 224 * (n * n) + 88 * n + 8 := by
@@ -80,7 +79,7 @@ theorem infinite_cone_stationary_family (n : Nat) (hn : n ≥ 1) :
   have h1 : obsMul (8 * n + 2) (7 * n + 2) = (8 * n + 2) * (7 * n + 2) + 2 * n := by
     unfold obsMul mulSym absDiff derivedFrictionQuantum
     have hc : 8 * n + 2 ≥ 7 * n + 2 := by omega
-    rw [ite_eq_left.mpr (fun h => absurd hc h)]
+    rw [if_pos hc]
     omega
   have hge : (8 * n + 2) * (7 * n + 2) + 2 * n ≥ 2 := by
     have ha : 8 * n + 2 ≥ 2 := by omega
@@ -90,7 +89,7 @@ theorem infinite_cone_stationary_family (n : Nat) (hn : n ≥ 1) :
   have hleft : obsMul (obsMul (8 * n + 2) (7 * n + 2)) 2 = 224 * (n * n) + 128 * n + 12 := by
     rw [h1]
     unfold obsMul mulSym absDiff derivedFrictionQuantum
-    rw [ite_eq_left.mpr (fun h => absurd hge h)]
+    rw [if_pos hge]
     have hp := poly_expand_left n
     generalize (8 * n + 2) * (7 * n + 2) = P at hge hp ⊢
     generalize n * n = Q at hp ⊢
@@ -98,19 +97,19 @@ theorem infinite_cone_stationary_family (n : Nat) (hn : n ≥ 1) :
   have h3 : obsMul (7 * n + 2) 2 = 28 * n + 4 := by
     unfold obsMul mulSym absDiff derivedFrictionQuantum
     have hc : 7 * n + 2 ≥ 2 := by omega
-    rw [ite_eq_left.mpr (fun h => absurd hc h)]
+    rw [if_pos hc]
     omega
   have hright : obsMul (8 * n + 2) (obsMul (7 * n + 2) 2) = 224 * (n * n) + 128 * n + 12 := by
     rw [h3]
     unfold obsMul mulSym absDiff derivedFrictionQuantum
     have hc : ¬ (8 * n + 2 ≥ 28 * n + 4) := by omega
-    rw [ite_eq_right.mpr hc]
+    rw [if_neg hc]
     have hp := poly_expand_right n
     generalize (8 * n + 2) * (28 * n + 4) = R at hp ⊢
     generalize n * n = Q at hp ⊢
     omega
   unfold obsAssocDefect absDiff
-  rw [hleft, hright, ite_eq_left.mpr (fun h => absurd (Nat.le_refl _) h), Nat.sub_self]
+  rw [hleft, hright, if_pos (Nat.le_refl _), Nat.sub_self]
 
 /-- Второе бесконечное семейство (антисимметричный двойник):
     (2, 7n + 2, 8n + 2) для всех n ≥ 1. -/
@@ -126,10 +125,10 @@ theorem infinite_dual_stationary_family (n : Nat) (hn : n ≥ 1) :
     rw [obsMul_comm (7 * n + 2) (8 * n + 2), obsMul_comm 2 (obsMul (8 * n + 2) (7 * n + 2))]
   rw [h1, h2]
   by_cases h : obsMul (obsMul (8 * n + 2) (7 * n + 2)) 2 ≥ obsMul (8 * n + 2) (obsMul (7 * n + 2) 2)
-  · rw [ite_eq_left.mpr (fun nh => absurd h nh)] at hcone
+  · rw [if_pos h] at hcone
     have heq : obsMul (obsMul (8 * n + 2) (7 * n + 2)) 2 = obsMul (8 * n + 2) (obsMul (7 * n + 2) 2) := by omega
-    rw [heq, ite_eq_left.mpr (fun nh => absurd (Nat.le_refl _) nh), Nat.sub_self]
-  · rw [ite_eq_right.mpr h] at hcone
+    rw [heq, if_pos (Nat.le_refl _), Nat.sub_self]
+  · rw [if_neg h] at hcone
     omega
 
 /-- Верификация первых трёх членов обоих бесконечных семейств:
