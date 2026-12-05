@@ -52,7 +52,7 @@ theorem radix_pred_invariant (q : Nat) (hq : 4 ≤ q) :
 theorem radix_self_invariant (q : Nat) :
     1 * q ^ 2 + 1 * q + 1 = projMod q := by
   unfold projMod
-  rw [Nat.pow_two]
+  rw [Nat.pow_two, Nat.one_mul, Nat.one_mul]
 
 /-- Позиционное разложение N(q) в системе счисления с основанием (q + 1):
     N(q) = q*(q + 1) + 1 (двузначная запись без переноса при q ≥ 1). -/
@@ -93,7 +93,7 @@ theorem order_three_mod_projMod (q : Nat) (hq : 1 ≤ q) :
 theorem succ_cube_plus_one (q : Nat) :
     (q + 1) * (q + 1) * (q + 1) + 1 = (q + 2) * projMod q := by
   unfold projMod
-  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]
+  simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one, Nat.mul_assoc]
   omega
 
 /-- Шеститактный антисимметричный сдвиг основания (q + 1) по модулю N(q):
@@ -105,10 +105,11 @@ theorem half_period_mod_projMod (q : Nat) (hq : 1 ≤ q) :
   have hid : (q + 1) * (q + 1) * (q + 1) = (q + 1) * projMod q + (projMod q - 1) := by
     have h1 := succ_cube_plus_one q
     have h2 : (q + 2) * projMod q = (q + 1) * projMod q + projMod q := by
-      rw [Nat.add_mul]
+      rw [Nat.add_mul, Nat.one_mul]
     omega
   rw [hid, Nat.mul_comm (q + 1) (projMod q), Nat.add_comm, Nat.add_mul_mod_self_left]
   exact Nat.mod_eq_of_lt hlt
+
 
 /-! ### 3. Универсальный 6-значный период Миди дроби 1 / N(q) в базе (q + 1) -/
 
@@ -127,7 +128,7 @@ def fracDigitsGen (N b len : Nat) : List Nat :=
 theorem universal_midy_six_period (q : Nat) (hq : 2 ≤ q) :
     fracDigitsGen (projMod q) (q + 1) 6 = [0, 1, 0, q, q - 1, q] := by
   have hN_pos : 0 < projMod q := projMod_pos q
-  -- Шаг 1: rem = 1, num = q + 1 < N => цифра 0, остаток q + 1
+    -- Шаг 1: rem = 1, num = q + 1 < N => цифра 0, остаток q + 1
   have s1_lt : q + 1 < projMod q := by unfold projMod; omega
   have s1_div : (1 * (q + 1)) / projMod q = 0 := by
     rw [Nat.one_mul]
@@ -137,19 +138,26 @@ theorem universal_midy_six_period (q : Nat) (hq : 2 ≤ q) :
     exact Nat.mod_eq_of_lt s1_lt
   -- Шаг 2: rem = q + 1, num = (q+1)^2 = 1*N + q => цифра 1, остаток q
   have s2_eq : (q + 1) * (q + 1) = q + 1 * projMod q := by
-    unfold projMod; simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+    unfold projMod
+    simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one]
+    omega
   have s2_lt : q < projMod q := by unfold projMod; omega
   have s2_div : ((q + 1) * (q + 1)) / projMod q = 1 := by
     rw [s2_eq, Nat.add_mul_div_right _ _ hN_pos, Nat.div_eq_of_lt s2_lt]; omega
   have s2_mod : ((q + 1) * (q + 1)) % projMod q = q := by
     rw [s2_eq, Nat.add_mul_mod_self_right]; exact Nat.mod_eq_of_lt s2_lt
   -- Шаг 3: rem = q, num = q*(q+1) = N - 1 < N => цифра 0, остаток q*(q+1)
-  have s3_lt : q * (q + 1) < projMod q := by unfold projMod; rw [Nat.mul_add]; omega
+  have s3_lt : q * (q + 1) < projMod q := by
+    unfold projMod
+    rw [Nat.mul_add, Nat.mul_one]
+    omega
   have s3_div : (q * (q + 1)) / projMod q = 0 := Nat.div_eq_of_lt s3_lt
   have s3_mod : (q * (q + 1)) % projMod q = q * (q + 1) := Nat.mod_eq_of_lt s3_lt
   -- Шаг 4: rem = q*(q+1), num = q*(q+1)^2 = q*N + q^2 => цифра q, остаток q^2
   have s4_eq : q * (q + 1) * (q + 1) = q * q + q * projMod q := by
-    unfold projMod; simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+    unfold projMod
+    simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one, Nat.mul_assoc]
+    omega
   have s4_lt : q * q < projMod q := by unfold projMod; omega
   have s4_div : (q * (q + 1) * (q + 1)) / projMod q = q := by
     rw [s4_eq, Nat.add_mul_div_right _ _ hN_pos, Nat.div_eq_of_lt s4_lt]; omega
@@ -160,7 +168,9 @@ theorem universal_midy_six_period (q : Nat) (hq : 2 ≤ q) :
     unfold projMod
     cases q with
     | zero => omega
-    | succ m => simp only [Nat.succ_sub_one, Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+    | succ m =>
+      simp only [Nat.succ_sub_one, Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one, Nat.mul_assoc]
+      omega
   have s5_lt : q * q + 1 < projMod q := by unfold projMod; omega
   have s5_div : (q * q * (q + 1)) / projMod q = q - 1 := by
     rw [s5_eq, Nat.add_mul_div_right _ _ hN_pos, Nat.div_eq_of_lt s5_lt]; omega
@@ -168,13 +178,26 @@ theorem universal_midy_six_period (q : Nat) (hq : 2 ≤ q) :
     rw [s5_eq, Nat.add_mul_mod_self_right]; exact Nat.mod_eq_of_lt s5_lt
   -- Шаг 6: rem = q^2 + 1, num = (q^2+1)*(q+1) = q*N + 1 => цифра q, остаток 1
   have s6_eq : (q * q + 1) * (q + 1) = 1 + q * projMod q := by
-    unfold projMod; simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+    unfold projMod
+    simp only [Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one, Nat.mul_assoc]
+    omega
   have s6_lt : 1 < projMod q := by unfold projMod; omega
   have s6_div : ((q * q + 1) * (q + 1)) / projMod q = q := by
     rw [s6_eq, Nat.add_mul_div_right _ _ hN_pos, Nat.div_eq_of_lt s6_lt]; omega
-  -- Сборка полного списка 6 цифр периода
-  simp [fracDigitsGen, fracDigitsGen.go, s1_div, s1_mod, s2_div, s2_mod,
-        s3_div, s3_mod, s4_div, s4_mod, s5_div, s5_mod, s6_div, List.reverse]
+  -- Пошаговая развёртка 6 итераций без рекурсивного simp
+  dsimp [fracDigitsGen, fracDigitsGen.go]
+  rw [s1_div, s1_mod]
+  dsimp [fracDigitsGen.go]
+  rw [s2_div, s2_mod]
+  dsimp [fracDigitsGen.go]
+  rw [s3_div, s3_mod]
+  dsimp [fracDigitsGen.go]
+  rw [s4_div, s4_mod]
+  dsimp [fracDigitsGen.go]
+  rw [s5_div, s5_mod]
+  dsimp [fracDigitsGen.go]
+  rw [s6_div]
+  rfl
 
 /-- Теорема комплементарности полупериодов (обобщение теоремы Миди для всех q ≥ 2):
     покомпонентная сумма первой и второй половин периода всегда равна (q, q, q). -/
