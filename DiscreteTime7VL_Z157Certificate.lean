@@ -12,6 +12,8 @@
 -/
 
 namespace DiscreteTime7VL_Z157Certificate
+set_option maxRecDepth 200000
+set_option maxHeartbeats 2000000
 
 /-! ### 1. Базовые функции проективного порядка -/
 
@@ -59,7 +61,7 @@ theorem universal_cover_unique (q d : Nat) (hq : 1 ≤ q) (hd : d ≤ q * q + q)
     exact h
   refine ⟨d % (q + 1), hb_le, d / (q + 1), ha_le, hsum, ?_⟩
   intro x' hx' a' ha' heq
-  exact baseRep_unique q (d / (q + 1)) a' (d % (q + 1)) x' hq hb_le hx'
+  exact baseRep_unique q a' (d / (q + 1)) x' (d % (q + 1)) hq hx' hb_le
     (by omega)
 
 /-! ### 3. Инверсионное зеркало (все q >= 1) -/
@@ -80,8 +82,9 @@ theorem inversion_flips_offset (q N x y : Nat) (hq : 1 ≤ q)
       have hsplit0 : x + y = ((x + y) - N) + N := by omega
       have hlt2 : x + y - N < N := by omega
       have hmod : (x + y) % N = (x + y) - N := by
-        rw [hsplit0, Nat.add_mod_right]
-        exact Nat.mod_eq_of_lt hlt2
+        rw [hsplit0, Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
+        omega
+
       rw [hmod]
       have hsplit : (N - x) + (N - y) = N - ((x + y) - N) := by omega
       have hlt3 : N - ((x + y) - N) < N := by omega
