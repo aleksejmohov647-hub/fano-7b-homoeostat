@@ -154,4 +154,32 @@ theorem diff_schedule_mults_even_q12 :
     ((List.range 156).all fun d => mult157 (d + 1) % 2 == 0) = true := by
   decide
 
+/-! ### 6. Калиброванная книга D1*..D4* (миграция Tier II -> Tier I) -/
+
+def calD1 : List Nat := [1, 14, 16, 39, 46, 67, 75, 93, 99, 101, 108, 130, 153]
+def calD2 : List Nat := [0, 5, 21, 22, 24, 34, 61, 69, 70, 73, 80, 137, 151]
+def calD3 : List Nat := [13, 25, 31, 33, 36, 51, 57, 86, 105, 110, 120, 127, 148]
+def calD4 : List Nat := [7, 8, 23, 54, 65, 79, 98, 112, 116, 125, 128, 129, 155]
+
+def calAllDiffs : List Nat :=
+  diffsOf calD1 ++ diffsOf calD2 ++ diffsOf calD3 ++ diffsOf calD4
+
+def calMult (d : Nat) : Nat := calAllDiffs.count d
+
+/-- Ядерный сертификат профиля 26/104/26 и отсутствия дыр для калиброванной книги. -/
+theorem cal_profile_q12 :
+    ((List.range 156).filter (fun d => calMult (d + 1) == 3)).length = 26 ∧
+    ((List.range 156).filter (fun d => calMult (d + 1) == 4)).length = 104 ∧
+    ((List.range 156).filter (fun d => calMult (d + 1) == 5)).length = 26 ∧
+    ((List.range 156).filter (fun d => calMult (d + 1) == 0)).length = 0 := by
+  decide
+
+/-- Ядерный сертификат зеркального закона калиброванной книги:
+    calMult(d) = calMult(157 - d) для всех d = 1..156 (ноль нарушений). -/
+theorem cal_mirror_q12 :
+    ((List.range 156).all fun d =>
+      calMult (d + 1) == calMult (157 - (d + 1))) = true := by
+  decide
+
 end DiscreteTime7VL_Z157Certificate
+
