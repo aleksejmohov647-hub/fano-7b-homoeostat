@@ -184,12 +184,11 @@ theorem cal_mirror_q12 :
 /-! ### 7. Теорема лестницы (вынужденный баланс и барьер вне лестницы) -/
 
 theorem ladder_necessity (v m a b c : Nat)
+    (hv : 1 ≤ v)
     (hsum : a + b + c = v - 1)
     (hcnt : 3 * a + 4 * b + 5 * c = 4 * m)
     (hbal : c = a) :
     v = m + 1 := by
-  have h2 : 2 * a + b = m := by omega
-  have h4 : 2 * a + b = v - 1 := by omega
   omega
 
 theorem ladder_mono (i j : Nat) (hij : i ≤ j) (hi : 1 ≤ i) :
