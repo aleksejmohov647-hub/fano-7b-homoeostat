@@ -181,5 +181,72 @@ theorem cal_mirror_q12 :
       calMult (d + 1) == calMult (157 - (d + 1))) = true := by
   decide
 
+/-! ### 7. Теорема лестницы (вынужденный баланс и барьер вне лестницы) -/
+
+theorem ladder_necessity (v m a b c : Nat)
+    (hsum : a + b + c = v - 1)
+    (hcnt : 3 * a + 4 * b + 5 * c = 4 * m)
+    (hbal : c = a) :
+    v = m + 1 := by
+  have h2 : 2 * a + b = m := by omega
+  have h4 : 2 * a + b = v - 1 := by omega
+  omega
+
+theorem ladder_mono (i j : Nat) (hij : i ≤ j) (hi : 1 ≤ i) :
+    i * (i - 1) ≤ j * (j - 1) := by
+  cases i with
+  | zero => simp
+  | succ i' =>
+    have h1 : i' ≤ j - 1 := by omega
+    have h2 : (i' + 1) ≤ j := by omega
+    exact Nat.mul_le_mul h2 h1
+
+/-- Общий барьер лестницы: если n строго зажато между соседними значениями
+    m * (m - 1) + 1 < n < (m + 1) * m + 1, то n не представимо в виде k * (k - 1) + 1. -/
+theorem not_ladder_of_between (n m k : Nat) (hk : 1 ≤ k)
+    (hlow : m * (m - 1) + 1 < n)
+    (hhigh : n < (m + 1) * m + 1) :
+    k * (k - 1) + 1 ≠ n := by
+  cases Nat.lt_or_ge k (m + 1) with
+  | inl hlt =>
+      have hmono := ladder_mono k m (by omega) hk
+      intro hcon
+      have hle : k * (k - 1) + 1 ≤ m * (m - 1) + 1 := Nat.add_le_add hmono (Nat.le_refl _)
+      rw [hcon] at hle
+      omega
+  | inr hge =>
+      have hmono := ladder_mono (m + 1) k (by omega) (by omega)
+      intro hcon
+      have hle : (m + 1) * m + 1 ≤ k * (k - 1) + 1 := by
+        have hsub : m + 1 - 1 = m := by omega
+        have hm := ladder_mono (m + 1) k hge (by omega)
+        rw [hsub] at hm
+        exact Nat.add_le_add hm (Nat.le_refl _)
+      rw [hcon] at hle
+      omega
+
+/-- Члены лестницы: N(6), N(10), N(11), N(12), N(13). -/
+theorem ladder_members :
+    43 = 7 * 6 + 1 ∧ 111 = 11 * 10 + 1 ∧ 133 = 12 * 11 + 1 ∧
+    157 = 13 * 12 + 1 ∧ 183 = 14 * 13 + 1 := by
+  decide
+
+/-- Вне лестницы: суперкадр 628 (между 25*24+1=601 и 26*25+1=651). -/
+theorem not_ladder_628 (k : Nat) (hk : 1 ≤ k) : k * (k - 1) + 1 ≠ 628 :=
+  not_ladder_of_between 628 25 k hk (by decide) (by decide)
+
+/-- Вне лестницы: 7!/4 = 1260 (между 35*34+1=1191 и 36*35+1=1261). -/
+theorem not_ladder_1260 (k : Nat) (hk : 1 ≤ k) : k * (k - 1) + 1 ≠ 1260 :=
+  not_ladder_of_between 1260 35 k hk (by decide) (by decide)
+
+/-- Вне лестницы: round(7!/e) = 1854 (между 43*42+1=1807 и 44*43+1=1893). -/
+theorem not_ladder_1854 (k : Nat) (hk : 1 ≤ k) : k * (k - 1) + 1 ≠ 1854 :=
+  not_ladder_of_between 1854 43 k hk (by decide) (by decide)
+
+/-- Вне лестницы: 7! = 5040 (между 71*70+1=4971 и 72*71+1=5113). -/
+theorem not_ladder_5040 (k : Nat) (hk : 1 ≤ k) : k * (k - 1) + 1 ≠ 5040 :=
+  not_ladder_of_between 5040 71 k hk (by decide) (by decide)
+
 end DiscreteTime7VL_Z157Certificate
+
 
