@@ -82,15 +82,14 @@ theorem universal_five_step_birth_of_one (q : Nat) (hq : 2 ≤ q) :
     simp only [obsMul]
     have hid : (projMod q - 1) * (projMod q - 1) + q = (q + 1) + projMod q * (projMod q - 2) := by
       have hmul : (projMod q - 1) * (projMod q - 1) + 1 = projMod q * (projMod q - 2) + 2 := by
-        cases hN : projMod q with
-        | zero => omega
-        | succ m =>
-          cases m with
-          | zero => omega
-          | succ k =>
-            simp only [Nat.add_sub_cancel]
-            rw [Nat.succ_mul, Nat.mul_succ, Nat.mul_succ]
-            omega
+        have hsub1 : (projMod q - 1) * (projMod q - 1) = projMod q * (projMod q - 1) - (projMod q - 1) := by
+          rw [Nat.sub_mul, Nat.one_mul]
+        have hsub2 : projMod q * (projMod q - 1) = projMod q * (projMod q - 2) + projMod q := by
+          calc
+            projMod q * (projMod q - 1)
+                = projMod q * ((projMod q - 2) + 1) := by congr 1; omega
+            _   = projMod q * (projMod q - 2) + projMod q := by rw [Nat.mul_add, Nat.mul_one]
+        omega
       omega
     rw [hid, Nat.add_mul_mod_self_left]
     exact Nat.mod_eq_of_lt hq_lt
