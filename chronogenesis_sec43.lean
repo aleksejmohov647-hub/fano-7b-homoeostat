@@ -22,10 +22,10 @@ def CatTree.eval (q : Nat) : CatTree → Nat
 /-- Проективный след дерева по модулю `projMod q`. -/
 def CatTree.projTrace (q : Nat) (t : CatTree) : Nat :=
   t.eval q % projMod q
+
 /-!
 ### 43. Квантовый сброс в вакууме, универсальная цепочка рождения единицы
     и отсутствие неподвижных точек на базе q = 13
-    Вставлять перед `end ChronogenesisShifts` (сразу после Раздела 42).
     Полностью самодостаточный блок на чистом Lean 4 (`Init`), без `Mathlib` и `sorry`.
 -/
 
@@ -34,14 +34,11 @@ def CatTree.projTrace (q : Nat) (t : CatTree) : Nat :=
 /-- ТЕОРЕМА ОБ АННИГИЛЯЦИИ ИСТОРИИ В ВАКУУМЕ (`vacuum_absorbs_history`):
     Для ЛЮБОЙ базы `q ≥ 1` и ЛЮБОГО состояния `x : Nat` встреча с вакуумом (`0`)
     слева или справа в узле магмы `obsMul q` мгновенно стирает накопленную историю `x`
-    и возвращает систему в базовый квант `q % projMod q`:
-    • `(0 ⊙_q x) % N(q) = q % N(q)`
-    • `(x ⊙_q 0) % N(q) = q % N(q)`. -/
+    и возвращает систему в базовый квант `q % projMod q`. -/
 theorem vacuum_absorbs_history (q x : Nat) :
     (obsMul q 0 x) % projMod q = q % projMod q ∧
     (obsMul q x 0) % projMod q = q % projMod q := by
-  simp only [obsMul, Nat.zero_mul, Nat.mul_zero, Nat.zero_add]
-  exact ⟨rfl, rfl⟩
+  simp only [obsMul, Nat.zero_mul, Nat.mul_zero, Nat.zero_add, and_self]
 
 /-- Следствие на уровне деревьев Каталана: если одно из поддеревьев `l` или `r`
     имеет нулевой проективный след (`projTrace q = 0`), то композиция `.node l r`
@@ -60,11 +57,7 @@ theorem tree_vacuum_reset (q : Nat) (l r : CatTree)
 
 /-- ПЯТИШАГОВАЯ АЛГЕБРАИЧЕСКАЯ ЦЕПОЧКА РОЖДЕНИЯ ЕДИНИЦЫ (`universal_five_step_birth_of_one`):
     Для ЛЮБОЙ базы `q ≥ 2` мультипликативная единица `1` рождается из базового кванта `q`
-    за 5 композиционных шагов (`n = 6` листьев) через последовательность:
-    1. `step1 = (q ⊙_q q) % N = N - 1` (антипод `-1`)
-    2. `step2 = ((N - 1) ⊙_q (N - 1)) % N = q + 1` (генератор Миди)
-    3. `step3 = ((q + 1) ⊙_q q) % N = q - 1` (предшественник генератора)
-    4. `step4 = ((N - 1) ⊙_q (q - 1)) % N = 1` (абсолютная мультипликативная единица). -/
+    за 5 композиционных шагов (`n = 6` листьев). -/
 theorem universal_five_step_birth_of_one (q : Nat) (hq : 2 ≤ q) :
     let N := projMod q
     let step1 := obsMul q q q % N
@@ -76,20 +69,20 @@ theorem universal_five_step_birth_of_one (q : Nat) (hq : 2 ≤ q) :
     step3 = q - 1 ∧
     step4 = 1 := by
   dsimp only
-  let N := projMod q
-  have hN : N = q * q + q + 1 := rfl
-  have hq_lt : q + 1 < N := by omega
-  have hstep1 : obsMul q q q % N = N - 1 := by
+  have hq_sq : 4 ≤ q * q := Nat.mul_le_mul hq hq
+  have hN_def : projMod q = q * q + q + 1 := rfl
+  have hN_ge : 7 ≤ projMod q := by omega
+  have hq_lt : q + 1 < projMod q := by omega
+  have hstep1 : obsMul q q q % projMod q = projMod q - 1 := by
     simp only [obsMul]
-    have heq : q * q + q = N - 1 := by omega
+    have heq : q * q + q = projMod q - 1 := by omega
     rw [heq]
     exact Nat.mod_eq_of_lt (by omega)
-  have hstep2 : obsMul q (N - 1) (N - 1) % N = q + 1 := by
+  have hstep2 : obsMul q (projMod q - 1) (projMod q - 1) % projMod q = q + 1 := by
     simp only [obsMul]
-    have hid : (N - 1) * (N - 1) + q = (N - 2) * N + (q + 1) := by
-      have hN2 : 2 ≤ N := by omega
-      have hmul : (N - 1) * (N - 1) + 1 = (N - 2) * N + 2 := by
-        cases N with
+    have hid : (projMod q - 1) * (projMod q - 1) + q = (q + 1) + projMod q * (projMod q - 2) := by
+      have hmul : (projMod q - 1) * (projMod q - 1) + 1 = projMod q * (projMod q - 2) + 2 := by
+        cases hN : projMod q with
         | zero => omega
         | succ m =>
           cases m with
@@ -99,28 +92,28 @@ theorem universal_five_step_birth_of_one (q : Nat) (hq : 2 ≤ q) :
             rw [Nat.succ_mul, Nat.mul_succ, Nat.mul_succ]
             omega
       omega
-    rw [hid, Nat.mul_add_mod]
+    rw [hid, Nat.add_mul_mod_self_left]
     exact Nat.mod_eq_of_lt hq_lt
-  have hstep3 : obsMul q (q + 1) q % N = q - 1 := by
+  have hstep3 : obsMul q (q + 1) q % projMod q = q - 1 := by
     simp only [obsMul]
-    have hid : (q + 1) * q + q = 1 * N + (q - 1) := by
-      rw [Nat.add_mul, Nat.one_mul]
+    have hid : (q + 1) * q + q = (q - 1) + projMod q * 1 := by
+      rw [Nat.add_mul, Nat.one_mul, Nat.mul_one]
       omega
-    rw [hid, Nat.mul_add_mod]
+    rw [hid, Nat.add_mul_mod_self_left]
     exact Nat.mod_eq_of_lt (by omega)
-  have hstep4 : obsMul q (N - 1) (q - 1) % N = 1 := by
+  have hstep4 : obsMul q (projMod q - 1) (q - 1) % projMod q = 1 := by
     simp only [obsMul]
-    have hid : (N - 1) * (q - 1) + q = (q - 1) * N + 1 := by
-      have hN1 : 1 ≤ N := by omega
-      have hq1 : 1 ≤ q := by omega
-      cases N with
-      | zero => omega
-      | succ m =>
-        simp only [Nat.add_sub_cancel]
-        rw [Nat.mul_succ]
-        have hsub : (q - 1) + 1 = q := Nat.sub_add_cancel hq1
-        omega
-    rw [hid, Nat.mul_add_mod]
+    have hid : (projMod q - 1) * (q - 1) + q = 1 + projMod q * (q - 1) := by
+      have hmul : (projMod q - 1) * (q - 1) + (q - 1) = projMod q * (q - 1) := by
+        calc
+          (projMod q - 1) * (q - 1) + (q - 1)
+              = (projMod q - 1) * (q - 1) + 1 * (q - 1) := by rw [Nat.one_mul]
+          _   = (projMod q - 1 + 1) * (q - 1) := (Nat.add_mul _ _ _).symm
+          _   = projMod q * (q - 1) := by
+                have : projMod q - 1 + 1 = projMod q := Nat.sub_add_cancel (by omega)
+                rw [this]
+      omega
+    rw [hid, Nat.add_mul_mod_self_left]
     exact Nat.mod_eq_of_lt (by omega)
   refine ⟨hstep1, ?_, ?_, ?_⟩
   · rw [hstep1]; exact hstep2
@@ -138,14 +131,13 @@ def selfFixedPoints (q : Nat) : List Nat :=
     • В пределе `𝔽₁` (`q = 1, N = 3`) неподвижная точка `a = 2`;
     • В плоскости Фано (`q = 2, N = 7`) единственный идиомпотент `a = 4`;
     • В простом кольце (`q = 12, N = 157`) два идиомпотента `a ∈ {31, 127}`;
-    • В резонансном кольце (`q = 13, N = 183`) неподвижных точек НЕТ (`[]`) —
-      ни одно состояние не способно оставаться неизменным при самоудвоении! -/
+    • В резонансном кольце (`q = 13, N = 183`) неподвижных точек НЕТ (`[]`). -/
 theorem selfFixedPoints_spectrum :
     selfFixedPoints 1 = [2] ∧
     selfFixedPoints 2 = [4] ∧
     selfFixedPoints 7 = [23, 35] ∧
     selfFixedPoints 12 = [31, 127] ∧
     selfFixedPoints 13 = [] := by
-  decide 
-end Chronogenesis.Sec43
+  decide
 
+end Chronogenesis.Sec43
