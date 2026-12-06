@@ -1,3 +1,27 @@
+namespace Chronogenesis.Sec43
+
+/-- Фундаментальный круговой модуль `N(q) = q² + q + 1`. -/
+def projMod (q : Nat) : Nat :=
+  q * q + q + 1
+
+/-- Операция наблюдателя `a ⊙_q b = a * b + q`. -/
+def obsMul (q a b : Nat) : Nat :=
+  a * b + q
+
+/-- Бинарное дерево Каталана. -/
+inductive CatTree where
+  | leaf : Nat → CatTree
+  | node : CatTree → CatTree → CatTree
+  deriving Repr, DecidableEq
+
+/-- Вычисление значения дерева в магме `obsMul q`. -/
+def CatTree.eval (q : Nat) : CatTree → Nat
+  | .leaf x => x
+  | .node l r => obsMul q (l.eval q) (r.eval q)
+
+/-- Проективный след дерева по модулю `projMod q`. -/
+def CatTree.projTrace (q : Nat) (t : CatTree) : Nat :=
+  t.eval q % projMod q
 /-!
 ### 43. Квантовый сброс в вакууме, универсальная цепочка рождения единицы
     и отсутствие неподвижных точек на базе q = 13
@@ -122,4 +146,6 @@ theorem selfFixedPoints_spectrum :
     selfFixedPoints 7 = [23, 35] ∧
     selfFixedPoints 12 = [31, 127] ∧
     selfFixedPoints 13 = [] := by
-  decide
+  decide 
+end Chronogenesis.Sec43
+
