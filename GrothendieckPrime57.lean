@@ -22,29 +22,15 @@ def absDiff (a b : Nat) : Nat :=
 def mulObs (eps a b : Nat) : Nat :=
   a * b + eps * absDiff a b
 
-/-- Tail-recursive search for a factorization `n = a ∘_ε b` (`2 ≤ b ≤ a ≤ n`). -/
-def hasFactorAux (eps n a b : Nat) : Bool :=
-  if a > n then false
-  else if b > a then hasFactorAux eps n (a + 1) 2
-  else if mulObs eps a b == n then true
-  else hasFactorAux eps n a (b + 1)
-termination_by (n + 1 - a, a + 1 - b)
-
 /-- Computable irreducibility ("primality") in `(ℕ≥2, ∘_ε)`. -/
 def isPrimeObs (eps n : Nat) : Bool :=
-  n ≥ 2 && !hasFactorAux eps n 2 2
+  n ≥ 2 && !((List.range' 2 (n - 1)).any fun a =>
+    (List.range' 2 (a - 1)).any fun b => mulObs eps a b == n)
 
-/-- Tail-recursive counter of unordered factorizations `n = a ∘_ε b` (`2 ≤ b ≤ a ≤ n`). -/
-def countFactorsAux (eps n a b acc : Nat) : Nat :=
-  if a > n then acc
-  else if b > a then countFactorsAux eps n (a + 1) 2 acc
-  else
-    let acc' := if mulObs eps a b == n then acc + 1 else acc
-    countFactorsAux eps n a (b + 1) acc'
-termination_by (n + 1 - a, a + 1 - b)
-
+/-- Number of unordered factorizations `n = a ∘_ε b` (`a ≥ b ≥ 2`). -/
 def decompsCount (eps n : Nat) : Nat :=
-  countFactorsAux eps n 2 2 0
+  (List.range' 2 (n - 1)).foldl (fun acc a =>
+    acc + ((List.range' 2 (a - 1)).filter fun b => mulObs eps a b == n).length) 0
 
 /-! ### 1. Exact Shifted-Divisor Identity (`ε = 2`) -/
 
