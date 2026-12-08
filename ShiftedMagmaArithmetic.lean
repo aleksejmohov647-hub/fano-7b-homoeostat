@@ -54,30 +54,54 @@ theorem shifted_mul_identity (eps a b : Nat) (hab : a ≥ b) (ha : a ≥ eps) :
   omega
 
 /-- Upper bound when the larger factor is strictly below `ε`:
-    if `b ≤ a < ε`, then `a ∘_ε b ≤ ε^2`. -/
-theorem small_factor_upper_bound (eps a b : Nat) (hab : b ≤ a) (ha : a < eps) :
+    if `b ≤ a` and `a + 1 ≤ ε`, then `a ∘_ε b ≤ ε^2`. -/
+theorem small_factor_upper_bound (eps a b : Nat) (hab : b ≤ a) (ha : a + 1 ≤ eps) :
     mulObs eps a b ≤ eps * eps := by
   have habs : absDiff a b = a - b := by unfold absDiff; omega
   unfold mulObs
   rw [habs]
+  have ha_le : a ≤ eps := by omega
   calc
     a * b + eps * (a - b)
       ≤ eps * b + eps * (a - b) :=
-        Nat.add_le_add_right (Nat.mul_le_mul_right b (Nat.le_of_lt ha)) _
+        Nat.add_le_add_right (Nat.mul_le_mul_right b ha_le) _
     _ = eps * (b + (a - b)) := by rw [← Nat.mul_add]
     _ = eps * a := by congr 1; omega
-    _ ≤ eps * eps := Nat.mul_le_mul_left eps (Nat.le_of_lt ha)
+    _ ≤ eps * eps := Nat.mul_le_mul_left eps ha_le
 
 /-! ### 2. Divisor-Interval Condition & Irreducibility of `p + ε^2` -/
 
-/-- If `n > ε^2` decomposes as `n = a ∘_ε b` with `a ≥ b ≥ 2`, then `n - ε^2`
+/-- If `n ≥ ε^2 + 1` decomposes as `n = a ∘_ε b` with `a ≥ b ≥ 2`, then `n - ε^2`
     admits a factorization `(n - ε^2) = u * v` with `v ≥ 2 + ε` and `v^2 ≤ n + 2 * ε * v`. -/
 theorem composite_gives_shifted_divisor (eps n a b : Nat)
-    (hn : n > eps * eps) (hb : b ≥ 2) (hab : a ≥ b) (heq : mulObs eps a b = n) :
+    (hn : n ≥ eps * eps + 1) (hb : b ≥ 2) (hab : a ≥ b) (heq : mulObs eps a b = n) :
     ∃ u v : Nat, n - eps * eps = u * v ∧ v ≥ 2 + eps ∧ v * v ≤ n + 2 * eps * v := by
   have ha : a ≥ eps := by
-    by_contra hlt
-    have hlt' : a  eps * eps := by omega
+    by_contra hnot
+    have ha1 : a + 1 ≤ eps := by omega
+    have hle : mulObs eps a b ≤ eps * eps := small_factor_upper_bound eps a b hab ha1
+    omega
+  refine ⟨a - eps, b + eps, ?_, by omega, ?_⟩
+  · rw [← heq]
+    exact shifted_mul_identity eps a b hab ha
+  · have h_id : n - eps * eps = (a - eps) * (b + eps) := by
+      rw [← heq]
+      exact shifted_mul_identity eps a b hab ha
+    have hv_le : b + eps ≤ (a - eps) + 2 * eps := by omega
+    calc
+      (b + eps) * (b + eps)
+        ≤ ((a - eps) + 2 * eps) * (b + eps) := Nat.mul_le_mul_right (b + eps) hv_le
+      _ = (a - eps) * (b + eps) + 2 * eps * (b + eps) := by rw [Nat.add_mul]
+      _ = (n - eps * eps) + 2 * eps * (b + eps) := by rw [← h_id]
+      _ ≤ n + 2 * eps * (b + eps) := by omega
+
+/-- For any `ε ≥ 1` and any classical prime `p ≥ 3 * ε + 2`,
+    the shifted integer `n = p + ε^2` is irreducible in `(ℕ≥2, ∘_ε)`. -/
+theorem shifted_prime_irreducible (eps p : Nat) (heps : eps ≥ 1)
+    (hp : IsClassicalPrime p) (hp_large : p ≥ 3 * eps + 2) :
+    ∀ a b : Nat, b ≥ 2 → a ≥ b → mulObs eps a b ≠ p + eps * eps := by
+  intro a b hb hab heq
+  have hn : p + eps * eps ≥ eps * eps + 1 := by omega
   obtain ⟨u, v, hdiv, hv_low, hv_sq⟩ :=
     composite_gives_shifted_divisor eps (p + eps * eps) a b hn hb hab heq
   have hp_eq : p = u * v := by omega
@@ -86,8 +110,12 @@ theorem composite_gives_shifted_divisor (eps n a b : Nat)
   · omega
   · rw [hvp] at hv_sq
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hp_large
-    have hcontra : (3 * eps + 2 + k) * (3 * eps + 2 + k) >
-        (3 * eps + 2 + k) + eps * eps + 2 * eps * (3 * eps + 2 + k) := by
+    have h1 : (3 * eps + 2 + k) * (3 * eps + 2 + k) =
+        9 * (eps * eps) + 12 * eps + 4 + 6 * eps * k + 4 * k + k * k := by
+      simp only [Nat.add_mul, Nat.mul_add]
+      omega
+    have h2 : (3 * eps + 2 + k) + eps * eps + 2 * eps * (3 * eps + 2 + k) =
+        7 * (eps * eps) + 7 * eps + 2 + 2 * eps * k + k := by
       simp only [Nat.add_mul, Nat.mul_add]
       omega
     omega
@@ -100,8 +128,8 @@ theorem grothendieck_57_from_general_theorem :
     refine ⟨by decide, fun d hd => ?_⟩
     have hd_le : d ≤ 53 := Nat.le_of_dvd (by decide) hd
     have hmem : d ∈ List.range 54 := List.mem_range.mpr (Nat.lt_succ_of_le hd_le)
-    revert d hd hd_le hmem
-    decide
+    have hfin : ∀ x ∈ List.range 54, x ∣ 53 → x = 1 ∨ x = 53 := by decide
+    exact hfin d hmem hd
   have h := shifted_prime_irreducible 2 53 (by decide) hp53 (by decide)
   simpa using h
 
