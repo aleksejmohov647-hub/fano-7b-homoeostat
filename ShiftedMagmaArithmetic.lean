@@ -267,9 +267,11 @@ theorem shifted_divisor_gives_composite (eps n u v : Nat)
   rw [h_calc, ← hdiv]
   omega
 
-theorem irreducible_iff_no_shifted_divisor (eps n : Nat) (hn : n ≥ eps * eps + 1) :
+theorem irreducible_iff_no_shifted_divisor (eps n : Nat) (heps : eps ≥ 1)
+    (hn : n ≥ eps * eps + 1) :
     IsMagmaIrreducible eps n ↔
       ¬ ∃ u v : Nat, n - eps * eps = u * v ∧ v ≥ eps + 2 ∧ v ≤ u + 2 * eps := by
+  have he2 : eps * eps ≥ 1 := Nat.mul_le_mul heps heps
   constructor
   · intro hirr ⟨u, v, hdiv, hv, huv⟩
     exact shifted_divisor_gives_composite eps n u v hv huv hdiv (by omega) hirr
@@ -323,7 +325,7 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
           exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
         refine ⟨y - c * (p / x), ?_⟩
         calc
-          (p % x) * y = p * y - p * (c * (p / x)) := by omega
+          (p % x) * y = p * y - p * (c * (p / x)) := Nat.eq_sub_of_add_eq h1
           _ = p * (y - c * (p / x)) := (Nat.mul_sub_left_distrib p y _).symm
       rcases ih (by omega) (by omega) hp h_dvd_rem_y with hp_rem | hp_y
       · exfalso
@@ -399,12 +401,13 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
     (hk_low : k ≥ 1) (hk_high : k ≤ eps + 1)
     (hp : IsClassicalPrime p) (hp_large : p ≥ 3 * eps + 2) :
     IsMagmaIrreducible eps (k * p + eps * eps) := by
-  refine ⟨by omega, fun a b hb hab heq => ?_⟩
   have hp_pos : p ≥ 1 := by omega
   have hkp_ge_p : p ≤ k * p := by
     calc
       p = 1 * p := (Nat.one_mul p).symm
       _ ≤ k * p := Nat.mul_le_mul_right p hk_low
+  have hkp_ge_1 : k * p ≥ 1 := Nat.le_trans hp_pos hkp_ge_p
+  refine ⟨by omega, fun a b hb hab heq => ?_⟩
   have hn : k * p + eps * eps ≥ eps * eps + 1 := by omega
   obtain ⟨u, v, _hdiv, hv_low, hv_sq⟩ :=
     composite_gives_shifted_divisor eps (k * p + eps * eps) a b hn hb hab heq
@@ -442,8 +445,9 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
       calc
         (eps + 1) * p = 1 * ((eps + 1) * p) := (Nat.one_mul _).symm
         _ ≤ (m * m) * ((eps + 1) * p) := Nat.mul_le_mul_right ((eps + 1) * p) hm_sq_ge_1
-    have h_kp_le : k * p ≤ (eps + 1) * p :=
-      Nat.mul_le_mul_right p hk_high
+    have h_kp_le : u * (m * p) ≤ (eps + 1) * p := by
+      rw [← hkp_eq]
+      exact Nat.mul_le_mul_right p hk_high
     have h_term2 : 2 * eps * (m * p) ≤ (m * m) * (2 * (eps * p)) := by
       have h_eq : (m * m) * (2 * (eps * p)) = m * (2 * eps * (m * p)) := by
         calc
