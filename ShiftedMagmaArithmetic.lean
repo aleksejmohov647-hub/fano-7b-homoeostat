@@ -443,8 +443,8 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
             _ = (c * m) * p := by rw [Nat.mul_comm m c]
         have hum : u * m = c * m := Nat.eq_of_mul_eq_mul_right hp_pos hmul
         have huc : u = c := Nat.eq_of_mul_eq_mul_right hm_pos hum
-         refine ⟨m, ?_⟩
-         rw [hc, huc, Nat.mul_comm]
+        refine ⟨m, ?_⟩
+        rw [hc, huc, Nat.mul_comm]
 
 
       exact Nat.le_of_dvd (by omega) huk
