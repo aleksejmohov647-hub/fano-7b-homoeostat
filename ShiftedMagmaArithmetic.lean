@@ -49,10 +49,10 @@ theorem mulObs_ge_two_mul_left (eps a b : Nat) (hb : b ≥ 2) (_hab : a ≥ b) :
 theorem isPrimeObs_iff_irreducible (eps n : Nat) :
     isPrimeObs eps n = true ↔ IsMagmaIrreducible eps n := by
   unfold isPrimeObs IsMagmaIrreducible
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false,
+    beq_eq_false_iff_ne, ne_eq]
   constructor
   · rintro ⟨hn, hno⟩
-    simp only [List.any_eq_false, beq_iff_eq] at hno
     refine ⟨hn, fun a b hb hab heq => ?_⟩
     have ha_le_n : a ≤ n := by
       have h2a := mulObs_ge_two_mul_left eps a b hb hab
@@ -65,7 +65,6 @@ theorem isPrimeObs_iff_irreducible (eps n : Nat) :
       refine ⟨b - 2, by omega, by omega⟩
     exact hno a hmem_a b hmem_b heq
   · rintro ⟨hn, hirr⟩
-    simp only [List.any_eq_false, beq_iff_eq]
     refine ⟨hn, fun a ha b hb heq => ?_⟩
     rw [List.mem_range'] at ha hb
     obtain ⟨i, _hi, rfl⟩ := ha
@@ -108,16 +107,16 @@ theorem composite_gives_shifted_divisor (eps n a b : Nat)
     _ ≤ n + 2 * eps * (b + eps) := by omega
 
 theorem prime_quad_lower_bound (eps p : Nat) (heps : eps ≥ 1) (hp_large : p ≥ 3 * eps + 2) :
-    p * p ≥ p + eps * eps + 2 * (eps * p) + 1 := by
-  have hp1 : p ≥ 2 * eps + 1 + (eps + 1) := by omega
-  have hmul1 : p * p ≥ (2 * eps + 1 + (eps + 1)) * p := Nat.mul_le_mul_right p hp1
-  have hexp : (2 * eps + 1 + (eps + 1)) * p = 2 * (eps * p) + p + (eps + 1) * p := by
-    rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
+    p * p ≥ 2 * p + eps * eps + 2 * (eps * p) + 1 := by
+  have hp1 : p ≥ 2 * eps + 2 + eps := by omega
+  have hmul1 : p * p ≥ (2 * eps + 2 + eps) * p := Nat.mul_le_mul_right p hp1
+  have hexp : (2 * eps + 2 + eps) * p = 2 * (eps * p) + 2 * p + eps * p := by
+    rw [Nat.add_mul, Nat.add_mul, Nat.mul_assoc]
   rw [hexp] at hmul1
-  have hp_eps : p ≥ eps := by omega
-  have hmul2 : (eps + 1) * p ≥ (eps + 1) * eps := Nat.mul_le_mul_left (eps + 1) hp_eps
-  have hexp2 : (eps + 1) * eps = eps * eps + eps := by
-    rw [Nat.add_mul, Nat.one_mul]
+  have hp_eps : p ≥ eps + 1 := by omega
+  have hmul2 : eps * p ≥ eps * (eps + 1) := Nat.mul_le_mul_left eps hp_eps
+  have hexp2 : eps * (eps + 1) = eps * eps + eps := by
+    rw [Nat.mul_add, Nat.mul_one]
   rw [hexp2] at hmul2
   omega
 
