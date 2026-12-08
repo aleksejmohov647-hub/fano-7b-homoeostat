@@ -332,11 +332,11 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
       · exfalso
         obtain ⟨k, hk⟩ := hp_rem
         rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-                · simp at hk
+        · simp at hk
           rw [Nat.mod_eq_of_lt hxp] at hk
           omega
-
         · have hpk : p ≤ p % x := by
+
             calc
               p = p * 1 := (Nat.mul_one p).symm
               _ ≤ p * k := Nat.mul_le_mul_left p hk_pos
@@ -436,18 +436,11 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
             _ = k * p := hkp_eq.symm
             _ = (m * c) * p := by rw [hc]
             _ = (c * m) * p := by rw [Nat.mul_comm m c]
-        have hum : u * m = c * m := Nat.eq_of_mul_eq_mul_right hp_pos hmul
-        refine ⟨c, ?_⟩
-        have hm_pos2 : 0 < m := hm_pos
-        have hkm : k * m = (u * c) * m := by
-          calc
-            k * m = (m * c) * m := by rw [hc]
-            _ = (c * m) * m := by rw [Nat.mul_comm m c]
-            _ = (u * m) * m := by rw [hum]
-            _ = u * (m * m) := Nat.mul_assoc u m m
-            _ = u * (c * m) := by rw [hum]
-            _ = (u * c) * m := (Nat.mul_assoc u c m).symm
-        exact Nat.eq_of_mul_eq_mul_right hm_pos2 hkm
+         have hum : u * m = c * m := Nat.eq_of_mul_eq_mul_right hp_pos hmul
+         have huc : u = c := Nat.eq_of_mul_eq_mul_right hm_pos hum
+         refine ⟨m, ?_⟩
+         rw [hc, huc, Nat.mul_comm]
+
 
       exact Nat.le_of_dvd (by omega) huk
     have hmp_ge_p : p ≤ m * p := by
