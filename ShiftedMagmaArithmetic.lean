@@ -241,4 +241,212 @@ theorem not_half_factorial_at_16 :
     t4.leafCount = 4 := by
   decide
 
+theorem shifted_divisor_gives_composite (eps n u v : Nat)
+    (hv : v ≥ eps + 2) (huv : v ≤ u + 2 * eps)
+    (hdiv : n - eps * eps = u * v) (hn : n ≥ eps * eps) :
+    ¬ IsMagmaIrreducible eps n := by
+  intro ⟨_, hirr⟩
+  apply hirr (u + eps) (v - eps) (by omega) (by omega)
+  have habs : absDiff (u + eps) (v - eps) = (u + eps) - (v - eps) := by
+    unfold absDiff; omega
+  unfold mulObs
+  rw [habs]
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show eps ≤ v by omega)
+  rw [hd] at hdiv ⊢
+  have hsub1 : (eps + d) - eps = d := by omega
+  rw [hsub1]
+  have hsum : d + ((u + eps) - d) = u + eps := by omega
+  have h_calc : (u + eps) * d + eps * ((u + eps) - d) = u * (eps + d) + eps * eps := by
+    calc
+      (u + eps) * d + eps * ((u + eps) - d)
+        = u * d + eps * d + eps * ((u + eps) - d) := by rw [Nat.add_mul]
+      _ = u * d + eps * (d + ((u + eps) - d)) := by simp only [Nat.mul_add, Nat.add_assoc]
+      _ = u * d + eps * (u + eps) := by rw [hsum]
+      _ = u * (eps + d) + eps * eps := by
+          simp only [Nat.mul_add, Nat.add_mul, Nat.mul_comm, Nat.add_assoc, Nat.add_left_comm]
+  rw [h_calc, ← hdiv]
+  omega
+
+theorem irreducible_iff_no_shifted_divisor (eps n : Nat) (hn : n ≥ eps * eps + 1) :
+    IsMagmaIrreducible eps n ↔
+      ¬ ∃ u v : Nat, n - eps * eps = u * v ∧ v ≥ eps + 2 ∧ v ≤ u + 2 * eps := by
+  constructor
+  · intro hirr ⟨u, v, hdiv, hv, huv⟩
+    exact shifted_divisor_gives_composite eps n u v hv huv hdiv (by omega) hirr
+  · intro hno
+    refine ⟨by omega, fun a b hb hab heq => ?_⟩
+    obtain ⟨u, v, hdiv, hv, hv_sq⟩ :=
+      composite_gives_shifted_divisor eps n a b hn hb hab heq
+    have huv : v ≤ u + 2 * eps := by
+      by_cases hle : v ≤ u + 2 * eps
+      · exact hle
+      · exfalso
+        have hgt : u + 2 * eps + 1 ≤ v := by omega
+        have h_sq_ge : (u + 2 * eps + 1) * v ≤ v * v := Nat.mul_le_mul_right v hgt
+        rw [Nat.add_mul, Nat.one_mul] at h_sq_ge
+        have hv_gt_e2 : v > eps * eps := by
+          have : u * v + 2 * eps * v + v ≤ n + 2 * eps * v := Nat.le_trans h_sq_ge hv_sq
+          omega
+        omega
+    exact hno ⟨u, v, hdiv, by omega, huv⟩
+
+theorem prime_dvd_mul {p x y : Nat} (hp : IsClassicalPrime p) (h : p ∣ x * y) :
+    p ∣ x ∨ p ∣ y := by
+  induction x using Nat.strong_induction_on generalizing y with
+  | h x ih =>
+    by_cases hpx : p ∣ x
+    · exact Or.inl hpx
+    · right
+      have hx_pos : x > 0 := by
+        rcases Nat.eq_zero_or_pos x with rfl | hpos
+        · exfalso; exact hpx ⟨0, by simp⟩
+        · exact hpos
+      by_cases hx1 : x = 1
+      · rw [hx1, Nat.one_mul] at h
+        exact h
+      · have hrem_lt : p % x < x := Nat.mod_lt p hx_pos
+        have hrem_pos : p % x > 0 := by
+          rcases Nat.eq_zero_or_pos (p % x) with h0 | hpos
+          · exfalso
+            exact hpx (Nat.dvd_of_mod_eq_zero h0)
+          · exact hpos
+        have h_eq : p = x * (p / x) + p % x := (Nat.div_add_mod p x).symm
+        have h_dvd_rem_y : p ∣ (p % x) * y := by
+          obtain ⟨c, hc⟩ := h
+          have h1 : (p % x) * y + x * y * (p / x) = p * y := by
+            calc
+              (p % x) * y + x * y * (p / x)
+                = (p % x) * y + (x * (p / x)) * y := by
+                    simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+              _ = (p % x + x * (p / x)) * y := (Nat.add_mul _ _ _).symm
+              _ = (x * (p / x) + p % x) * y := by rw [Nat.add_comm]
+              _ = p * y := by rw [← h_eq]
+          rw [hc] at h1
+          have h2 : (p % x) * y + p * (c * (p / x)) = p * y := by
+            calc
+              (p % x) * y + p * (c * (p / x))
+                = (p % x) * y + (p * c) * (p / x) := by rw [Nat.mul_assoc]
+              _ = p * y := h1
+          refine ⟨y - c * (p / x), ?_⟩
+          have hle : c * (p / x) ≤ y := by
+            have hp_pos : p > 0 := by have := hp.1; omega
+            have hmul_le : p * (c * (p / x)) ≤ p * y := by omega
+            exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
+          calc
+            (p % x) * y = p * y - p * (c * (p / x)) := by omega
+            _ = p * (y - c * (p / x)) := (Nat.mul_sub_left_distrib p y _).symm
+        rcases ih (p % x) hrem_lt h_dvd_rem_y with hp_rem | hp_y
+        · exfalso
+          have hrem_le_p : p % x ≤ p := Nat.mod_le p x
+          have h_not_dvd : ¬ (p ∣ p % x) := by
+            intro ⟨k, hk⟩
+            rcases Nat.eq_zero_or_pos k with rfl | hk_pos
+            · simp at hk; omega
+            · have : p * k ≥ p * 1 := Nat.mul_le_mul_left p hk_pos
+              omega
+          exact h_not_dvd hp_rem
+        · exact hp_y
+
+theorem dvd_mul_prime_dichotomy {k p d : Nat} (hp : IsClassicalPrime p)
+    (hd : d ∣ k * p) : d ∣ k ∨ ∃ m : Nat, d = m * p ∧ m ∣ k := by
+  have hp_pos : 0 < p := by have := hp.1; omega
+  by_cases hpd : p ∣ d
+  · obtain ⟨m, rfl⟩ := hpd
+    obtain ⟨c, hc⟩ := hd
+    have hmul : k * p = (m * c) * p := by
+      calc
+        k * p = (p * m) * c := hc
+        _ = (m * c) * p := by
+          simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+    have hk : k = m * c := Nat.eq_of_mul_eq_mul_right hmul hp_pos
+    right
+    refine ⟨m, Nat.mul_comm p m, ⟨c, hk⟩⟩
+  · left
+    obtain ⟨c, hc⟩ := hd
+    have hp_dc : p ∣ d * c := ⟨k, by rw [Nat.mul_comm]; exact hc⟩
+    rcases prime_dvd_mul hp hp_dc with hpd' | ⟨q, rfl⟩
+    · exfalso; exact hpd hpd'
+    · have hmul : k * p = (d * q) * p := by
+        calc
+          k * p = d * (p * q) := hc
+          _ = (d * q) * p := by
+            simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+      have hk : k = d * q := Nat.eq_of_mul_eq_mul_right hmul hp_pos
+      exact ⟨q, hk⟩
+
+theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
+    (hk_low : k ≥ 1) (hk_high : k ≤ eps + 1)
+    (hp : IsClassicalPrime p) (hp_large : p ≥ 3 * eps + 2) :
+    IsMagmaIrreducible eps (k * p + eps * eps) := by
+  refine ⟨by omega, fun a b hb hab heq => ?_⟩
+  have hn : k * p + eps * eps ≥ eps * eps + 1 := by
+    have hkp : k * p ≥ 1 * p := Nat.mul_le_mul_right p hk_low
+    omega
+  obtain ⟨u, v, _hdiv, hv_low, hv_sq⟩ :=
+    composite_gives_shifted_divisor eps (k * p + eps * eps) a b hn hb hab heq
+  have hkp_eq : k * p = u * v := by omega
+  have hdvd : v ∣ k * p := ⟨u, by rw [hkp_eq, Nat.mul_comm]⟩
+  rcases dvd_mul_prime_dichotomy hp hdvd with hvk | ⟨m, rfl, _hmk⟩
+  · have hv_le_k : v ≤ k := Nat.le_of_dvd (by omega) hvk
+    omega
+  · have hm_pos : m ≥ 1 := by
+      rcases Nat.eq_zero_or_pos m with rfl | hpos
+      · simp at hv_low
+      · exact hpos
+    have hm_sq_ge_1 : m * m ≥ 1 := Nat.mul_le_mul hm_pos hm_pos
+    have hpp_ge : p * p ≥ (3 * eps + 2) * p := Nat.mul_le_mul_right p hp_large
+    have h3e2_expand : (3 * eps + 2) * p = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
+      calc
+        (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by congr 1; omega
+        _ = (eps + 1) * p + 2 * eps * p + eps * p + 1 * p := by simp only [Nat.add_mul]
+        _ = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
+            rw [Nat.mul_assoc 2 eps p, Nat.one_mul]
+    have hep_ge_e2 : eps * p ≥ eps * eps := Nat.mul_le_mul_left eps (by omega)
+    have h_lhs : (m * p) * (m * p) = (m * m) * (p * p) := by
+      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+    have h_step1 : (m * m) * (p * p) ≥ (m * m) * ((eps + 1) * p + 2 * (eps * p) + eps * p + p) := by
+      rw [← h3e2_expand]
+      exact Nat.mul_le_mul_left (m * m) hpp_ge
+    have h_dist : (m * m) * ((eps + 1) * p + 2 * (eps * p) + eps * p + p) =
+        (m * m) * ((eps + 1) * p) + (m * m) * (2 * (eps * p)) +
+        (m * m) * (eps * p) + (m * m) * p := by
+      simp only [Nat.mul_add]
+    have h_term1 : (m * m) * ((eps + 1) * p) ≥ (eps + 1) * p := by
+      calc
+        (m * m) * ((eps + 1) * p) ≥ 1 * ((eps + 1) * p) :=
+          Nat.mul_le_mul_right ((eps + 1) * p) hm_sq_ge_1
+        _ = (eps + 1) * p := Nat.one_mul _
+    have h_kp_le : k * p ≤ (eps + 1) * p :=
+      Nat.mul_le_mul_right p hk_high
+    have h_term2 : (m * m) * (2 * (eps * p)) ≥ 2 * eps * (m * p) := by
+      have h_eq : (m * m) * (2 * (eps * p)) = m * (2 * eps * (m * p)) := by
+        simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+      rw [h_eq]
+      calc
+        m * (2 * eps * (m * p)) ≥ 1 * (2 * eps * (m * p)) :=
+          Nat.mul_le_mul_right _ hm_pos
+        _ = 2 * eps * (m * p) := Nat.one_mul _
+    have h_term3 : (m * m) * (eps * p) ≥ eps * eps := by
+      calc
+        (m * m) * (eps * p) ≥ 1 * (eps * p) :=
+          Nat.mul_le_mul_right (eps * p) hm_sq_ge_1
+        _ = eps * p := Nat.one_mul _
+        _ ≥ eps * eps := hep_ge_e2
+    have h_term4 : (m * m) * p ≥ 1 := by
+      have hp_pos : p ≥ 1 := by omega
+      exact Nat.mul_le_mul hm_sq_ge_1 hp_pos
+    rw [h_lhs] at hv_sq
+    rw [h_dist] at h_step1
+    omega
+
+theorem k_shifted_prime_composite_of_gt (eps k p : Nat)
+    (hk_low : k ≥ eps + 2) (hp_ge : p + 2 * eps ≥ k) :
+    ¬ IsMagmaIrreducible eps (k * p + eps * eps) := by
+  have hn : k * p + eps * eps ≥ eps * eps := by omega
+  have hdiv : (k * p + eps * eps) - eps * eps = p * k := by
+    rw [Nat.mul_comm k p]
+    omega
+  exact shifted_divisor_gives_composite eps (k * p + eps * eps) p k hk_low hp_ge hdiv hn
+
 end ShiftedMagmaArithmetic
+
