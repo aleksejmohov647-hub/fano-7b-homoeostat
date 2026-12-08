@@ -275,31 +275,27 @@ theorem irreducible_iff_no_shifted_divisor (eps n : Nat) (hn : n ≥ eps * eps +
     exact shifted_divisor_gives_composite eps n u v hv huv hdiv (by omega) hirr
   · intro hno
     refine ⟨by omega, fun a b hb hab heq => ?_⟩
-    obtain ⟨u, v, hdiv, hv, hv_sq⟩ :=
-      composite_gives_shifted_divisor eps n a b hn hb hab heq
-    have huv : v ≤ u + 2 * eps := by
-      by_cases hle : v ≤ u + 2 * eps
-      · exact hle
-      · exfalso
-        have hgt : u + 2 * eps + 1 ≤ v := by omega
-        have h_sq_ge : u * v + 2 * eps * v + v ≤ v * v := by
-          calc
-            u * v + 2 * eps * v + v = (u + 2 * eps + 1) * v := by
-              rw [Nat.add_mul, Nat.add_mul, Nat.one_mul]
-            _ ≤ v * v := Nat.mul_le_mul_right v hgt
+    have ha : a ≥ eps := by
+      by_cases hge : a ≥ eps
+      · exact hge
+      · have ha1 : a + 1 ≤ eps := by omega
+        have hle : mulObs eps a b ≤ eps * eps := small_factor_upper_bound eps a b hab ha1
         omega
-    exact hno ⟨u, v, hdiv, by omega, huv⟩
+    have h_id : n - eps * eps = (a - eps) * (b + eps) := by
+      rw [← heq]
+      exact shifted_mul_identity eps a b hab ha
+    exact hno ⟨a - eps, b + eps, h_id, by omega, by omega⟩
 
-theorem prime_dvd_mul_aux (n : Nat) :
-    ∀ {p x y : Nat}, x ≤ n → IsClassicalPrime p → p ∣ x * y → p ∣ x ∨ p ∣ y := by
+theorem prime_dvd_mul_lt_aux (n : Nat) :
+    ∀ {p x y : Nat}, x ≤ n → x < p → IsClassicalPrime p → p ∣ x * y → p ∣ x ∨ p ∣ y := by
   induction n with
   | zero =>
-    intro p x y hx _hp h
+    intro p x y hx _hxp _hp _h
     have hx0 : x = 0 := by omega
     subst hx0
     exact Or.inl ⟨0, by simp⟩
   | succ n ih =>
-    intro p x y hx hp h
+    intro p x y hx hxp hp h
     by_cases hpx : p ∣ x
     · exact Or.inl hpx
     · right
@@ -317,7 +313,7 @@ theorem prime_dvd_mul_aux (n : Nat) :
               = (p % x) * y + (p * c) * (p / x) := by rw [Nat.mul_assoc]
             _ = (p % x) * y + (x * y) * (p / x) := by rw [← hc]
             _ = (p % x) * y + (x * (p / x)) * y := by
-                simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+                simp only [Nat.mul_left_comm, Nat.mul_comm]
             _ = (p % x + x * (p / x)) * y := (Nat.add_mul _ _ _).symm
             _ = (x * (p / x) + p % x) * y := by rw [Nat.add_comm]
             _ = p * y := by rw [← h_eq]
@@ -329,18 +325,50 @@ theorem prime_dvd_mul_aux (n : Nat) :
         calc
           (p % x) * y = p * y - p * (c * (p / x)) := by omega
           _ = p * (y - c * (p / x)) := (Nat.mul_sub_left_distrib p y _).symm
-      rcases ih (by omega) hp h_dvd_rem_y with hp_rem | hp_y
+      rcases ih (by omega) (by omega) hp h_dvd_rem_y with hp_rem | hp_y
       · exfalso
         obtain ⟨k, hk⟩ := hp_rem
         rcases Nat.eq_zero_or_pos k with rfl | hk_pos
         · simp at hk; omega
         · have hpk : p * 1 ≤ p * k := Nat.mul_le_mul_left p hk_pos
+          rw [Nat.mul_one] at hpk
           omega
       · exact hp_y
 
+theorem prime_dvd_mul_lt {p x y : Nat} (hp : IsClassicalPrime p) (hxp : x < p)
+    (h : p ∣ x * y) : p ∣ x ∨ p ∣ y :=
+  prime_dvd_mul_lt_aux x (Nat.le_refl x) hxp hp h
 theorem prime_dvd_mul {p x y : Nat} (hp : IsClassicalPrime p) (h : p ∣ x * y) :
-    p ∣ x ∨ p ∣ y :=
-  prime_dvd_mul_aux x (Nat.le_refl x) hp h
+    p ∣ x ∨ p ∣ y := by
+  have hp_pos : p > 0 := by have := hp.1; omega
+  have h_eq : x = p * (x / p) + x % p := (Nat.div_add_mod x p).symm
+  have h_rem_lt : x % p < p := Nat.mod_lt x hp_pos
+  have h_dvd_rem : p ∣ (x % p) * y := by
+    obtain ⟨c, hc⟩ := h
+    have h1 : (x % p) * y + p * ((x / p) * y) = p * c := by
+      calc
+        (x % p) * y + p * ((x / p) * y)
+          = (x % p) * y + (p * (x / p)) * y := by rw [Nat.mul_assoc]
+        _ = (x % p + p * (x / p)) * y := (Nat.add_mul _ _ _).symm
+        _ = (p * (x / p) + x % p) * y := by rw [Nat.add_comm]
+        _ = x * y := by rw [← h_eq]
+        _ = p * c := hc
+    have hle : (x / p) * y ≤ c := by
+      have hmul_le : p * ((x / p) * y) ≤ p * c := by omega
+      exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
+    refine ⟨c - (x / p) * y, ?_⟩
+    calc
+      (x % p) * y = p * c - p * ((x / p) * y) := by omega
+      _ = p * (c - (x / p) * y) := (Nat.mul_sub_left_distrib p c _).symm
+  rcases prime_dvd_mul_lt hp h_rem_lt h_dvd_rem with hp_xrem | hp_y
+  · left
+    obtain ⟨k, hk⟩ := hp_xrem
+    refine ⟨x / p + k, ?_⟩
+    calc
+      x = p * (x / p) + x % p := h_eq
+      _ = p * (x / p) + p * k := by rw [hk]
+      _ = p * (x / p + k) := (Nat.mul_add p (x / p) k).symm
+  · exact Or.inr hp_y
 
 theorem dvd_mul_prime_dichotomy {k p d : Nat} (hp : IsClassicalPrime p)
     (hd : d ∣ k * p) : d ∣ k ∨ ∃ m : Nat, d = m * p ∧ m ∣ k := by
@@ -357,7 +385,7 @@ theorem dvd_mul_prime_dichotomy {k p d : Nat} (hp : IsClassicalPrime p)
     refine ⟨m, Nat.mul_comm p m, ⟨c, hk⟩⟩
   · left
     obtain ⟨c, hc⟩ := hd
-    have hp_dc : p ∣ d * c := ⟨k, by rw [Nat.mul_comm, hc]⟩
+    have hp_dc : p ∣ d * c := ⟨k, by rw [Nat.mul_comm d c, ← hc]⟩
     rcases prime_dvd_mul hp hp_dc with hpd' | ⟨q, rfl⟩
     · exfalso; exact hpd hpd'
     · have hmul : k * p = (d * q) * p := by
