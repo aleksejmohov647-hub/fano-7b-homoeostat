@@ -324,11 +324,11 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
           have hmul_le : p * (c * (p / x)) ≤ p * y := by omega
           exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
         refine ⟨y - c * (p / x), ?_⟩
-        calc
-          (p % x) * y = p * y - p * (c * (p / x)) := Nat.eq_sub_of_add_eq h1
-          _ = p * (y - c * (p / x)) := (Nat.mul_sub_left_distrib p y _).symm
-            rcases ih (Nat.le_of_lt_succ (Nat.lt_of_lt_of_le hrem_lt hx)) (Nat.lt_trans hrem_lt hxp) hp h_dvd_rem_y with hp_rem | hp_y
-
+        rw [Nat.mul_sub_left_distrib]
+        exact Nat.eq_sub_of_add_eq h1
+      have hrem_le_n : p % x ≤ n := Nat.le_of_lt_succ (Nat.lt_of_lt_of_le hrem_lt hx)
+      have hrem_lt_p : p % x < p := Nat.lt_trans hrem_lt hxp
+      rcases ih hrem_le_n hrem_lt_p hp h_dvd_rem_y with hp_rem | hp_y
       · exfalso
         obtain ⟨k, hk⟩ := hp_rem
         rcases Nat.eq_zero_or_pos k with rfl | hk_pos
@@ -337,6 +337,7 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
           rw [Nat.mul_one] at hpk
           omega
       · exact hp_y
+
 
 theorem prime_dvd_mul_lt {p x y : Nat} (hp : IsClassicalPrime p) (hxp : x < p)
     (h : p ∣ x * y) : p ∣ x ∨ p ∣ y :=
@@ -424,12 +425,10 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
       · exact hpos
     have hm_sq_ge_1 : m * m ≥ 1 := Nat.mul_le_mul hm_pos hm_pos
     have hpp_ge : (3 * eps + 2) * p ≤ p * p := Nat.mul_le_mul_right p hp_large
+    have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by omega
     have h3e2_expand : (3 * eps + 2) * p = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
       calc
-            (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by
-          have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by omega
-          rw [h3]
-
+        (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by rw [h3]
         _ = (eps + 1) * p + 2 * eps * p + eps * p + 1 * p := by simp only [Nat.add_mul]
         _ = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
             rw [Nat.mul_assoc 2 eps p, Nat.one_mul]
@@ -473,6 +472,7 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
     rw [h_lhs] at hv_sq
     rw [h_dist] at h_step1
     omega
+
 
 theorem k_shifted_prime_composite_of_gt (eps k p : Nat)
     (hk_low : k ≥ eps + 2) (hp_ge : p + 2 * eps ≥ k) :
