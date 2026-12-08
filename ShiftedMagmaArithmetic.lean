@@ -39,7 +39,7 @@ theorem shifted_mul_identity (eps a b : Nat) (hab : a ≥ b) (ha : a ≥ eps) :
   rw [h2]
   omega
 
-theorem mulObs_ge_two_mul_left (eps a b : Nat) (hb : b ≥ 2) (hab : a ≥ b) :
+theorem mulObs_ge_two_mul_left (eps a b : Nat) (hb : b ≥ 2) (_hab : a ≥ b) :
     mulObs eps a b ≥ 2 * a := by
   unfold mulObs absDiff
   have hmul : a * b ≥ a * 2 := Nat.mul_le_mul_left a hb
@@ -49,23 +49,28 @@ theorem mulObs_ge_two_mul_left (eps a b : Nat) (hb : b ≥ 2) (hab : a ≥ b) :
 theorem isPrimeObs_iff_irreducible (eps n : Nat) :
     isPrimeObs eps n = true ↔ IsMagmaIrreducible eps n := by
   unfold isPrimeObs IsMagmaIrreducible
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false,
-    List.mem_range', beq_iff_eq]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false]
   constructor
   · rintro ⟨hn, hno⟩
+    simp only [List.any_eq_false, beq_iff_eq] at hno
     refine ⟨hn, fun a b hb hab heq => ?_⟩
-    have ha_ge2 : a ≥ 2 := by omega
     have ha_le_n : a ≤ n := by
       have h2a := mulObs_ge_two_mul_left eps a b hb hab
       omega
-    have hmem_a : ∃ i, i + 1 ≤ n - 1 ∧ 2 + i = a := ⟨a - 2, by omega, by omega⟩
-    have hmem_b : ∃ j, j + 1 ≤ a - 1 ∧ 2 + j = b := ⟨b - 2, by omega, by omega⟩
+    have hmem_a : a ∈ List.range' 2 (n - 1) := by
+      rw [List.mem_range']
+      refine ⟨a - 2, by omega, by omega⟩
+    have hmem_b : b ∈ List.range' 2 (a - 1) := by
+      rw [List.mem_range']
+      refine ⟨b - 2, by omega, by omega⟩
     exact hno a hmem_a b hmem_b heq
   · rintro ⟨hn, hirr⟩
+    simp only [List.any_eq_false, beq_iff_eq]
     refine ⟨hn, fun a ha b hb heq => ?_⟩
+    rw [List.mem_range'] at ha hb
     obtain ⟨i, _hi, rfl⟩ := ha
     obtain ⟨j, _hj, rfl⟩ := hb
-    exact hirr (2 + i) (2 + j) (by omega) (by omega) heq
+    exact hirr (2 + 1 * i) (2 + 1 * j) (by omega) (by omega) heq
 
 theorem small_factor_upper_bound (eps a b : Nat) (hab : b ≤ a) (ha : a + 1 ≤ eps) :
     mulObs eps a b ≤ eps * eps := by
@@ -85,10 +90,11 @@ theorem composite_gives_shifted_divisor (eps n a b : Nat)
     (hn : n ≥ eps * eps + 1) (hb : b ≥ 2) (hab : a ≥ b) (heq : mulObs eps a b = n) :
     ∃ u v : Nat, n - eps * eps = u * v ∧ v ≥ 2 + eps ∧ v * v ≤ n + 2 * eps * v := by
   have ha : a ≥ eps := by
-    by_contra hnot
-    have ha1 : a + 1 ≤ eps := by omega
-    have hle : mulObs eps a b ≤ eps * eps := small_factor_upper_bound eps a b hab ha1
-    omega
+    by_cases hge : a ≥ eps
+    · exact hge
+    · have ha1 : a + 1 ≤ eps := by omega
+      have hle : mulObs eps a b ≤ eps * eps := small_factor_upper_bound eps a b hab ha1
+      omega
   have h_id : n - eps * eps = (a - eps) * (b + eps) := by
     rw [← heq]
     exact shifted_mul_identity eps a b hab ha
@@ -102,11 +108,11 @@ theorem composite_gives_shifted_divisor (eps n a b : Nat)
     _ ≤ n + 2 * eps * (b + eps) := by omega
 
 theorem prime_quad_lower_bound (eps p : Nat) (heps : eps ≥ 1) (hp_large : p ≥ 3 * eps + 2) :
-    p * p ≥ p + eps * eps + 2 * eps * p + 1 := by
+    p * p ≥ p + eps * eps + 2 * (eps * p) + 1 := by
   have hp1 : p ≥ 2 * eps + 1 + (eps + 1) := by omega
   have hmul1 : p * p ≥ (2 * eps + 1 + (eps + 1)) * p := Nat.mul_le_mul_right p hp1
-  have hexp : (2 * eps + 1 + (eps + 1)) * p = 2 * eps * p + p + (eps + 1) * p := by
-    rw [Nat.add_mul, Nat.add_mul, Nat.one_mul]
+  have hexp : (2 * eps + 1 + (eps + 1)) * p = 2 * (eps * p) + p + (eps + 1) * p := by
+    rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
   rw [hexp] at hmul1
   have hp_eps : p ≥ eps := by omega
   have hmul2 : (eps + 1) * p ≥ (eps + 1) * eps := Nat.mul_le_mul_left (eps + 1) hp_eps
@@ -126,7 +132,7 @@ theorem shifted_prime_irreducible (eps p : Nat) (heps : eps ≥ 1)
   have hdvd : v ∣ p := ⟨u, by rw [hp_eq, Nat.mul_comm]⟩
   rcases hp.2 v hdvd with hv1 | hvp
   · omega
-  · rw [hvp] at hv_sq
+  · rw [hvp, @Nat.mul_assoc 2 eps p] at hv_sq
     have hquad := prime_quad_lower_bound eps p heps hp_large
     omega
 
@@ -173,7 +179,7 @@ theorem twice_shifted_prime_irreducible (eps p : Nat) (heps : eps ≥ 1)
   rcases dvd_two_mul_prime hp hdvd with hv1 | hv2 | hvp | hv2p
   · omega
   · omega
-  · rw [hvp] at hv_sq
+  · rw [hvp, @Nat.mul_assoc 2 eps p] at hv_sq
     have hquad := prime_quad_lower_bound eps p heps hp_large
     omega
   · rw [hv2p] at hv_sq
