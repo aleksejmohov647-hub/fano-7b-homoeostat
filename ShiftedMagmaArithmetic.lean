@@ -25,6 +25,10 @@ def isPrimeObs (eps n : Nat) : Bool :=
   n ≥ 2 && !((List.range' 2 (n - 1)).any fun a =>
     (List.range' 2 (a - 1)).any fun b => mulObs eps a b == n)
 
+/-- Standard primality on `ℕ` without external libraries. -/
+def IsClassicalPrime (p : Nat) : Prop :=
+  p ≥ 2 ∧ ∀ d : Nat, d ∣ p → d = 1 ∨ d = p
+
 /-! ### 1. Exact Algebraic Shift Identity -/
 
 /-- For all `a ≥ b` and `a ≥ ε`, `(a ∘_ε b) - ε^2 = (a - ε) * (b + ε)`. -/
@@ -45,7 +49,7 @@ theorem shifted_mul_identity (eps a b : Nat) (hab : a ≥ b) (ha : a ≥ eps) :
           simp only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
       _ = u * b + eps * (eps + u) := by rw [hsub]
       _ = eps * eps + u * (b + eps) := by
-          simp only [Nat.mul_add, Nat.add_mul, Nat.mul_comm, Nat.add_assoc, Nat.add_left_comm]
+          simp only [Nat.mul_add, Nat.mul_comm, Nat.add_left_comm]
   rw [h2]
   omega
 
