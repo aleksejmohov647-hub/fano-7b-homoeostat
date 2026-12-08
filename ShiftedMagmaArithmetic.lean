@@ -296,53 +296,58 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
     have hx0 : x = 0 := by omega
     subst hx0
     exact Or.inl ⟨0, by simp⟩
-  | succ n ih =>
+   | succ n ih =>
     intro p x y hx hxp hp h
-    by_cases hpx : p ∣ x
-    · exact Or.inl hpx
+    by_cases hx1 : x = 1
     · right
-      have hx_pos : x > 0 := by
-        rcases Nat.eq_zero_or_pos x with rfl | hpos
-        · exfalso; exact hpx ⟨0, by simp⟩
-        · exact hpos
-      have hrem_lt : p % x < x := Nat.mod_lt p hx_pos
-      have h_eq : p = x * (p / x) + p % x := (Nat.div_add_mod p x).symm
-      have h_dvd_rem_y : p ∣ (p % x) * y := by
-        obtain ⟨c, hc⟩ := h
-        have h1 : (p % x) * y + p * (c * (p / x)) = p * y := by
-          calc
-            (p % x) * y + p * (c * (p / x))
-              = (p % x) * y + (p * c) * (p / x) := by rw [Nat.mul_assoc]
-            _ = (p % x) * y + (x * y) * (p / x) := by rw [← hc]
-            _ = (p % x) * y + (x * (p / x)) * y := by
-                simp only [Nat.mul_left_comm, Nat.mul_comm]
-            _ = (p % x + x * (p / x)) * y := (Nat.add_mul _ _ _).symm
-            _ = (x * (p / x) + p % x) * y := by rw [Nat.add_comm]
-            _ = p * y := by rw [← h_eq]
-        have hp_pos : p > 0 := by have := hp.1; omega
-        have hle : c * (p / x) ≤ y := by
-          have hmul_le : p * (c * (p / x)) ≤ p * y := by omega
-          exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
-        refine ⟨y - c * (p / x), ?_⟩
-        rw [Nat.mul_sub_left_distrib]
-        exact Nat.eq_sub_of_add_eq h1
-      have hrem_le_n : p % x ≤ n := Nat.lt_succ_iff.mp (Nat.lt_of_lt_of_le hrem_lt hx)
-      have hrem_lt_p : p % x < p := Nat.lt_trans hrem_lt hxp
-      rcases ih hrem_le_n hrem_lt_p hp h_dvd_rem_y with hp_rem | hp_y
-      · exfalso
-        obtain ⟨k, hk⟩ := hp_rem
-        rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-        · simp at hk
-          rw [Nat.mod_eq_of_lt hxp] at hk
-          omega
-        · have hpk : p ≤ p % x := by
-
+      simpa [hx1] using h
+    · by_cases hpx : p ∣ x
+      · exact Or.inl hpx
+      · right
+        have hx_pos : x > 0 := by
+          rcases Nat.eq_zero_or_pos x with rfl | hpos
+          · exfalso; exact hpx ⟨0, by simp⟩
+          · exact hpos
+        have hrem_lt : p % x < x := Nat.mod_lt p hx_pos
+        have h_eq : p = x * (p / x) + p % x := (Nat.div_add_mod p x).symm
+        have h_dvd_rem_y : p ∣ (p % x) * y := by
+          obtain ⟨c, hc⟩ := h
+          have h1 : (p % x) * y + p * (c * (p / x)) = p * y := by
             calc
-              p = p * 1 := (Nat.mul_one p).symm
-              _ ≤ p * k := Nat.mul_le_mul_left p hk_pos
-              _ = p % x := hk.symm
-          exact Nat.lt_irrefl p (Nat.lt_of_le_of_lt hpk hrem_lt_p)
-      · exact hp_y
+              (p % x) * y + p * (c * (p / x))
+                = (p % x) * y + (p * c) * (p / x) := by rw [Nat.mul_assoc]
+              _ = (p % x) * y + (x * y) * (p / x) := by rw [← hc]
+              _ = (p % x) * y + (x * (p / x)) * y := by
+                  simp only [Nat.mul_left_comm, Nat.mul_comm]
+              _ = (p % x + x * (p / x)) * y := (Nat.add_mul _ _ _).symm
+              _ = (x * (p / x) + p % x) * y := by rw [Nat.add_comm]
+              _ = p * y := by rw [← h_eq]
+          have hp_pos : p > 0 := by have := hp.1; omega
+          have hle : c * (p / x) ≤ y := by
+            have hmul_le : p * (c * (p / x)) ≤ p * y := by omega
+            exact Nat.le_of_mul_le_mul_left hmul_le hp_pos
+          refine ⟨y - c * (p / x), ?_⟩
+          rw [Nat.mul_sub_left_distrib]
+          exact Nat.eq_sub_of_add_eq h1
+        have hrem_le_n : p % x ≤ n := Nat.lt_succ_iff.mp (Nat.lt_of_lt_of_le hrem_lt hx)
+        have hrem_lt_p : p % x < p := Nat.lt_trans hrem_lt hxp
+        rcases ih hrem_le_n hrem_lt_p hp h_dvd_rem_y with hp_rem | hp_y
+        · exfalso
+          obtain ⟨k, hk⟩ := hp_rem
+          rcases Nat.eq_zero_or_pos k with rfl | hk_pos
+          · simp at hk
+            have hxdvd : x ∣ p := Nat.dvd_of_mod_eq_zero hk
+            rcases hp.2 x hxdvd with h_eq1 | h_eqp
+            · exact hx1 h_eq1
+            · omega
+          · have hpk : p ≤ p % x := by
+              calc
+                p = p * 1 := (Nat.mul_one p).symm
+                _ ≤ p * k := Nat.mul_le_mul_left p hk_pos
+                _ = p % x := hk.symm
+            exact Nat.lt_irrefl p (Nat.lt_of_le_of_lt hpk hrem_lt_p)
+        · exact hp_y
+ 
 
 theorem prime_dvd_mul_lt {p x y : Nat} (hp : IsClassicalPrime p) (hxp : x < p)
     (h : p ∣ x * y) : p ∣ x ∨ p ∣ y :=
