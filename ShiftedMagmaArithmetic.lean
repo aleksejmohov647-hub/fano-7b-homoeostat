@@ -326,10 +326,10 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
         refine ⟨y - c * (p / x), ?_⟩
         rw [Nat.mul_sub_left_distrib]
         exact Nat.eq_sub_of_add_eq h1
-      have hrem_le_n : p % x ≤ n := Nat.le_of_lt_succ (Nat.lt_of_lt_of_le hrem_lt hx)
+      have hrem_le_n : p % x ≤ n := Nat.lt_succ_iff.mp (Nat.lt_of_lt_of_le hrem_lt hx)
       have hrem_lt_p : p % x < p := Nat.lt_trans hrem_lt hxp
       rcases ih hrem_le_n hrem_lt_p hp h_dvd_rem_y with hp_rem | hp_y
-            · exfalso
+      · exfalso
         obtain ⟨k, hk⟩ := hp_rem
         rcases Nat.eq_zero_or_pos k with rfl | hk_pos
         · simp at hk
@@ -340,13 +340,12 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
               _ ≤ p * k := Nat.mul_le_mul_left p hk_pos
               _ = p % x := hk.symm
           exact Nat.lt_irrefl p (Nat.lt_of_le_of_lt hpk hrem_lt_p)
-
       · exact hp_y
-
 
 theorem prime_dvd_mul_lt {p x y : Nat} (hp : IsClassicalPrime p) (hxp : x < p)
     (h : p ∣ x * y) : p ∣ x ∨ p ∣ y :=
   prime_dvd_mul_lt_aux x (Nat.le_refl x) hxp hp h
+
 theorem prime_dvd_mul {p x y : Nat} (hp : IsClassicalPrime p) (h : p ∣ x * y) :
     p ∣ x ∨ p ∣ y := by
   have hp_pos : p > 0 := by have := hp.1; omega
@@ -395,7 +394,6 @@ theorem dvd_mul_prime_dichotomy {k p d : Nat} (hp : IsClassicalPrime p)
   · left
     obtain ⟨c, hc⟩ := hd
     have hp_dc : p ∣ d * c := ⟨k, by rw [← hc, Nat.mul_comm k p]⟩
- 
     rcases prime_dvd_mul hp hp_dc with hpd' | ⟨q, rfl⟩
     · exfalso; exact hpd hpd'
     · have hmul : k * p = (d * q) * p := by
@@ -415,72 +413,35 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
       p = 1 * p := (Nat.one_mul p).symm
       _ ≤ k * p := Nat.mul_le_mul_right p hk_low
   have hkp_ge_1 : k * p ≥ 1 := Nat.le_trans hp_pos hkp_ge_p
-  refine ⟨by omega, fun a b hb hab heq => ?_⟩
   have hn : k * p + eps * eps ≥ eps * eps + 1 := by omega
-  obtain ⟨u, v, _hdiv, hv_low, hv_sq⟩ :=
-    composite_gives_shifted_divisor eps (k * p + eps * eps) a b hn hb hab heq
+  rw [irreducible_iff_no_shifted_divisor eps (k * p + eps * eps) heps hn]
+  rintro ⟨u, v, _hdiv, hv_low, huv⟩
   have hkp_eq : k * p = u * v := by omega
   have hdvd : v ∣ k * p := ⟨u, by rw [hkp_eq, Nat.mul_comm]⟩
-  rcases dvd_mul_prime_dichotomy hp hdvd with hvk | ⟨m, rfl, _hmk⟩
+  rcases dvd_mul_prime_dichotomy hp hdvd with hvk | ⟨m, rfl, hmk⟩
   · have hv_le_k : v ≤ k := Nat.le_of_dvd (by omega) hvk
     omega
   · have hm_pos : m ≥ 1 := by
       rcases Nat.eq_zero_or_pos m with rfl | hpos
       · simp at hv_low
       · exact hpos
-    have hm_sq_ge_1 : m * m ≥ 1 := Nat.mul_le_mul hm_pos hm_pos
-    have hpp_ge : (3 * eps + 2) * p ≤ p * p := Nat.mul_le_mul_right p hp_large
-    have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by
-      simp only [Nat.succ_mul, Nat.zero_mul, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
-      rfl
-
-    have h3e2_expand : (3 * eps + 2) * p = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
+    have hu_le_k : u ≤ k := by
+      have huk : u ∣ k := by
+        obtain ⟨c, hc⟩ := hmk
+        have hmul : (u * m) * p = (c * m) * p := by
+          calc
+            (u * m) * p = u * (m * p) := Nat.mul_assoc u m p
+            _ = k * p := hkp_eq.symm
+            _ = (m * c) * p := by rw [hc]
+            _ = (c * m) * p := by rw [Nat.mul_comm m c]
+        have hum : u * m = c * m := Nat.eq_of_mul_eq_mul_right hp_pos hmul
+        exact ⟨c, by rw [hum, Nat.mul_comm c m]⟩
+      exact Nat.le_of_dvd (by omega) huk
+    have hmp_ge_p : p ≤ m * p := by
       calc
-        (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by rw [h3]
-        _ = (eps + 1) * p + 2 * eps * p + eps * p + 1 * p := by simp only [Nat.add_mul]
-        _ = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
-            rw [Nat.mul_assoc 2 eps p, Nat.one_mul]
-    have hep_ge_e2 : eps * eps ≤ eps * p := Nat.mul_le_mul_left eps (by omega)
-    have h_lhs : (m * p) * (m * p) = (m * m) * (p * p) := by
-      calc
-        (m * p) * (m * p) = m * (p * (m * p)) := Nat.mul_assoc m p (m * p)
-        _ = m * (m * (p * p)) := by rw [Nat.mul_left_comm p m p]
-        _ = (m * m) * (p * p) := (Nat.mul_assoc m m (p * p)).symm
-    have h_step1 : (m * m) * ((eps + 1) * p + 2 * (eps * p) + eps * p + p) ≤ (m * m) * (p * p) := by
-      rw [← h3e2_expand]
-      exact Nat.mul_le_mul_left (m * m) hpp_ge
-    have h_dist : (m * m) * ((eps + 1) * p + 2 * (eps * p) + eps * p + p) =
-        (m * m) * ((eps + 1) * p) + (m * m) * (2 * (eps * p)) +
-        (m * m) * (eps * p) + (m * m) * p := by
-      simp only [Nat.mul_add]
-    have h_term1 : (eps + 1) * p ≤ (m * m) * ((eps + 1) * p) := by
-      calc
-        (eps + 1) * p = 1 * ((eps + 1) * p) := (Nat.one_mul _).symm
-        _ ≤ (m * m) * ((eps + 1) * p) := Nat.mul_le_mul_right ((eps + 1) * p) hm_sq_ge_1
-    have h_kp_le : u * (m * p) ≤ (eps + 1) * p := by
-      rw [← hkp_eq]
-      exact Nat.mul_le_mul_right p hk_high
-    have h_term2 : 2 * eps * (m * p) ≤ (m * m) * (2 * (eps * p)) := by
-      have h_eq : (m * m) * (2 * (eps * p)) = m * (2 * eps * (m * p)) := by
-        calc
-          (m * m) * (2 * (eps * p)) = m * (m * (2 * (eps * p))) := Nat.mul_assoc m m _
-          _ = m * (2 * (m * (eps * p))) := by rw [Nat.mul_left_comm m 2 (eps * p)]
-          _ = m * (2 * (eps * (m * p))) := by rw [Nat.mul_left_comm m eps p]
-          _ = m * (2 * eps * (m * p)) := by rw [Nat.mul_assoc 2 eps (m * p)]
-      rw [h_eq]
-      calc
-        2 * eps * (m * p) = 1 * (2 * eps * (m * p)) := (Nat.one_mul _).symm
-        _ ≤ m * (2 * eps * (m * p)) := Nat.mul_le_mul_right _ hm_pos
-    have h_term3 : eps * eps ≤ (m * m) * (eps * p) := by
-      calc
-        eps * eps ≤ eps * p := hep_ge_e2
-        _ = 1 * (eps * p) := (Nat.one_mul _).symm
-        _ ≤ (m * m) * (eps * p) := Nat.mul_le_mul_right (eps * p) hm_sq_ge_1
-    have h_term4 : 1 ≤ (m * m) * p := Nat.mul_le_mul hm_sq_ge_1 hp_pos
-    rw [h_lhs] at hv_sq
-    rw [h_dist] at h_step1
+        p = 1 * p := (Nat.one_mul p).symm
+        _ ≤ m * p := Nat.mul_le_mul_right p hm_pos
     omega
-
 
 theorem k_shifted_prime_composite_of_gt (eps k p : Nat)
     (hk_low : k ≥ eps + 2) (hp_ge : p + 2 * eps ≥ k) :
