@@ -49,8 +49,7 @@ theorem mulObs_ge_two_mul_left (eps a b : Nat) (hb : b ≥ 2) (_hab : a ≥ b) :
 theorem isPrimeObs_iff_irreducible (eps n : Nat) :
     isPrimeObs eps n = true ↔ IsMagmaIrreducible eps n := by
   unfold isPrimeObs IsMagmaIrreducible
-  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false,
-    beq_eq_false_iff_ne, ne_eq]
+  rw [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', List.any_eq_false]
   constructor
   · rintro ⟨hn, hno⟩
     refine ⟨hn, fun a b hb hab heq => ?_⟩
@@ -63,13 +62,20 @@ theorem isPrimeObs_iff_irreducible (eps n : Nat) :
     have hmem_b : b ∈ List.range' 2 (a - 1) := by
       rw [List.mem_range']
       refine ⟨b - 2, by omega, by omega⟩
-    exact hno a hmem_a b hmem_b heq
+    have hfalse := hno a hmem_a
+    rw [List.any_eq_false] at hfalse
+    have hb_false := hfalse b hmem_b
+    rw [beq_eq_false_iff_ne] at hb_false
+    exact hb_false heq
   · rintro ⟨hn, hirr⟩
-    refine ⟨hn, fun a ha b hb heq => ?_⟩
+    refine ⟨hn, fun a ha => ?_⟩
+    rw [List.any_eq_false]
+    intro b hb
+    rw [beq_eq_false_iff_ne]
     rw [List.mem_range'] at ha hb
     obtain ⟨i, _hi, rfl⟩ := ha
     obtain ⟨j, _hj, rfl⟩ := hb
-    exact hirr (2 + 1 * i) (2 + 1 * j) (by omega) (by omega) heq
+    exact hirr (2 + 1 * i) (2 + 1 * j) (by omega) (by omega)
 
 theorem small_factor_upper_bound (eps a b : Nat) (hab : b ≤ a) (ha : a + 1 ≤ eps) :
     mulObs eps a b ≤ eps * eps := by
