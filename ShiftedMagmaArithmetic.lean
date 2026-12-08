@@ -331,8 +331,11 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
       rcases ih hrem_le_n hrem_lt_p hp h_dvd_rem_y with hp_rem | hp_y
       · exfalso
         obtain ⟨k, hk⟩ := hp_rem
-        rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-        · simp at hk; omega
+      rcases Nat.eq_zero_or_pos k with rfl | hk_pos
+        · simp at hk
+          exact hpx (Nat.dvd_of_mod_eq_zero hk)
+
+        
         · have hpk : p * 1 ≤ p * k := Nat.mul_le_mul_left p hk_pos
           rw [Nat.mul_one] at hpk
           omega
@@ -425,7 +428,9 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
       · exact hpos
     have hm_sq_ge_1 : m * m ≥ 1 := Nat.mul_le_mul hm_pos hm_pos
     have hpp_ge : (3 * eps + 2) * p ≤ p * p := Nat.mul_le_mul_right p hp_large
-    have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by omega
+    have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by
+      simp only [Nat.succ_mul, Nat.zero_mul, Nat.zero_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+    
     have h3e2_expand : (3 * eps + 2) * p = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
       calc
         (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by rw [h3]
