@@ -327,7 +327,8 @@ theorem prime_dvd_mul_lt_aux (n : Nat) :
         calc
           (p % x) * y = p * y - p * (c * (p / x)) := Nat.eq_sub_of_add_eq h1
           _ = p * (y - c * (p / x)) := (Nat.mul_sub_left_distrib p y _).symm
-      rcases ih (by omega) (by omega) hp h_dvd_rem_y with hp_rem | hp_y
+            rcases ih (Nat.le_of_lt_succ (Nat.lt_of_lt_of_le hrem_lt hx)) (Nat.lt_trans hrem_lt hxp) hp h_dvd_rem_y with hp_rem | hp_y
+
       · exfalso
         obtain ⟨k, hk⟩ := hp_rem
         rcases Nat.eq_zero_or_pos k with rfl | hk_pos
@@ -387,7 +388,8 @@ theorem dvd_mul_prime_dichotomy {k p d : Nat} (hp : IsClassicalPrime p)
     refine ⟨m, Nat.mul_comm p m, ⟨c, hk⟩⟩
   · left
     obtain ⟨c, hc⟩ := hd
-    have hp_dc : p ∣ d * c := ⟨k, by rw [Nat.mul_comm d c, ← hc]⟩
+    have hp_dc : p ∣ d * c := ⟨k, by rw [← hc, Nat.mul_comm k p]⟩
+ 
     rcases prime_dvd_mul hp hp_dc with hpd' | ⟨q, rfl⟩
     · exfalso; exact hpd hpd'
     · have hmul : k * p = (d * q) * p := by
@@ -424,7 +426,10 @@ theorem k_shifted_prime_irreducible (eps k p : Nat) (heps : eps ≥ 1)
     have hpp_ge : (3 * eps + 2) * p ≤ p * p := Nat.mul_le_mul_right p hp_large
     have h3e2_expand : (3 * eps + 2) * p = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
       calc
-        (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by congr 1; omega
+            (3 * eps + 2) * p = ((eps + 1) + 2 * eps + eps + 1) * p := by
+          have h3 : 3 * eps + 2 = (eps + 1) + 2 * eps + eps + 1 := by omega
+          rw [h3]
+
         _ = (eps + 1) * p + 2 * eps * p + eps * p + 1 * p := by simp only [Nat.add_mul]
         _ = (eps + 1) * p + 2 * (eps * p) + eps * p + p := by
             rw [Nat.mul_assoc 2 eps p, Nat.one_mul]
