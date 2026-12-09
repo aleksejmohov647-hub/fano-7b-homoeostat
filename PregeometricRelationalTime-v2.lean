@@ -518,47 +518,45 @@ theorem path_matrix_det_one (p : ChronologyPath) : (pathToMatrix p).det = 1 := b
 def Mat2Z.mass (M : Mat2Z) : Int :=
   M.a + M.b + M.c + M.d
 
-/-- Вспомогательная лемма о неотрицательности элементов матрицы пути. -/
+@[simp] theorem mass_mul_L (M : Mat2Z) :
+    (Mat2Z.mul M Mat2Z.L).mass = M.mass + M.b + M.d := by
+  simp only [Mat2Z.mul, Mat2Z.L, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero]
+  omega
+
+@[simp] theorem mass_mul_R (M : Mat2Z) :
+    (Mat2Z.mul M Mat2Z.R).mass = M.mass + M.a + M.c := by
+  simp only [Mat2Z.mul, Mat2Z.R, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero]
+  omega
+
 theorem path_matrix_nonneg (p : ChronologyPath) :
     (pathToMatrix p).a ≥ 0 ∧ (pathToMatrix p).b ≥ 0 ∧
     (pathToMatrix p).c ≥ 0 ∧ (pathToMatrix p).d ≥ 0 ∧
     (pathToMatrix p).mass ≥ 2 := by
   induction p with
   | root =>
-    unfold pathToMatrix Mat2Z.mass
+    simp only [pathToMatrix, Mat2Z.mass]
     decide
   | left q ih =>
     rcases ih with ⟨ha, hb, hc, hd, hm⟩
-    unfold pathToMatrix Mat2Z.mul Mat2Z.L Mat2Z.mass at *
-    dsimp
+    simp only [pathToMatrix, mass_mul_L, Mat2Z.mul, Mat2Z.L, Int.mul_one, Int.mul_zero, Int.add_zero]
     omega
   | right q ih =>
     rcases ih with ⟨ha, hb, hc, hd, hm⟩
-    unfold pathToMatrix Mat2Z.mul Mat2Z.R Mat2Z.mass at *
-    dsimp
+    simp only [pathToMatrix, mass_mul_R, Mat2Z.mul, Mat2Z.R, Int.mul_one, Int.mul_zero, Int.add_zero]
     omega
 
-/-- Теорема 6.2 (Второй закон реляционной хронологии / Строгая стрела времени):
-    Каждый элементарный акт различения (шаг L или R в дереве медиант)
-    строго увеличивает как реляционную энтропию Sᵣ, так и структурную массу
-    отношения (mass(M') > mass(M)). Обратимый возврат к исходному состоянию
-    без стирания истории (сброса дерева) невозможен. -/
 theorem relational_second_law_left (p : ChronologyPath) :
     relationalEntropy (.left p) > relationalEntropy p ∧
     (pathToMatrix (.left p)).mass > (pathToMatrix p).mass := by
-  have h_nonneg := path_matrix_nonneg p
-  rcases h_nonneg with ⟨ha, hb, hc, hd, hm⟩
-  unfold relationalEntropy pathToMatrix Mat2Z.mul Mat2Z.L Mat2Z.mass at *
-  dsimp
+  rcases path_matrix_nonneg p with ⟨_, hb, _, hd, _⟩
+  simp only [relationalEntropy, pathToMatrix, mass_mul_L]
   omega
 
 theorem relational_second_law_right (p : ChronologyPath) :
     relationalEntropy (.right p) > relationalEntropy p ∧
     (pathToMatrix (.right p)).mass > (pathToMatrix p).mass := by
-  have h_nonneg := path_matrix_nonneg p
-  rcases h_nonneg with ⟨ha, hb, hc, hd, hm⟩
-  unfold relationalEntropy pathToMatrix Mat2Z.mul Mat2Z.R Mat2Z.mass at *
-  dsimp
+  rcases path_matrix_nonneg p with ⟨ha, _, hc, _, _⟩
+  simp only [relationalEntropy, pathToMatrix, mass_mul_R]
   omega
 
 end PregeometricRelationalTime
