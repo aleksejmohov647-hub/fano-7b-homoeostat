@@ -102,7 +102,11 @@ theorem nicomachus_gnomon_metric (n : Nat) : gnomonAccum n = n * n := by
   | zero => rfl
   | succ k ih =>
     simp only [gnomonAccum, gnomon, ih]
+    have h1 : (k + 1) * (k + 1) = k * k + 2 * k + 1 := by
+      rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]
+      omega
     omega
+
 
 /-- Теорема 2.2 (Вторая разница гномонов — константа темпа). -/
 theorem gnomon_second_difference (n : Nat) :
@@ -134,18 +138,18 @@ def anthyphairesisRun : Nat → AnthyphairesisState → AnthyphairesisState
 
 /-- Перевод состояния антифайрезиса в реляционный Logos. -/
 def AnthyphairesisState.toLogos (s : AnthyphairesisState) : Logos where
-  num := Int.ofNat s.a
-  den := Int.ofNat s.b
+  num := (s.a : Int)
+  den := (s.b : Int)
   den_ne_zero := by
     have := s.hb
     omega
 
-/-- Теорема 2.3 (Инвариантность разницы с 1:1 при такте Евклида для a > b). -/
 theorem anthyphairesis_preserves_id_defect (s : AnthyphairesisState) (h : s.a > s.b) :
     ((anthyphairesisStep s).toLogos ⊖ᵣ Logos.id) = (s.toLogos ⊖ᵣ Logos.id) := by
   unfold anthyphairesisStep
-  simp only [h, ↓reduceDIte, AnthyphairesisState.toLogos, Logos.id, relDiff]
+  simp only [h, ↓reduceDIte, AnthyphairesisState.toLogos, Logos.id, relDiff, Int.mul_one]
   omega
+
 
 
 /-! ## АКТ III. Гармонический предел, медианта и кванты времени -/
@@ -538,25 +542,25 @@ theorem path_matrix_nonneg (p : ChronologyPath) :
     decide
   | left q ih =>
     rcases ih with ⟨ha, hb, hc, hd, hm⟩
-    simp only [pathToMatrix, mass_mul_L, Mat2Z.mul, Mat2Z.L, Int.mul_one, Int.mul_zero, Int.add_zero]
+    simp only [pathToMatrix, Mat2Z.mul, Mat2Z.L, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero] at *
     omega
   | right q ih =>
     rcases ih with ⟨ha, hb, hc, hd, hm⟩
-    simp only [pathToMatrix, mass_mul_R, Mat2Z.mul, Mat2Z.R, Int.mul_one, Int.mul_zero, Int.add_zero]
+    simp only [pathToMatrix, Mat2Z.mul, Mat2Z.R, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero] at *
     omega
 
 theorem relational_second_law_left (p : ChronologyPath) :
     relationalEntropy (.left p) > relationalEntropy p ∧
     (pathToMatrix (.left p)).mass > (pathToMatrix p).mass := by
   rcases path_matrix_nonneg p with ⟨_, hb, _, hd, _⟩
-  simp only [relationalEntropy, pathToMatrix, mass_mul_L]
+  simp only [relationalEntropy, pathToMatrix, Mat2Z.mul, Mat2Z.L, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero]
   omega
 
 theorem relational_second_law_right (p : ChronologyPath) :
     relationalEntropy (.right p) > relationalEntropy p ∧
     (pathToMatrix (.right p)).mass > (pathToMatrix p).mass := by
   rcases path_matrix_nonneg p with ⟨ha, _, hc, _, _⟩
-  simp only [relationalEntropy, pathToMatrix, mass_mul_R]
+  simp only [relationalEntropy, pathToMatrix, Mat2Z.mul, Mat2Z.R, Mat2Z.mass, Int.mul_one, Int.mul_zero, Int.add_zero]
   omega
 
 end PregeometricRelationalTime
