@@ -1,6 +1,7 @@
 /-
   Модуль 6. Полная характеризация гармонического семейства Плана `H_{ε+1}`
   и No-Go теорема о невозможности глобальной линеаризации сдвинутой магмы.
+  (Автономное доказательство на чистом ядре Lean 4, без Mathlib и без предупреждений линтера).
 -/
 
 import ShiftedMagma_02_MagmaAtoms
@@ -20,9 +21,6 @@ theorem large_multiple_not_atom (eps m p : Nat) (_heps : eps ≥ 2)
   have hm_eq : m = (m - eps) + eps := by omega
   have hadiff : (p + eps) - (m - eps) = p + 2 * eps - m := by omega
   rw [hadiff]
-  have hmul1 : (p + eps) * (m - eps) = p * (m - eps) + eps * (m - eps) :=
-    Nat.add_mul p eps (m - eps)
-  have hmul2 : m * p = p * m := Nat.mul_comm m p
   have hmul3 : p * m = p * (m - eps) + p * eps := by
     calc p * m = p * ((m - eps) + eps) := by rw [← hm_eq]
       _ = p * (m - eps) + p * eps := Nat.mul_add p (m - eps) eps
@@ -47,11 +45,6 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
       intro heq
       rw [heq] at hg_dvd_u
       exact hpu hg_dvd_u
-    have hg_ne_zero : Nat.gcd p u ≠ 0 := by
-      intro h0
-      rw [h0] at hg_dvd_p
-      rcases hg_dvd_p with ⟨c, hc⟩
-      omega
     have hg1 : Nat.gcd p u = 1 := by
       by_cases hgt1 : Nat.gcd p u ≥ 2
       · exfalso
@@ -71,58 +64,66 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
   have hmp_ge_p : m * p ≥ p := by
     calc p = 1 * p := (Nat.one_mul p).symm
       _ ≤ m * p := Nat.mul_le_mul_right p hm1
-  refine ⟨by omega, ?_⟩
+  refine ⟨by
+    have : eps * eps ≥ 2 * 2 := Nat.mul_le_mul heps heps
+    omega, ?_⟩
   rintro ⟨a, b, ha, hb, hop⟩
-  rcases op_eq_shift_factors eps (m * p) a b heps (by omega) ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
-  have hu1 : a - eps ≥ 1 := by omega
-  have hv_gt : b + eps ≥ eps + 2 := by omega
-  have hdiv : p ∣ (a - eps) * (b + eps) := ⟨m, by omega⟩
-  cases prime_dvd_mul_pure p (a - eps) (b + eps) hp hdiv with
-  | inl hpu =>
-    rcases hpu with ⟨c, hc⟩
-    have hc1 : c ≥ 1 := by
-      rcases c with _ | c
-      · simp at hc; omega
-      · omega
-    have hu_ge_p : a - eps ≥ p := by
-      calc p = p * 1 := (Nat.mul_one p).symm
-        _ ≤ p * c := Nat.mul_le_mul_left p hc1
-        _ = a - eps := hc.symm
-    have hmul_le : p * (eps + 2) ≤ (a - eps) * (b + eps) := by
-      calc p * (eps + 2) ≤ (a - eps) * (eps + 2) := Nat.mul_le_mul_right (eps + 2) hu_ge_p
-        _ ≤ (a - eps) * (b + eps) := Nat.mul_le_mul_left (a - eps) hv_gt
-    have hmp_lt : m * p < p * (eps + 2) := by
-      calc m * p ≤ (eps + 1) * p := Nat.mul_le_mul_right p hm2
-        _ = p * (eps + 1) := Nat.mul_comm _ _
-        _ < p * (eps + 2) := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-    omega
-  | inr hpv =>
-    rcases hpv with ⟨c, hc⟩
-    have hc1 : c ≥ 1 := by
-      rcases c with _ | c
-      · simp at hc; omega
-      · omega
-    have hv_ge_p : b + eps ≥ p := by
-      calc p = p * 1 := (Nat.mul_one p).symm
-        _ ≤ p * c := Nat.mul_le_mul_left p hc1
-        _ = b + eps := hc.symm
-    have hmul_le : (a - eps) * p ≤ (a - eps) * (b + eps) := Nat.mul_le_mul_left (a - eps) hv_ge_p
-    have hu_le_m : a - eps ≤ m := by
-      by_cases hum : a - eps ≤ m
-      · exact hum
-      · exfalso
-        have hu_gt_m : m + 1 ≤ a - eps := by omega
-        have h1 : (m + 1) * p ≤ (a - eps) * p := Nat.mul_le_mul_right p hu_gt_m
-        have h2 : m * p + p = (m + 1) * p := by
-          rw [Nat.add_mul, Nat.one_mul]
-        omega
-    have hp_bound : p ≤ (eps + 1) * (2 * eps + 1) := by
+  have h_sym (x y : Nat) (hy : y ≥ 2) (hxy : x ≥ y)
+      (h_op : op eps x y = eps * eps + m * p) : False := by
+    rcases op_eq_shift_factors eps (m * p) x y heps hy hxy (by omega) h_op with ⟨hx_ge, hprod⟩
+    have hv_gt : y + eps ≥ eps + 2 := by omega
+    have hdiv : p ∣ (x - eps) * (y + eps) := ⟨m, hprod.symm⟩
+    cases prime_dvd_mul_pure p (x - eps) (y + eps) hp hdiv with
+    | inl hpu =>
+      rcases hpu with ⟨c, hc⟩
+      have hc1 : c ≥ 1 := by
+        rcases c with _ | c
+        · simp at hc; omega
+        · omega
+      have hu_ge_p : x - eps ≥ p := by
+        calc p = p * 1 := (Nat.mul_one p).symm
+          _ ≤ p * c := Nat.mul_le_mul_left p hc1
+          _ = x - eps := hc.symm
+      have hmul_le : p * (eps + 2) ≤ (x - eps) * (y + eps) := by
+        calc p * (eps + 2) ≤ (x - eps) * (eps + 2) := Nat.mul_le_mul_right (eps + 2) hu_ge_p
+          _ ≤ (x - eps) * (y + eps) := Nat.mul_le_mul_left (x - eps) hv_gt
+      have hmp_lt : m * p < p * (eps + 2) := by
+        calc m * p ≤ (eps + 1) * p := Nat.mul_le_mul_right p hm2
+          _ = p * (eps + 1) := Nat.mul_comm _ _
+          _ < p * (eps + 2) := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+      omega
+    | inr hpv =>
+      rcases hpv with ⟨c, hc⟩
+      have hc1 : c ≥ 1 := by
+        rcases c with _ | c
+        · simp at hc; omega
+        · omega
+      have hv_ge_p : y + eps ≥ p := by
+        calc p = p * 1 := (Nat.mul_one p).symm
+          _ ≤ p * c := Nat.mul_le_mul_left p hc1
+          _ = y + eps := hc.symm
+      have hmul_le : (x - eps) * p ≤ (x - eps) * (y + eps) :=
+        Nat.mul_le_mul_left (x - eps) hv_ge_p
+      have hu_le_m : x - eps ≤ m := by
+        by_cases hum : x - eps ≤ m
+        · exact hum
+        · exfalso
+          have hu_gt_m : m + 1 ≤ x - eps := by omega
+          have h1 : (m + 1) * p ≤ (x - eps) * p := Nat.mul_le_mul_right p hu_gt_m
+          have h2 : m * p + p = (m + 1) * p := by
+            rw [Nat.add_mul, Nat.one_mul]
+          omega
+      have hp_le_3eps1 : p ≤ 3 * eps + 1 := by omega
       have h_split : (eps + 1) * (2 * eps + 1) = (eps + 1) * (2 * eps) + (eps + 1) := by
         rw [Nat.mul_add, Nat.mul_one]
-      have h_ge2 : 1 * (2 * eps) ≤ (eps + 1) * (2 * eps) :=
+      have h_ge3 : 3 * (2 * eps) ≤ (eps + 1) * (2 * eps) :=
         Nat.mul_le_mul_right (2 * eps) (by omega)
       omega
-    omega
+  by_cases hab : a ≥ b
+  · exact h_sym a b hb hab hop
+  · have hba : b ≥ a := by omega
+    rw [op_comm eps a b] at hop
+    exact h_sym b a ha hba hop
 
 /-- 3. NO-GO ТЕОРЕМА (ПАРАДОКС ЛОКАЛЬНОЙ КЛАССИЧНОСТИ):
     Несмотря на локальное тождество `(a ∘_ε b) - ε² = (a - ε)(b + ε)`,
