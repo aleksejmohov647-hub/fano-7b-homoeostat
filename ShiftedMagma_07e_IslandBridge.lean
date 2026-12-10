@@ -195,7 +195,10 @@ theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 
     omega
   have hbc_lt : b < c := by
     dsimp [b, c]
-    have h1 : eps + 3 < 2 * (eps + 1) := by omega
+    have h1 : eps + 3 < 2 * (eps + 1) := by
+      rw [Nat.mul_add]
+      omega
+
     have hk_pos : 0 < k := Nat.lt_of_lt_of_le Nat.zero_lt_one hk
     have h2 : (eps + 3) * k < 2 * (eps + 1) * k := Nat.mul_lt_mul_of_pos_right h1 hk_pos
     omega
