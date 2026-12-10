@@ -61,7 +61,7 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
           · simp at hc; omega
           · simp at hc; omega
           · omega
-        exact hp.2 (Nat.gcd p u) c hgt1 hc2 hc.symm
+        exact hp.2 (Nat.gcd p u) hgt1 hc2 hc.symm
       · omega
     exact Nat.Coprime.dvd_of_dvd_mul_left hg1 hdvd
 
@@ -78,7 +78,7 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
       _ ≤ m * p := Nat.mul_le_mul_right p hm1
   refine ⟨by omega, ?_⟩
   rintro ⟨a, b, ha, hb, hop⟩
-  rcases op_eq_shift_factors eps a b (m * p) heps ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
+  rcases op_eq_shift_factors eps a b (m * p) heps (by omega) ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
   have hu1 : a - eps ≥ 1 := by omega
   have hv_gt : b + eps ≥ eps + 2 := by omega
   have hdiv : p ∣ (a - eps) * (b + eps) := ⟨m, by omega⟩
