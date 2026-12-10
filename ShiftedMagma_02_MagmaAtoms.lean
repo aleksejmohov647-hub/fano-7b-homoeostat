@@ -342,13 +342,14 @@ theorem harmonic_shift_atom_theorem (eps d p : Nat) (heps : eps ≥ 2)
       Nat.mul_le_mul hu_le_d hv_le_bound
     have hdist : d * ((eps + 1) + 2 * eps) = d * (eps + 1) + d * (2 * eps) :=
       Nat.mul_add d (eps + 1) (2 * eps)
-    have hdp_gt : d * p > d * (eps + 1 + 2 * eps) :=
-      Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
     have hstep : eps + 1 ≤ d * (eps + 1) := by
       simpa using Nat.mul_le_mul_right (eps + 1) (show 1 ≤ d by omega)
+    have hdp_gt : d * p > d * (eps + 1 + 2 * eps) :=
+      Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
     rw [← hprod, hdist] at hdp_gt
     rw [hdist] at hprod_le
     omega
+
 
   by_cases hab : a ≥ b
   · exact h_sym a b hb hab hop
