@@ -167,7 +167,7 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     unfold op at heq
     simp only [hge_lhs, h_not_rhs, ↓reduceIte] at heq
 
-        have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
+    have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
       rw [Nat.mul_add, Nat.mul_one]
     have hm2 : eps * (eps + 1) = eps * eps + eps := by
       rw [Nat.mul_add, Nat.mul_one]
