@@ -55,13 +55,8 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
     have hg1 : Nat.gcd p u = 1 := by
       by_cases hgt1 : Nat.gcd p u ≥ 2
       · exfalso
-        rcases hg_dvd_p with ⟨c, hc⟩
-        have hc2 : c ≥ 2 := by
-          rcases c with _ | _ | c
-          · simp at hc; omega
-          · simp at hc; omega
-          · omega
-        exact hp.2 (Nat.gcd p u) hgt1 hc2 hc.symm
+        have hg_lt_p : Nat.gcd p u < p := Nat.lt_of_le_of_ne hg_le hg_ne_p
+        exact hp.2 (Nat.gcd p u) hgt1 hg_lt_p (Nat.mod_eq_zero_of_dvd hg_dvd_p)
       · omega
     exact Nat.Coprime.dvd_of_dvd_mul_left hg1 hdvd
 
@@ -78,7 +73,7 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
       _ ≤ m * p := Nat.mul_le_mul_right p hm1
   refine ⟨by omega, ?_⟩
   rintro ⟨a, b, ha, hb, hop⟩
-  rcases op_eq_shift_factors eps a b (m * p) heps (by omega) ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
+  rcases op_eq_shift_factors eps (m * p) a b heps (by omega) ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
   have hu1 : a - eps ≥ 1 := by omega
   have hv_gt : b + eps ≥ eps + 2 := by omega
   have hdiv : p ∣ (a - eps) * (b + eps) := ⟨m, by omega⟩
@@ -122,7 +117,7 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
           rw [Nat.add_mul, Nat.one_mul]
         omega
     have hp_bound : p ≤ (eps + 1) * (2 * eps + 1) := by
-      have h_split : (eps + 1) * (2 * eps + 1) = (eps + 1) + (eps + 1) * (2 * eps) := by
+      have h_split : (eps + 1) * (2 * eps + 1) = (eps + 1) * (2 * eps) + (eps + 1) := by
         rw [Nat.mul_add, Nat.mul_one]
       have h_ge2 : 1 * (2 * eps) ≤ (eps + 1) * (2 * eps) :=
         Nat.mul_le_mul_right (2 * eps) (by omega)
