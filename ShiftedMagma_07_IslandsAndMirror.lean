@@ -300,13 +300,12 @@ theorem assoc_island (eps a b c : Nat) (heps : 1 ≤ eps) (ha : 1 ≤ a)
             omega
       have hsub_eps : ((eps - 1 : Nat) : Int) = (eps : Int) - 1 := Int.ofNat_sub heps
       have hcast_eq :
-          ((c * (2 * a + eps + 1) + a * (eps - 1) : Nat) : Int) =
-          ((2 * b * (a + eps) : Nat) : Int) := by
-        rw [Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul,
-          Nat.cast_add, Nat.cast_add, Nat.cast_add, Nat.cast_mul, hsub_eps]
-        simp only [Nat.cast_ofNat]
-        omega
-      exact Int.ofNat.inj hcast_eq
+        ((c * (2 * a + eps + 1) + a * (eps - 1) : Nat) : Int) =
+        ((2 * b * (a + eps) : Nat) : Int) := by
+      simp only [Int.ofNat_add, Int.ofNat_mul, Int.ofNat_ofNat, hsub_eps]
+      omega
+    exact Int.ofNat.inj hcast_eq
+
   · intro hisland
     unfold assocIslandEq at hisland
     have hc_le : c ≤ op eps a b := by
@@ -329,6 +328,7 @@ theorem assoc_island (eps a b c : Nat) (heps : 1 ≤ eps) (ha : 1 ≤ a)
           have h4 : a * (eps - 1) ≤ a * eps := Nat.mul_le_mul_left a (by omega)
           have h5 : a * eps ≤ (2 * b) * eps :=
             Nat.mul_le_mul_right eps (by omega)
+          have h6 : 2 * (2 * b) ≤ 2 * (a * b) := Nat.mul_le_mul_left 2 hab_ge_2b
           have h7 : c * eps ≤ (2 * b) * eps := by
             by_cases hc2b : c ≤ 2 * b
             · exact Nat.mul_le_mul_right eps hc2b
@@ -348,9 +348,9 @@ theorem assoc_island (eps a b c : Nat) (heps : 1 ≤ eps) (ha : 1 ≤ a)
         (c : Int) * (2 * (a : Int) + (eps : Int) + 1) + (a : Int) * ((eps : Int) - 1) =
         2 * (b : Int) * ((a : Int) + (eps : Int)) := by
       have h := congrArg Int.ofNat hisland
-      rw [Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul,
-        Nat.cast_add, Nat.cast_add, Nat.cast_add, Nat.cast_mul, hsub_eps] at h
-      simpa only [Nat.cast_ofNat] using h
+      simp only [Int.ofNat_add, Int.ofNat_mul, Int.ofNat_ofNat, hsub_eps] at h
+      exact h
+
     have h_id := island_diff_identity eps a b c
     rw [hisland_int] at h_id
     omega
