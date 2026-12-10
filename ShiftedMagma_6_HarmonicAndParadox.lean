@@ -5,7 +5,6 @@
 
 import ShiftedMagma_02_MagmaAtoms
 
-
 namespace ShiftedMagma
 
 /-- 1. ЗАКРЫТИЕ ЗАМЕЧАНИЯ ПЛАНА (ВЕРХНЯЯ ГРАНИЦА `m ≥ ε + 2`):
@@ -34,8 +33,7 @@ theorem large_multiple_not_atom (eps m p : Nat) (_heps : eps ≥ 2)
   have hcomm : p * eps = eps * p := Nat.mul_comm p eps
   omega
 
-/-- Вспомогательная лемма о делении на простое число (через `Nat.Prime` / `Nat.gcd` без Mathlib):
-    если `IsPrime p` и `p ∣ u * v`, то `p ∣ u` или `p ∣ v`. -/
+/-- Вспомогательная лемма о делении на простое число на чистом ядре Lean 4. -/
 theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
     p ∣ u ∨ p ∣ v := by
   by_cases hpu : p ∣ u
@@ -43,7 +41,8 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
   · right
     have hg_dvd_p : Nat.gcd p u ∣ p := Nat.gcd_dvd_left p u
     have hg_dvd_u : Nat.gcd p u ∣ u := Nat.gcd_dvd_right p u
-    have hg_le : Nat.gcd p u ≤ p := Nat.le_of_dvd (by omega) hg_dvd_p
+    have hp_pos : p > 0 := by have := hp.1; omega
+    have hg_le : Nat.gcd p u ≤ p := Nat.le_of_dvd hp_pos hg_dvd_p
     have hg_ne_p : Nat.gcd p u ≠ p := by
       intro heq
       rw [heq] at hg_dvd_u
@@ -62,7 +61,7 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
           · simp at hc; omega
           · simp at hc; omega
           · omega
-        exact hp.2 (Nat.gcd p u) c hgt1 hc2 hc.symm
+        exact hp.2 hgt1 hc2 hc.symm
       · omega
     exact Nat.Coprime.dvd_of_dvd_mul_left hg1 hdvd
 
@@ -73,9 +72,11 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
     (hm1 : m ≥ 1) (hm2 : m ≤ eps + 1)
     (hp : IsPrime p) (hp_large : p > (eps + 1) * (2 * eps + 1)) :
     IsAtom eps (eps * eps + m * p) := by
+  have hp_ge2 : p ≥ 2 := hp.1
+  have hmp_ge1 : m * p ≥ 1 := Nat.mul_pos (by omega) (by omega)
   refine ⟨by omega, ?_⟩
   rintro ⟨a, b, ha, hb, hop⟩
-  rcases op_eq_shift_factors eps a b (m * p) (by omega) ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
+  rcases op_eq_shift_factors eps a b (m * p) hmp_ge1 ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
   have hu1 : a - eps ≥ 1 := by omega
   have hv_gt : b + eps ≥ eps + 2 := by omega
   have hdiv : p ∣ (a - eps) * (b + eps) := ⟨m, by omega⟩
@@ -160,36 +161,39 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     have hge_lhs : eps * eps ≥ eps + 1 := by
       have : eps * eps ≥ 2 * eps := Nat.mul_le_mul_right eps he2
       omega
-    have h_lhs : op eps (eps * eps) (eps + 1) = (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps := by
+    have h_lhs : op eps (eps * eps) (eps + 1) =
+        (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps := by
       unfold op
       simp only [hge_lhs, ↓reduceIte]
     have h_not_rhs : ¬ (eps ≥ eps * (eps + 1) + eps) := by
       have : eps * (eps + 1) ≥ 1 * (eps + 1) := Nat.mul_le_mul_right (eps + 1) heps
       omega
-    have h_rhs : op eps eps (eps * (eps + 1) + eps) = eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps := by
+    have h_rhs : op eps eps (eps * (eps + 1) + eps) =
+        eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps := by
       unfold op
       simp only [h_not_rhs, ↓reduceIte]
     rw [h_lhs, h_rhs] at heq
-    have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps :=
-      Nat.mul_add (eps * eps) eps 1
-    have hm2 : eps * (eps + 1) = eps * eps + eps := Nat.mul_add eps eps 1
-    have hm3 : eps * (eps * (eps + 1) + eps) = eps * (eps * eps) + eps * (2 * eps) := by
-      rw [hm2]
-      have : eps * eps + eps + eps = eps * eps + 2 * eps := by omega
-      rw [this]
-      exact Nat.mul_add eps (eps * eps) (2 * eps)
-    have hm4 : eps * (eps * eps) = (eps * eps) * eps := Nat.mul_comm eps (eps * eps)
-    have hdiff_r : eps * (eps * (eps + 1) + eps) - eps = eps * (eps * eps) + eps * (2 * eps) - eps := by
-      rw [hm3]
-    have hm5 : eps * (eps * (eps + 1) + eps - eps) = eps * (eps * eps) + eps * (2 * eps) := by
+    have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
+      rw [Nat.mul_add, Nat.mul_one]
+    have hm2 : eps * (eps + 1) = eps * eps + eps := by
+      rw [Nat.mul_add, Nat.mul_one]
+    have hm3 : eps * (eps * eps) = (eps * eps) * eps := Nat.mul_comm eps (eps * eps)
+    have hsub_l : eps * (eps * eps - (eps + 1)) = (eps * eps) * eps - (eps * eps + eps) := by
+      rw [Nat.mul_sub_left_distrib, hm3, hm2]
+    have h_lhs_simp : (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps =
+        (eps * eps) * eps + eps * eps - ((eps * eps) * eps - (eps * eps + eps)) + eps * eps := by
+      rw [hm1, hsub_l]
+    have h_rhs1 : eps * (eps * (eps + 1) + eps) = (eps * eps) * eps + 2 * (eps * eps) := by
+      rw [Nat.mul_add, hm2, Nat.mul_add, hm3]
+      omega
+    have h_rhs2 : eps * (eps * (eps + 1) + eps - eps) = (eps * eps) * eps + eps * eps := by
       have hsub : eps * (eps + 1) + eps - eps = eps * (eps + 1) := Nat.add_sub_cancel _ _
-      rw [hsub, hm2]
-      exact Nat.mul_add eps (eps * eps) eps
-    have h_l_bound : (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps ≤ (eps * eps) * eps + 2 * (eps * eps) := by
-      omega
-    have h_r_bound : eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps ≥ (eps * eps) * eps + 2 * (eps * eps) + eps := by
-      have : eps * (2 * eps) ≥ 1 * (2 * eps) := Nat.mul_le_mul_right (2 * eps) heps
-      omega
+      rw [hsub, hm2, Nat.mul_add, hm3]
+    have h_rhs_simp : eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps =
+        (eps * eps) * eps + 2 * (eps * eps) + ((eps * eps) * eps + eps * eps) + eps * eps := by
+      rw [h_rhs1, h_rhs2]
+    rw [h_lhs_simp, h_rhs_simp] at heq
+    have he2_pos : eps * eps ≥ 1 * eps := Nat.mul_le_mul_right eps heps
     omega
 
 end ShiftedMagma
