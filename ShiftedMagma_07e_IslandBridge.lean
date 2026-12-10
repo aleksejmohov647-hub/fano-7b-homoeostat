@@ -58,9 +58,12 @@ private theorem rhs_expand (eps a b c : Nat) (hab : a ≤ b) (hbc : b ≤ c) :
       (eps : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int)) - (a : Int)) := by
   have hbc_val : op eps b c = b * c + eps * (c - b) := op_of_le hbc
   have ha_le : a ≤ b * c + eps * (c - b) := by
-    have h1 : b ≤ b * c := Nat.le_mul_of_pos_right b (by omega)
-    have h2 : a ≤ b * c := Nat.le_trans hab h1
-    omega
+    rcases Nat.eq_zero_or_pos c with rfl | hc_pos
+    · have ha0 : a = 0 := by omega
+      subst ha0; exact Nat.zero_le _
+    · have h1 : b ≤ b * c := Nat.le_mul_of_pos_right b hc_pos
+      have h2 : a ≤ b * c := Nat.le_trans hab h1
+      exact Nat.le_trans h2 (Nat.le_add_right (b * c) (eps * (c - b)))
   have ha_le_op : a ≤ op eps b c := by
     rw [hbc_val]
     exact ha_le
@@ -80,7 +83,7 @@ private theorem int_mul_left_comm (x y z : Int) : x * (y * z) = y * (x * z) := b
 private theorem island_diff_identity (eps a b c : Int) :
     (a * b * c + eps * (b - a) * c + eps * (a * b + eps * (b - a) - c)) -
     (a * (b * c + eps * (c - b)) + eps * (b * c + eps * (c - b) - a)) =
-    (eps - 1) * (2 * b * (a + eps) - (c * (2 * a + eps + 1) + a * (eps - 1))) := by
+    eps * (2 * b * (a + eps) - (c * (2 * a + eps + 1) + a * (eps - 1))) := by
   simp only [Int.sub_eq_add_neg, Int.mul_add, Int.add_mul, Int.mul_neg, Int.neg_mul,
              Int.mul_one, Int.one_mul, Int.mul_assoc]
   have h1 : eps * (b * c) = b * (eps * c) := int_mul_left_comm eps b c
@@ -91,25 +94,26 @@ private theorem island_diff_identity (eps a b c : Int) :
   have h5 : c * eps = eps * c := Int.mul_comm c eps
   have h6 : 2 * (b * a) = 2 * (a * b) := by rw [Int.mul_comm b a]
   have h7 : 2 * (b * eps) = 2 * (eps * b) := by rw [Int.mul_comm b eps]
+  have h8 : a * eps = eps * a := Int.mul_comm a eps
   have h11 : eps * (2 * (a * b)) = 2 * (a * (eps * b)) := by
     rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, h3]
   have h12 : eps * (2 * (eps * b)) = 2 * (eps * (eps * b)) := by
     rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc]
   have h13 : eps * (2 * (a * c)) = 2 * (a * (eps * c)) := by
     rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, h2]
-  rw [h1, h2, h3, h4, h5, h6, h7, h11, h12, h13]
+  rw [h1, h2, h3, h4, h5, h6, h7, h8, h11, h12, h13]
   repeat rw [two_mul_int]
   omega
 
 private theorem ofNat_inj {m n : Nat} (h : ((m : Nat) : Int) = ((n : Nat) : Int)) : m = n := by
   omega
 
-/-- Мост: при `ε ≥ 2` и `c ≤ a ∘_ε b` ассоциативность равносильна `assocIslandEq eps a b c`. -/
-theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 2 ≤ eps) (hab : a ≤ b) (hbc : b ≤ c)
+/-- Мост: при `ε ≥ 1` и `a ≤ b ≤ c ≤ a ∘_ε b` ассоциативность равносильна `assocIslandEq eps a b c`. -/
+theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 1 ≤ eps) (hab : a ≤ b) (hbc : b ≤ c)
     (hc_le : c ≤ op eps a b) :
     op eps (op eps a b) c = op eps a (op eps b c) ↔ assocIslandEq eps a b c := by
   have h_id := island_diff_identity eps a b c
-  have hsub_eps : ((eps - 1 : Nat) : Int) = (eps : Int) - 1 := Int.ofNat_sub (by omega)
+  have hsub_eps : ((eps - 1 : Nat) : Int) = (eps : Int) - 1 := Int.ofNat_sub heps
   have hcast :
       ((c * (2 * a + eps + 1) + a * (eps - 1) : Nat) : Int) =
       (c : Int) * (2 * (a : Int) + (eps : Int) + 1) + (a : Int) * ((eps : Int) - 1) := by
@@ -127,7 +131,7 @@ theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 2 ≤ eps) (hab : a ≤
     unfold assocIslandEq
     apply ofNat_inj
     rw [hcast, hcast_r]
-    have heps_pos : (0 : Int) < (eps : Int) - 1 := by omega
+    have heps_pos : (0 : Int) < (eps : Int) := by omega
     let diff : Int := 2 * (b : Int) * ((a : Int) + (eps : Int)) -
       ((c : Int) * (2 * (a : Int) + (eps : Int) + 1) + (a : Int) * ((eps : Int) - 1))
     have h_id' :
@@ -136,7 +140,7 @@ theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 2 ≤ eps) (hab : a ≤
           (eps : Int) * ((a : Int) * (b : Int) + (eps : Int) * ((b : Int) - (a : Int)) - (c : Int))) -
         ((a : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int))) +
           (eps : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int)) - (a : Int))) =
-        ((eps : Int) - 1) * diff := h_id
+        (eps : Int) * diff := h_id
     by_cases hne : diff = 0
     · dsimp [diff] at hne; omega
     · by_cases hpos : (0 : Int) < diff
@@ -144,8 +148,8 @@ theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 2 ≤ eps) (hab : a ≤
         dsimp [diff] at hne; omega
       · have hneg_pos : (0 : Int) < -diff := by omega
         have hmul_pos := Int.mul_pos heps_pos hneg_pos
-        have hmul_neg : ((eps : Int) - 1) * (-diff) = -(((eps : Int) - 1) * diff) :=
-          Int.mul_neg (a := (eps : Int) - 1) (b := diff)
+        have hmul_neg : (eps : Int) * (-diff) = -((eps : Int) * diff) :=
+          Int.mul_neg (a := (eps : Int)) (b := diff)
         dsimp [diff] at hne; omega
   · intro hisland
     unfold assocIslandEq at hisland
@@ -163,14 +167,26 @@ theorem island_divisibility (eps a b c : Nat) (hisland : assocIslandEq eps a b c
     (2 * (a + eps)) ∣ (c * (2 * a + eps + 1) + a * (eps - 1)) := by
   unfold assocIslandEq at hisland
   refine ⟨b, ?_⟩
-  rw [hisland, Nat.mul_comm b (a + eps), ← Nat.mul_assoc]
+  rw [hisland, Nat.mul_assoc, Nat.mul_comm b (a + eps), ← Nat.mul_assoc]
 
-/-- Теорема 2: Верификация строгого нетривиального острова `(a=1, b=12, c=19)` при `ε = 8`. -/
+/-- Теорема 2: Бесконечное семейство островов при `a = 1`: для любого `ε ≥ 1` и `k ≥ 1`
+    тройка `(1, (ε + 3) * k + 1, 2 * (ε + 1) * k + 1)` удовлетворяет `assocIslandEq`. -/
+theorem island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) :
+    assocIslandEq eps 1 ((eps + 3) * k + 1) (2 * (ε + 1) * k + 1) := by
+  unfold assocIslandEq
+  simp only [Nat.mul_one, Nat.one_mul, Nat.mul_add, Nat.add_mul]
+  have h1 : eps * (2 * k) = 2 * (eps * k) := by
+    rw [← Nat.mul_assoc, Nat.mul_comm eps 2, Nat.mul_assoc]
+  have h2 : eps * (eps * k) = eps * eps * k := (Nat.mul_assoc eps eps k).symm
+  rw [h1, h2]
+  omega
+
+/-- Теорема 3: Верификация строгого нетривиального острова `(a=1, b=12, c=19)` при `ε = 8`. -/
 theorem example_island_eps8_1_12_19 :
     op 8 (op 8 1 12) 19 = op 8 1 (op 8 12 19) := by
   decide
 
-/-- Теорема 3: Верификация строгого острова `(a=1, b=8, c=13)` при `ε = 11`. -/
+/-- Теорема 4: Верификация строгого острова `(a=1, b=8, c=13)` при `ε = 11`. -/
 theorem example_island_eps11_1_8_13 :
     op 11 (op 11 1 8) 13 = op 11 1 (op 11 8 13) := by
   decide
