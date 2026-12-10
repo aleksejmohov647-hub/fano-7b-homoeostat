@@ -199,7 +199,9 @@ theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 
       have h2eps : 2 * (eps + 1) = eps + (eps + 2) := by
         rw [Nat.mul_add, Nat.mul_one, Nat.two_mul, Nat.add_assoc]
       rw [h2eps]
-      exact Nat.add_lt_add_left (Nat.add_lt_add_right heps 2) eps
+    have h3 : 3 < eps + 2 := by omega
+      exact Nat.add_lt_add_left h3 eps
+
     have hk_pos : 0 < k := Nat.lt_of_lt_of_le Nat.zero_lt_one hk
     have h2 : (eps + 3) * k < 2 * (eps + 1) * k := Nat.mul_lt_mul_of_pos_right h1 hk_pos
     exact Nat.add_lt_add_right h2 1
