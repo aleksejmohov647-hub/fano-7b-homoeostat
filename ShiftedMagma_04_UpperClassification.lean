@@ -20,8 +20,8 @@ theorem sufficient_composite_criterion (eps u v : Nat) (_heps : eps ≥ 2)
   have hmul1 : (u + eps) * (v - eps) = u * (v - eps) + eps * (v - eps) :=
     Nat.add_mul u eps (v - eps)
   have hmul2 : u * v = u * (v - eps) + u * eps := by
-    conv_lhs => rw [hv_eq]
-    exact Nat.mul_add u (v - eps) eps
+    calc u * v = u * ((v - eps) + eps) := by rw [← hv_eq]
+      _ = u * (v - eps) + u * eps := Nat.mul_add u (v - eps) eps
   have hdiff_sum : (u + 2 * eps - v) + (v - eps) = u + eps := by omega
   have hmul3 : eps * (u + 2 * eps - v) + eps * (v - eps) = eps * (u + eps) := by
     rw [← Nat.mul_add, hdiff_sum]
@@ -76,6 +76,7 @@ theorem atom_shift_classification_pure (eps k : Nat) (heps : eps ≥ 2) (hk : k 
         intro h0
         rw [h0, Nat.mul_zero] at hkm
         omega
+      have hm1_ge : k / minDiv k ≥ 1 := Nat.pos_of_ne_zero hm0
       omega
     have hq_spec := minDiv_spec (k / minDiv k) hm2
     rcases hq_spec with ⟨hq2, _hqm, hmmod, hq_prime⟩
@@ -114,6 +115,7 @@ theorem atom_shift_classification_pure (eps k : Nat) (heps : eps ≥ 2) (hk : k 
           intro h0
           rw [h0, Nat.mul_zero] at hmr
           omega
+        have hr1_ge : (k / minDiv k) / minDiv (k / minDiv k) ≥ 1 := Nat.pos_of_ne_zero hr0
         omega
       have h3 : HasAtLeastThreeFactors k := by
         refine ⟨minDiv k, minDiv (k / minDiv k), (k / minDiv k) / minDiv (k / minDiv k),
