@@ -153,7 +153,6 @@ theorem branch2Hits_eq_primeCounting (eps M : Nat) (hM : M ≥ 4 * eps + 2) :
     rw [hb]
     by_cases hev : (((4 * eps + 2) + d) + 1) % 2 = 0
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = true := beq_iff_eq.mpr hev
-    · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = true := beq_iff_eq.mpr hev
       have hdiv_step : (((4 * eps + 2) + d) + 1) / 2 = ((4 * eps + 2) + d) / 2 + 1 := by omega
       rw [hdiv_step]
       have hgt : ((4 * eps + 2) + d) / 2 + 1 > 2 * eps + 1 := by omega
@@ -164,12 +163,12 @@ theorem branch2Hits_eq_primeCounting (eps M : Nat) (hM : M ≥ 4 * eps + 2) :
       simp only [hbeq, hdec, Bool.true_and]
       rw [← ih]
       omega
-
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = false := beq_eq_false_iff_ne.mpr hev
       have hdiv_same : (((4 * eps + 2) + d) + 1) / 2 = ((4 * eps + 2) + d) / 2 := by omega
       rw [hdiv_same]
       simp only [hbeq, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
       exact ih
+
 
 theorem twoBranchHits_split (eps M : Nat) :
     twoBranchHits eps M = branch1Hits eps M + branch2Hits eps M := by
