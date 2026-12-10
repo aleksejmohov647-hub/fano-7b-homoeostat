@@ -153,16 +153,18 @@ theorem branch2Hits_eq_primeCounting (eps M : Nat) (hM : M ≥ 4 * eps + 2) :
     rw [hb]
     by_cases hev : (((4 * eps + 2) + d) + 1) % 2 = 0
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = true := beq_iff_eq.mpr hev
+    · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = true := beq_iff_eq.mpr hev
       have hdiv_step : (((4 * eps + 2) + d) + 1) / 2 = ((4 * eps + 2) + d) / 2 + 1 := by omega
-      have hgt : (((4 * eps + 2) + d) + 1) / 2 > 2 * eps + 1 := by omega
-      have hdec : decide ((((4 * eps + 2) + d) + 1) / 2 > 2 * eps + 1) = true := decide_eq_true hgt
       rw [hdiv_step]
+      have hgt : ((4 * eps + 2) + d) / 2 + 1 > 2 * eps + 1 := by omega
+      have hdec : decide (((4 * eps + 2) + d) / 2 + 1 > 2 * eps + 1) = true := decide_eq_true hgt
       have hp : primeCounting (((4 * eps + 2) + d) / 2 + 1) =
           primeCounting (((4 * eps + 2) + d) / 2) + (if isPrimeBool (((4 * eps + 2) + d) / 2 + 1) then 1 else 0) := rfl
       rw [hp]
       simp only [hbeq, hdec, Bool.true_and]
       rw [← ih]
       omega
+
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = false := beq_eq_false_iff_ne.mpr hev
       have hdiv_same : (((4 * eps + 2) + d) + 1) / 2 = ((4 * eps + 2) + d) / 2 := by omega
       rw [hdiv_same]
