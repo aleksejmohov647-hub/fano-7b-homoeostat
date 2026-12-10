@@ -410,17 +410,12 @@ theorem mirror_blind_associator (eps a b c : Int) :
     mirrorAssoc eps a b c = eps * (eps * (a - c) + 2 * a * c - a - c) := by
   unfold mirrorAssoc mirrorOp
   simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc]
-  have hc1 : eps * (b * c) = b * (eps * c) := Int.mul_left_comm eps b c
-  have hc2 : a * (eps * b) = b * (eps * a) := by
-    rw [Int.mul_left_comm a eps b, Int.mul_comm a eps]
-  have hc3 : a * (eps * c) = eps * (a * c) := Int.mul_left_comm a eps c
-  have hc4 : eps * (a * b) = a * (eps * b) := Int.mul_left_comm eps a b
-  have hc5 : 2 * a * c = a * c + a * c := by
-    rw [Int.two_mul, Int.add_mul]
-  have hc6 : eps * (2 * (a * c)) = eps * (a * c) + eps * (a * c) := by
-    rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, Int.two_mul, Int.add_mul]
-  rw [hc1, hc4, hc2, hc3, hc5, hc6]
+  have hc : eps * (2 * (a * c)) = eps * (a * c) + eps * (a * c) := by
+    calc eps * (2 * (a * c)) = eps * (a * c + a * c) := by rw [Int.two_mul]
+      _ = eps * (a * c) + eps * (a * c) := Int.mul_add eps (a * c) (a * c)
+  rw [hc]
   omega
+
 
 theorem mirror_associator_independent_of_middle (eps a b b' c : Int) :
     mirrorAssoc eps a b c = mirrorAssoc eps a b' c := by
