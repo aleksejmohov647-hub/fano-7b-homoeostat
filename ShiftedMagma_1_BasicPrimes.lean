@@ -97,23 +97,26 @@ theorem isPrimeBool_sound (n : Nat) (h : isPrimeBool n = true) : IsPrime n := by
         rw [hmod, Nat.add_zero, Nat.mul_comm] at h1
         exact h1
       have hq_ge2 : n / d ≥ 2 := by
-        have h_ne0 : n / d ≠ 0 := by
-          intro hq0
+        cases hq : n / d with
+        | zero =>
           have h0 : n = 0 := by
             calc
               n = (n / d) * d := hqd.symm
-              _ = 0 * d := by rw [hq0]
+              _ = 0 * d := by rw [hq]
               _ = 0 := Nat.zero_mul d
           omega
-        have h_ne1 : n / d ≠ 1 := by
-          intro hq1
-          have h1 : n = d := by
-            calc
-              n = (n / d) * d := hqd.symm
-              _ = 1 * d := by rw [hq1]
-              _ = d := Nat.one_mul d
-          omega
-        omega
+        | succ k =>
+          cases k with
+          | zero =>
+            have h1 : n = d := by
+              calc
+                n = (n / d) * d := hqd.symm
+                _ = (Nat.succ 0) * d := by rw [hq]
+                _ = 1 * d := rfl
+                _ = d := Nat.one_mul d
+            omega
+          | succ k' =>
+            exact Nat.succ_le_succ (Nat.succ_le_succ (Nat.zero_le k'))
       have hq_lt_d : n / d < d := by
         by_cases hle : d ≤ n / d
         · have hmul : d * d ≤ (n / d) * d := Nat.mul_le_mul_right d hle
