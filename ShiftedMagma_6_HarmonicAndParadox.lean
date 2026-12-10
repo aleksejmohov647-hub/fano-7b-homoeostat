@@ -3,7 +3,8 @@
   и No-Go теорема о невозможности глобальной линеаризации сдвинутой магмы.
 -/
 
-import ShiftedMagma_5_ElasticityBridge
+import ShiftedMagma_02_MagmaAtoms
+
 
 namespace ShiftedMagma
 
