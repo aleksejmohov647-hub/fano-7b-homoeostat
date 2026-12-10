@@ -372,13 +372,17 @@ theorem assoc_island (eps a b c : Nat) (heps : 1 ≤ eps) (ha : 1 ≤ a)
     have hisland_int :
         (c : Int) * (2 * (a : Int) + (eps : Int) + 1) + (a : Int) * ((eps : Int) - 1) =
         2 * (b : Int) * ((a : Int) + (eps : Int)) := by
-      have h := congrArg Int.ofNat hisland
+      have h :
+          ((c * (2 * a + eps + 1) + a * (eps - 1) : Nat) : Int) =
+          ((2 * b * (a + eps) : Nat) : Int) :=
+        congrArg Int.ofNat hisland
       rw [nat_cast_add, nat_cast_mul, nat_cast_mul, nat_cast_mul, nat_cast_mul,
         nat_cast_add, nat_cast_add, nat_cast_add, nat_cast_mul, hsub_eps] at h
       have h2 : ((2 : Nat) : Int) = 2 := rfl
       have h1 : ((1 : Nat) : Int) = 1 := rfl
       rw [h2, h1] at h
       exact h
+
     have h_id := island_diff_identity eps a b c
     rw [hisland_int] at h_id
     omega
