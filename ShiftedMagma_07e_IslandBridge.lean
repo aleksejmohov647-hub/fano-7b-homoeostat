@@ -209,14 +209,21 @@ theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 
   have hab : 1 ≤ b := Nat.le_of_lt hb_gt
   have hbc : b ≤ c := Nat.le_of_lt hbc_lt
   have hc_le : c ≤ op eps 1 b := by
-    rw [op_of_le hab]
-    dsimp [b, c]
-    simp only [Nat.one_mul, Nat.mul_add, Nat.add_mul]
-    simp only [Nat.mul_assoc]
+  rw [op_of_le hab]
+  dsimp [b, c]
+  rw [Nat.one_mul, Nat.add_sub_cancel]
+  have hl : 2 * (eps + 1) * k + 1 = 2 * (eps * k) + 2 * k + 1 := by
+    rw [Nat.mul_add, Nat.mul_one, Nat.add_mul, Nat.mul_assoc]
+  have hr : (eps + 3) * k + 1 + eps * ((eps + 3) * k) =
+      eps * (eps * k) + 4 * (eps * k) + 3 * k + 1 := by
+    simp only [Nat.add_mul, Nat.mul_add]
     have h_comm : eps * (3 * k) = 3 * (eps * k) := by
       rw [← Nat.mul_assoc, Nat.mul_comm eps 3, Nat.mul_assoc]
     rw [h_comm]
     omega
+  rw [hl, hr]
+  omega
+
   refine ⟨hb_gt, hbc_lt, ?_⟩
   exact (assoc_iff_island_of_le eps 1 b c heps hab hbc hc_le).mpr
     (island_infinite_family_a1 eps k heps)
