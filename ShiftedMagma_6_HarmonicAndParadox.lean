@@ -1,7 +1,7 @@
 /-
   Модуль 6. Полная характеризация гармонического семейства Плана `H_{ε+1}`
   и No-Go теорема о невозможности глобальной линеаризации сдвинутой магмы.
-  (Автономное доказательство на чистом ядре Lean 4, без Mathlib и без предупреждений линтера).
+  (Автономное доказательство на чистом ядре Lean 4, без Mathlib).
 -/
 
 import ShiftedMagma_02_MagmaAtoms
@@ -21,6 +21,9 @@ theorem large_multiple_not_atom (eps m p : Nat) (_heps : eps ≥ 2)
   have hm_eq : m = (m - eps) + eps := by omega
   have hadiff : (p + eps) - (m - eps) = p + 2 * eps - m := by omega
   rw [hadiff]
+  have hmul1 : (p + eps) * (m - eps) = p * (m - eps) + eps * (m - eps) :=
+    Nat.add_mul p eps (m - eps)
+  have hmul2 : m * p = p * m := Nat.mul_comm m p
   have hmul3 : p * m = p * (m - eps) + p * eps := by
     calc p * m = p * ((m - eps) + eps) := by rw [← hm_eq]
       _ = p * (m - eps) + p * eps := Nat.mul_add p (m - eps) eps
@@ -45,6 +48,11 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
       intro heq
       rw [heq] at hg_dvd_u
       exact hpu hg_dvd_u
+    have hg_ne_zero : Nat.gcd p u ≠ 0 := by
+      intro h0
+      rw [h0] at hg_dvd_p
+      rcases hg_dvd_p with ⟨c, hc⟩
+      omega
     have hg1 : Nat.gcd p u = 1 := by
       by_cases hgt1 : Nat.gcd p u ≥ 2
       · exfalso
@@ -72,7 +80,7 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
       (h_op : op eps x y = eps * eps + m * p) : False := by
     rcases op_eq_shift_factors eps (m * p) x y heps hy hxy (by omega) h_op with ⟨hx_ge, hprod⟩
     have hv_gt : y + eps ≥ eps + 2 := by omega
-    have hdiv : p ∣ (x - eps) * (y + eps) := ⟨m, hprod.symm⟩
+    have hdiv : p ∣ (x - eps) * (y + eps) := ⟨m, hprod.trans (Nat.mul_comm m p)⟩
     cases prime_dvd_mul_pure p (x - eps) (y + eps) hp hdiv with
     | inl hpu =>
       rcases hpu with ⟨c, hc⟩
@@ -113,11 +121,11 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
           have h2 : m * p + p = (m + 1) * p := by
             rw [Nat.add_mul, Nat.one_mul]
           omega
-      have hp_le_3eps1 : p ≤ 3 * eps + 1 := by omega
       have h_split : (eps + 1) * (2 * eps + 1) = (eps + 1) * (2 * eps) + (eps + 1) := by
         rw [Nat.mul_add, Nat.mul_one]
-      have h_ge3 : 3 * (2 * eps) ≤ (eps + 1) * (2 * eps) :=
-        Nat.mul_le_mul_right (2 * eps) (by omega)
+      have h_ge1 : 2 * eps ≤ (eps + 1) * (2 * eps) := by
+        calc 2 * eps = 1 * (2 * eps) := (Nat.one_mul (2 * eps)).symm
+          _ ≤ (eps + 1) * (2 * eps) := Nat.mul_le_mul_right (2 * eps) (by omega)
       omega
   by_cases hab : a ≥ b
   · exact h_sym a b hb hab hop
