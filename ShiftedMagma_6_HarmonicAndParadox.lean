@@ -61,7 +61,7 @@ theorem prime_dvd_mul_pure (p u v : Nat) (hp : IsPrime p) (hdvd : p ∣ u * v) :
           · simp at hc; omega
           · simp at hc; omega
           · omega
-        exact hp.2 hgt1 hc2 hc.symm
+        exact hp.2 (Nat.gcd p u) c hgt1 hc2 hc.symm
       · omega
     exact Nat.Coprime.dvd_of_dvd_mul_left hg1 hdvd
 
@@ -73,10 +73,12 @@ theorem planat_harmonic_family_atom (eps m p : Nat) (heps : eps ≥ 2)
     (hp : IsPrime p) (hp_large : p > (eps + 1) * (2 * eps + 1)) :
     IsAtom eps (eps * eps + m * p) := by
   have hp_ge2 : p ≥ 2 := hp.1
-  have hmp_ge1 : m * p ≥ 1 := Nat.mul_pos (by omega) (by omega)
+  have hmp_ge_p : m * p ≥ p := by
+    calc p = 1 * p := (Nat.one_mul p).symm
+      _ ≤ m * p := Nat.mul_le_mul_right p hm1
   refine ⟨by omega, ?_⟩
   rintro ⟨a, b, ha, hb, hop⟩
-  rcases op_eq_shift_factors eps a b (m * p) hmp_ge1 ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
+  rcases op_eq_shift_factors eps a b (m * p) heps ha hb hop with ⟨ha_ge, hb_ge, hprod⟩
   have hu1 : a - eps ≥ 1 := by omega
   have hv_gt : b + eps ≥ eps + 2 := by omega
   have hdiv : p ∣ (a - eps) * (b + eps) := ⟨m, by omega⟩
@@ -143,13 +145,12 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     rw [hhom, hhom, hstar_assoc, ← hhom, ← hhom]
   have h_eps2 : op eps eps eps = eps * eps := by
     unfold op
-    simp only [Nat.le_refl, ↓reduceIte]
-    omega
+    simp only [Nat.le_refl, ↓reduceIte, Nat.sub_self, Nat.mul_zero, Nat.add_zero]
   have h_inner : op eps eps (eps + 1) = eps * (eps + 1) + eps := by
     unfold op
     have hnot : ¬ (eps ≥ eps + 1) := by omega
-    simp only [hnot, ↓reduceIte]
-    omega
+    have hsub : eps + 1 - eps = 1 := Nat.add_sub_cancel_left eps 1
+    simp only [hnot, ↓reduceIte, hsub, Nat.mul_one]
   have heq := h_op_assoc eps eps (eps + 1)
   rw [h_eps2, h_inner] at heq
   by_cases he1 : eps = 1
@@ -186,7 +187,9 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
       rw [h_rhs1, h_rhs2]
     rw [h_lhs_simp, h_rhs_simp] at heq
     have he2_pos : eps * eps ≥ 1 * eps := Nat.mul_le_mul_right eps heps
-    have he3_pos : (eps * eps) * eps ≥ 1 * (eps * eps) := Nat.mul_le_mul_right (eps * eps) heps
+    have he3_pos : (eps * eps) * eps ≥ 1 * (eps * eps) := by
+      rw [Nat.mul_comm (eps * eps) eps]
+      exact Nat.mul_le_mul_right (eps * eps) heps
     omega
 
 end ShiftedMagma
