@@ -36,7 +36,8 @@ theorem twoBranchHits_step_le_atoms (eps k : Nat) (heps : eps ≥ 2) :
     have hatom : IsAtom eps (eps * eps + (k + 1)) :=
       prime_shift_atom_theorem eps (k + 1) heps (isPrimeBool_sound _ hp_true) (by omega)
     have hatom_b : isAtomBool eps (eps * eps + (k + 1)) = true := isAtomBool_complete eps _ hatom
-    rw [if_pos h1, if_neg (Bool.eq_false_iff.mp h_not_2), if_pos hatom_b]
+    simp only [h1, h_not_2, hatom_b, Bool.false_eq_true, ↓reduceIte]
+    omega
   · by_cases h2 : (((k + 1) % 2 == 0) && decide ((k + 1) / 2 > 2 * eps + 1) && isPrimeBool ((k + 1) / 2)) = true
     · have h2_and := h2
       simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h2_and
@@ -47,9 +48,16 @@ theorem twoBranchHits_step_le_atoms (eps k : Nat) (heps : eps ≥ 2) :
         even_shift_atom_paradox eps ((k + 1) / 2) heps hq_gt hq_prime.2
       rw [← hk_eq] at hatom
       have hatom_b : isAtomBool eps (eps * eps + (k + 1)) = true := isAtomBool_complete eps _ hatom
-      rw [if_neg h1, if_pos h2, if_pos hatom_b]
-    · rw [if_neg h1, if_neg h2]
-      exact Nat.zero_le _
+      have h1_f : (decide (k + 1 ≥ 2 * eps + 2) && isPrimeBool (k + 1)) = false :=
+        Bool.eq_false_iff.mpr h1
+      simp only [h1_f, h2, hatom_b, Bool.false_eq_true, ↓reduceIte]
+      omega
+    · have h1_f : (decide (k + 1 ≥ 2 * eps + 2) && isPrimeBool (k + 1)) = false :=
+        Bool.eq_false_iff.mpr h1
+      have h2_f : (((k + 1) % 2 == 0) && decide ((k + 1) / 2 > 2 * eps + 1) && isPrimeBool ((k + 1) / 2)) = false :=
+        Bool.eq_false_iff.mpr h2
+      simp only [h1_f, h2_f, Bool.false_eq_true, ↓reduceIte]
+      omega
 
 theorem twoBranchHits_le_countAtoms_diff (eps M : Nat) (heps : eps ≥ 2) :
     countAtoms eps (eps * eps) + twoBranchHits eps M ≤ countAtoms eps (eps * eps + M) := by
@@ -98,7 +106,12 @@ theorem branch1Hits_eq_primeCounting (eps M : Nat) (hM : M ≥ 2 * eps + 1) :
   | succ d ih =>
     have hstep : (2 * eps + 1) + (d + 1) = ((2 * eps + 1) + d) + 1 := by omega
     rw [hstep]
-    simp only [branch1Hits, primeCounting]
+    have hb : branch1Hits eps (((2 * eps + 1) + d) + 1) =
+        branch1Hits eps ((2 * eps + 1) + d) +
+        (if decide (((2 * eps + 1) + d) + 1 ≥ 2 * eps + 2) && isPrimeBool (((2 * eps + 1) + d) + 1) then 1 else 0) := rfl
+    have hp : primeCounting (((2 * eps + 1) + d) + 1) =
+        primeCounting ((2 * eps + 1) + d) + (if isPrimeBool (((2 * eps + 1) + d) + 1) then 1 else 0) := rfl
+    rw [hb, hp]
     have hge : ((2 * eps + 1) + d) + 1 ≥ 2 * eps + 2 := by omega
     have hdec : decide (((2 * eps + 1) + d) + 1 ≥ 2 * eps + 2) = true := decide_eq_true hge
     simp only [hdec, Bool.true_and]
@@ -132,14 +145,22 @@ theorem branch2Hits_eq_primeCounting (eps M : Nat) (hM : M ≥ 4 * eps + 2) :
   | succ d ih =>
     have hstep : (4 * eps + 2) + (d + 1) = ((4 * eps + 2) + d) + 1 := by omega
     rw [hstep]
-    simp only [branch2Hits]
+    have hb : branch2Hits eps (((4 * eps + 2) + d) + 1) =
+        branch2Hits eps ((4 * eps + 2) + d) +
+        (if (((4 * eps + 2) + d) + 1) % 2 == 0 &&
+            decide ((((4 * eps + 2) + d) + 1) / 2 > 2 * eps + 1) &&
+            isPrimeBool ((((4 * eps + 2) + d) + 1) / 2) then 1 else 0) := rfl
+    rw [hb]
     by_cases hev : (((4 * eps + 2) + d) + 1) % 2 = 0
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = true := beq_iff_eq.mpr hev
       have hdiv_step : (((4 * eps + 2) + d) + 1) / 2 = ((4 * eps + 2) + d) / 2 + 1 := by omega
       have hgt : (((4 * eps + 2) + d) + 1) / 2 > 2 * eps + 1 := by omega
       have hdec : decide ((((4 * eps + 2) + d) + 1) / 2 > 2 * eps + 1) = true := decide_eq_true hgt
       rw [hdiv_step]
-      simp only [primeCounting, hbeq, hdec, Bool.true_and]
+      have hp : primeCounting (((4 * eps + 2) + d) / 2 + 1) =
+          primeCounting (((4 * eps + 2) + d) / 2) + (if isPrimeBool (((4 * eps + 2) + d) / 2 + 1) then 1 else 0) := rfl
+      rw [hp]
+      simp only [hbeq, hdec, Bool.true_and]
       rw [← ih]
       omega
     · have hbeq : ((((4 * eps + 2) + d) + 1) % 2 == 0) = false := beq_eq_false_iff_ne.mpr hev
