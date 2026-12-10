@@ -26,12 +26,19 @@ jobs:
 
       - name: Find and verify Lean 4 files
         run: |
+          mkdir -p build
+          if [ -f "ShiftedMagma_1_BasicPrimes.lean" ]; then
+            lean -o build/ShiftedMagma_1_BasicPrimes.olean ShiftedMagma_1_BasicPrimes.lean
+          fi
+          if [ -f "ShiftedMagma_02_MagmaAtoms.lean" ]; then
+            LEAN_PATH=build lean -o build/ShiftedMagma_02_MagmaAtoms.olean ShiftedMagma_02_MagmaAtoms.lean
+          fi
+
           FILES=$(find . -name "*.lean" -not -path "./.lake/*")
           if [ -z "$FILES" ]; then
             echo "Error: No .lean files found in repository!"
             exit 1
           fi
-
           echo "### Verified Lean 4 Files" >> $GITHUB_STEP_SUMMARY
           COUNT=0
           for file in $FILES; do
@@ -40,11 +47,10 @@ jobs:
               echo "Error: 'sorry' or custom 'axiom' found in $file!"
               exit 1
             fi
-            lean "$file"
+            LEAN_PATH=build lean "$file"
             echo "- \`$file\`" >> $GITHUB_STEP_SUMMARY
             COUNT=$((COUNT + 1))
           done
-
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Total verified:** $COUNT file(s) with zero \`sorry\` or custom \`axiom\`." >> $GITHUB_STEP_SUMMARY
           echo "Successfully verified $COUNT Lean 4 file(s) with zero sorry/axioms."
