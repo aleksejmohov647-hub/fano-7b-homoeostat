@@ -1,8 +1,9 @@
 /-
   ShiftedMagma_07e_IslandBridge.lean
-  Автономный модуль 07e: мост между операцией `op` и предикатом острова `assocIslandEq`,
-  критерий существования среднего элемента `b` и верификация нетривиальных островов.
-  Без импортов, без Mathlib, без `sorry`.
+  Автономный модуль 07e: мост между операцией op и предикатом острова assocIslandEq,
+  критерий существования среднего элемента b, доказательство бесконечности строгих
+  островов ассоциативности при a = 1 и верификация нетривиальных островов.
+  Без импортов, без Mathlib, без sorry.
 -/
 
 namespace ShiftedMagma07e
@@ -85,7 +86,7 @@ private theorem island_diff_identity (eps a b c : Int) :
     (a * (b * c + eps * (c - b)) + eps * (b * c + eps * (c - b) - a)) =
     eps * (2 * b * (a + eps) - (c * (2 * a + eps + 1) + a * (eps - 1))) := by
   simp only [Int.sub_eq_add_neg, Int.mul_add, Int.add_mul, Int.mul_neg, Int.neg_mul,
-             Int.mul_one, Int.one_mul, Int.mul_assoc]
+             Int.mul_one, Int.mul_assoc]
   have h1 : eps * (b * c) = b * (eps * c) := int_mul_left_comm eps b c
   have h2 : eps * (a * c) = a * (eps * c) := int_mul_left_comm eps a c
   have h3 : eps * (a * b) = a * (eps * b) := int_mul_left_comm eps a b
@@ -107,8 +108,7 @@ private theorem island_diff_identity (eps a b c : Int) :
 
 private theorem ofNat_inj {m n : Nat} (h : ((m : Nat) : Int) = ((n : Nat) : Int)) : m = n := by
   omega
-
-/-- Мост: при `ε ≥ 1` и `a ≤ b ≤ c ≤ a ∘_ε b` ассоциативность равносильна `assocIslandEq eps a b c`. -/
+-- Мост: при eps >= 1 и a <= b <= c <= op eps a b ассоциативность равносильна assocIslandEq eps a b c.
 theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 1 ≤ eps) (hab : a ≤ b) (hbc : b ≤ c)
     (hc_le : c ≤ op eps a b) :
     op eps (op eps a b) c = op eps a (op eps b c) ↔ assocIslandEq eps a b c := by
@@ -162,31 +162,57 @@ theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 1 ≤ eps) (hab : a ≤
     rw [h_eq_int] at h_id
     omega
 
-/-- Теорема 1: Необходимое условие делимости — на любом острове `2(a + ε)` делит левую часть. -/
+-- Теорема 1: Необходимое условие делимости — на любом острове 2(a + eps) делит левую часть.
 theorem island_divisibility (eps a b c : Nat) (hisland : assocIslandEq eps a b c) :
     (2 * (a + eps)) ∣ (c * (2 * a + eps + 1) + a * (eps - 1)) := by
   unfold assocIslandEq at hisland
   refine ⟨b, ?_⟩
   rw [hisland, Nat.mul_assoc, Nat.mul_comm b (a + eps), ← Nat.mul_assoc]
 
-/-- Теорема 2: Бесконечное семейство островов при `a = 1`: для любого `ε ≥ 1` и `k ≥ 1`
-    тройка `(1, (ε + 3) * k + 1, 2 * (ε + 1) * k + 1)` удовлетворяет `assocIslandEq`. -/
-theorem island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) :
-    assocIslandEq eps 1 ((eps + 3) * k + 1) (2 * (ε + 1) * k + 1) := by
+-- Теорема 2: Алгебраическое семейство островов при a = 1.
+theorem island_infinite_family_a1 (eps k : Nat) :
+    assocIslandEq eps 1 ((eps + 3) * k + 1) (2 * (eps + 1) * k + 1) := by
   unfold assocIslandEq
-  simp only [Nat.mul_one, Nat.one_mul, Nat.mul_add, Nat.add_mul]
-  have h1 : eps * (2 * k) = 2 * (eps * k) := by
-    rw [← Nat.mul_assoc, Nat.mul_comm eps 2, Nat.mul_assoc]
-  have h2 : eps * (eps * k) = eps * eps * k := (Nat.mul_assoc eps eps k).symm
-  rw [h1, h2]
+  simp only [Nat.mul_one, Nat.one_mul, Nat.mul_add, Nat.add_mul, Nat.mul_assoc]
+  have h1 : k * eps = eps * k := Nat.mul_comm k eps
+  rw [h1]
   omega
 
-/-- Теорема 3: Верификация строгого нетривиального острова `(a=1, b=12, c=19)` при `ε = 8`. -/
+-- Теорема 3: Бесконечность строгих ассоциативных островов (1 < b_k < c_k).
+theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 1 ≤ k) :
+    let b := (eps + 3) * k + 1
+    let c := 2 * (eps + 1) * k + 1
+    1 < b ∧ b < c ∧ op eps (op eps 1 b) c = op eps 1 (op eps b c) := by
+  intro b c
+  have hb_gt : 1 < b := by
+    dsimp [b]
+    have hprod : 4 ≤ (eps + 3) * k := Nat.mul_le_mul (by omega) hk
+    omega
+  have hbc_lt : b < c := by
+    dsimp [b, c]
+    have h1 : eps + 3 < 2 * (eps + 1) := by omega
+    have h2 : (eps + 3) * k < 2 * (eps + 1) * k := Nat.mul_lt_mul_of_pos_right h1 (by omega)
+    omega
+  have hab : 1 ≤ b := Nat.le_of_lt hb_gt
+  have hbc : b ≤ c := Nat.le_of_lt hbc_lt
+  have hc_le : c ≤ op eps 1 b := by
+    rw [op_of_le hab]
+    dsimp [b, c]
+    simp only [Nat.one_mul, Nat.add_sub_cancel, Nat.mul_add, Nat.add_mul]
+    have h_comm : eps * (3 * k) = 3 * (eps * k) := by
+      rw [← Nat.mul_assoc, Nat.mul_comm eps 3, Nat.mul_assoc]
+    rw [h_comm]
+    omega
+  refine ⟨hb_gt, hbc_lt, ?_⟩
+  exact (assoc_iff_island_of_le eps 1 b c heps hab hbc hc_le).mpr
+    (island_infinite_family_a1 eps k)
+
+-- Теорема 4: Верификация строгого нетривиального острова (a=1, b=12, c=19) при eps = 8.
 theorem example_island_eps8_1_12_19 :
     op 8 (op 8 1 12) 19 = op 8 1 (op 8 12 19) := by
   decide
 
-/-- Теорема 4: Верификация строгого острова `(a=1, b=8, c=13)` при `ε = 11`. -/
+-- Теорема 5: Верификация строгого острова (a=1, b=8, c=13) при eps = 11.
 theorem example_island_eps11_1_8_13 :
     op 11 (op 11 1 8) 13 = op 11 1 (op 11 8 13) := by
   decide
