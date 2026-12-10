@@ -159,20 +159,14 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     decide
   · have he2 : eps ≥ 2 := by omega
     have hge_lhs : eps * eps ≥ eps + 1 := by
-      have : eps * eps ≥ 2 * eps := Nat.mul_le_mul_right eps he2
+    have : eps * eps ≥ 2 * eps := Nat.mul_le_mul_right eps he2
       omega
-    have h_lhs : op eps (eps * eps) (eps + 1) =
-        (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps := by
-      unfold op
-      simp only [hge_lhs, ↓reduceIte]
     have h_not_rhs : ¬ (eps ≥ eps * (eps + 1) + eps) := by
-      have : eps * (eps + 1) ≥ 1 * (eps + 1) := Nat.mul_le_mul_right (eps + 1) heps
+    have : eps * (eps + 1) ≥ 1 * (eps + 1) := Nat.mul_le_mul_right (eps + 1) heps
       omega
-    have h_rhs : op eps eps (eps * (eps + 1) + eps) =
-        eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps := by
-      unfold op
-      simp only [h_not_rhs, ↓reduceIte]
-    rw [h_lhs, h_rhs] at heq
+    unfold op at heq
+    simp only [hge_lhs, h_not_rhs, ↓reduceIte] at heq
+
     have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
       rw [Nat.mul_add, Nat.mul_one]
     have hm2 : eps * (eps + 1) = eps * eps + eps := by
