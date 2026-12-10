@@ -43,10 +43,13 @@ private theorem lhs_expand_ge (eps a b c : Nat) (hab : a ≤ b) (hc_le : c ≤ o
       (a : Int) * (b : Int) * (c : Int) +
       (eps : Int) * ((b : Int) - (a : Int)) * (c : Int) +
       (eps : Int) * ((a : Int) * (b : Int) + (eps : Int) * ((b : Int) - (a : Int)) - (c : Int)) := by
+  have hc_le' : c ≤ a * b + eps * (b - a) := by
+    rw [op_of_le hab] at hc_le
+    exact hc_le
   rw [op_of_ge hc_le, op_of_le hab]
   have hsub1 : ((b - a : Nat) : Int) = (b : Int) - (a : Int) := Int.ofNat_sub hab
   have hsub2 : ((a * b + eps * (b - a) - c : Nat) : Int) =
-      ((a * b + eps * (b - a) : Nat) : Int) - (c : Int) := Int.ofNat_sub (by omega)
+      ((a * b + eps * (b - a) : Nat) : Int) - (c : Int) := Int.ofNat_sub hc_le'
   rw [nat_cast_add, nat_cast_mul, nat_cast_mul, hsub2, nat_cast_add, nat_cast_mul, nat_cast_mul, hsub1, Int.add_mul]
 
 private theorem rhs_expand (eps a b c : Nat) (hab : a ≤ b) (hbc : b ≤ c) :
@@ -54,15 +57,17 @@ private theorem rhs_expand (eps a b c : Nat) (hab : a ≤ b) (hbc : b ≤ c) :
       (a : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int))) +
       (eps : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int)) - (a : Int)) := by
   have hbc_val : op eps b c = b * c + eps * (c - b) := op_of_le hbc
-  have ha_le : a ≤ op eps b c := by
-    rw [hbc_val]
+  have ha_le : a ≤ b * c + eps * (c - b) := by
     have h1 : b ≤ b * c := Nat.le_mul_of_pos_right b (by omega)
     have h2 : a ≤ b * c := Nat.le_trans hab h1
     omega
-  rw [op_of_le ha_le, hbc_val]
+  have ha_le_op : a ≤ op eps b c := by
+    rw [hbc_val]
+    exact ha_le
+  rw [op_of_le ha_le_op, hbc_val]
   have hsub1 : ((c - b : Nat) : Int) = (c : Int) - (b : Int) := Int.ofNat_sub hbc
   have hsub2 : ((b * c + eps * (c - b) - a : Nat) : Int) =
-      ((b * c + eps * (c - b) : Nat) : Int) - (a : Int) := Int.ofNat_sub (by omega)
+      ((b * c + eps * (c - b) : Nat) : Int) - (a : Int) := Int.ofNat_sub ha_le
   rw [nat_cast_add, nat_cast_mul, nat_cast_mul, hsub2, nat_cast_add, nat_cast_mul, nat_cast_mul, hsub1]
 
 private theorem two_mul_int (x : Int) : 2 * x = x + x := by
@@ -92,8 +97,7 @@ private theorem island_diff_identity (eps a b c : Int) :
     rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc]
   have h13 : eps * (2 * (a * c)) = 2 * (a * (eps * c)) := by
     rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, h2]
-  have h14 : eps * (2 * (b * a)) = 2 * (a * (eps * b)) := by rw [h6, h11]
-  rw [h1, h2, h3, h4, h5, h6, h7, h14, h11, h12, h13]
+  rw [h1, h2, h3, h4, h5, h6, h7, h11, h12, h13]
   repeat rw [two_mul_int]
   omega
 
@@ -124,18 +128,25 @@ theorem assoc_iff_island_of_le (eps a b c : Nat) (heps : 2 ≤ eps) (hab : a ≤
     apply ofNat_inj
     rw [hcast, hcast_r]
     have heps_pos : (0 : Int) < (eps : Int) - 1 := by omega
-    set diff := 2 * (b : Int) * ((a : Int) + (eps : Int)) -
+    let diff : Int := 2 * (b : Int) * ((a : Int) + (eps : Int)) -
       ((c : Int) * (2 * (a : Int) + (eps : Int) + 1) + (a : Int) * ((eps : Int) - 1))
+    have h_id' :
+        ((a : Int) * (b : Int) * (c : Int) +
+          (eps : Int) * ((b : Int) - (a : Int)) * (c : Int) +
+          (eps : Int) * ((a : Int) * (b : Int) + (eps : Int) * ((b : Int) - (a : Int)) - (c : Int))) -
+        ((a : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int))) +
+          (eps : Int) * ((b : Int) * (c : Int) + (eps : Int) * ((c : Int) - (b : Int)) - (a : Int))) =
+        ((eps : Int) - 1) * diff := h_id
     by_cases hne : diff = 0
-    · omega
+    · dsimp [diff] at hne; omega
     · by_cases hpos : (0 : Int) < diff
       · have := Int.mul_pos heps_pos hpos
-        omega
+        dsimp [diff] at hne; omega
       · have hneg_pos : (0 : Int) < -diff := by omega
         have hmul_pos := Int.mul_pos heps_pos hneg_pos
         have hmul_neg : ((eps : Int) - 1) * (-diff) = -(((eps : Int) - 1) * diff) :=
           Int.mul_neg (a := (eps : Int) - 1) (b := diff)
-        omega
+        dsimp [diff] at hne; omega
   · intro hisland
     unfold assocIslandEq at hisland
     apply ofNat_inj
@@ -152,8 +163,7 @@ theorem island_divisibility (eps a b c : Nat) (hisland : assocIslandEq eps a b c
     (2 * (a + eps)) ∣ (c * (2 * a + eps + 1) + a * (eps - 1)) := by
   unfold assocIslandEq at hisland
   refine ⟨b, ?_⟩
-  rw [hisland, Nat.mul_assoc]
-  rfl
+  rw [hisland, Nat.mul_comm b (a + eps), ← Nat.mul_assoc]
 
 /-- Теорема 2: Верификация строгого нетривиального острова `(a=1, b=12, c=19)` при `ε = 8`. -/
 theorem example_island_eps8_1_12_19 :
