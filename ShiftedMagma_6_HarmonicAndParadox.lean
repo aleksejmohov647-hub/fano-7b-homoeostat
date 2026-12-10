@@ -167,15 +167,15 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     unfold op at heq
     simp only [hge_lhs, h_not_rhs, ↓reduceIte] at heq
 
-    have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
+        have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
       rw [Nat.mul_add, Nat.mul_one]
     have hm2 : eps * (eps + 1) = eps * eps + eps := by
       rw [Nat.mul_add, Nat.mul_one]
     have hm3 : eps * (eps * eps) = (eps * eps) * eps := Nat.mul_comm eps (eps * eps)
     have hsub_l : eps * (eps * eps - (eps + 1)) = (eps * eps) * eps - (eps * eps + eps) := by
       rw [Nat.mul_sub_left_distrib, hm3, hm2]
-    have h_lhs_simp : (eps * eps) * (eps + 1) - eps * (eps * eps - (eps + 1)) + eps * eps =
-        (eps * eps) * eps + eps * eps - ((eps * eps) * eps - (eps * eps + eps)) + eps * eps := by
+    have h_lhs_simp : (eps * eps) * (eps + 1) + eps * (eps * eps - (eps + 1)) =
+        (eps * eps) * eps + eps * eps + ((eps * eps) * eps - (eps * eps + eps)) := by
       rw [hm1, hsub_l]
     have h_rhs1 : eps * (eps * (eps + 1) + eps) = (eps * eps) * eps + 2 * (eps * eps) := by
       rw [Nat.mul_add, hm2, Nat.mul_add, hm3]
@@ -183,8 +183,8 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
     have h_rhs2 : eps * (eps * (eps + 1) + eps - eps) = (eps * eps) * eps + eps * eps := by
       have hsub : eps * (eps + 1) + eps - eps = eps * (eps + 1) := Nat.add_sub_cancel _ _
       rw [hsub, hm2, Nat.mul_add, hm3]
-    have h_rhs_simp : eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) + eps * eps =
-        (eps * eps) * eps + 2 * (eps * eps) + ((eps * eps) * eps + eps * eps) + eps * eps := by
+    have h_rhs_simp : eps * (eps * (eps + 1) + eps) + eps * (eps * (eps + 1) + eps - eps) =
+        (eps * eps) * eps + 2 * (eps * eps) + ((eps * eps) * eps + eps * eps) := by
       rw [h_rhs1, h_rhs2]
     rw [h_lhs_simp, h_rhs_simp] at heq
     have he2_pos : eps * eps ≥ 1 * eps := Nat.mul_le_mul_right eps heps
