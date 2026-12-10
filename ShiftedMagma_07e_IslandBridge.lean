@@ -170,12 +170,14 @@ theorem island_divisibility (eps a b c : Nat) (hisland : assocIslandEq eps a b c
   rw [hisland, Nat.mul_assoc, Nat.mul_comm b (a + eps), ← Nat.mul_assoc]
 
 -- Теорема 2: Алгебраическое семейство островов при a = 1.
-theorem island_infinite_family_a1 (eps k : Nat) :
+theorem island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) :
     assocIslandEq eps 1 ((eps + 3) * k + 1) (2 * (eps + 1) * k + 1) := by
   unfold assocIslandEq
-  simp only [Nat.mul_one, Nat.one_mul, Nat.mul_add, Nat.add_mul, Nat.mul_assoc]
+  simp only [Nat.mul_one, Nat.one_mul, Nat.mul_add, Nat.add_mul]
+  simp only [Nat.mul_assoc]
   have h1 : k * eps = eps * k := Nat.mul_comm k eps
-  rw [h1]
+  have h2 : k * 2 = 2 * k := Nat.mul_comm k 2
+  rw [h1, h2]
   omega
 
 -- Теорема 3: Бесконечность строгих ассоциативных островов (1 < b_k < c_k).
@@ -186,26 +188,31 @@ theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 
   intro b c
   have hb_gt : 1 < b := by
     dsimp [b]
-    have hprod : 4 ≤ (eps + 3) * k := Nat.mul_le_mul (by omega) hk
+    have h4 : 4 ≤ eps + 3 := by omega
+    have hprod : 4 * 1 ≤ (eps + 3) * k := Nat.mul_le_mul h4 hk
     omega
   have hbc_lt : b < c := by
     dsimp [b, c]
     have h1 : eps + 3 < 2 * (eps + 1) := by omega
-    have h2 : (eps + 3) * k < 2 * (eps + 1) * k := Nat.mul_lt_mul_of_pos_right h1 (by omega)
+    have hk_pos : 0 < k := Nat.lt_of_lt_of_le Nat.zero_lt_one hk
+    have h2 : (eps + 3) * k < 2 * (eps + 1) * k := Nat.mul_lt_mul_of_pos_right h1 hk_pos
     omega
   have hab : 1 ≤ b := Nat.le_of_lt hb_gt
   have hbc : b ≤ c := Nat.le_of_lt hbc_lt
   have hc_le : c ≤ op eps 1 b := by
     rw [op_of_le hab]
     dsimp [b, c]
-    simp only [Nat.one_mul, Nat.add_sub_cancel, Nat.mul_add, Nat.add_mul]
+    have hsub : ((eps + 3) * k + 1) - 1 = (eps + 3) * k := by omega
+    rw [hsub]
+    simp only [Nat.one_mul, Nat.mul_add, Nat.add_mul]
+    simp only [Nat.mul_assoc]
     have h_comm : eps * (3 * k) = 3 * (eps * k) := by
       rw [← Nat.mul_assoc, Nat.mul_comm eps 3, Nat.mul_assoc]
     rw [h_comm]
     omega
   refine ⟨hb_gt, hbc_lt, ?_⟩
   exact (assoc_iff_island_of_le eps 1 b c heps hab hbc hc_le).mpr
-    (island_infinite_family_a1 eps k)
+    (island_infinite_family_a1 eps k heps)
 
 -- Теорема 4: Верификация строгого нетривиального острова (a=1, b=12, c=19) при eps = 8.
 theorem example_island_eps8_1_12_19 :
