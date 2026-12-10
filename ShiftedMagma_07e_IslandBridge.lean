@@ -177,7 +177,9 @@ theorem island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) :
   simp only [Nat.mul_assoc]
   have h1 : k * eps = eps * k := Nat.mul_comm k eps
   have h2 : k * 2 = 2 * k := Nat.mul_comm k 2
-  rw [h1, h2]
+  have h3 : eps * (2 * k) = 2 * (eps * k) := by
+    rw [← Nat.mul_assoc, Nat.mul_comm eps 2, Nat.mul_assoc]
+  rw [h1, h2, h3]
   omega
 
 -- Теорема 3: Бесконечность строгих ассоциативных островов (1 < b_k < c_k).
@@ -202,8 +204,6 @@ theorem strict_island_infinite_family_a1 (eps k : Nat) (heps : 1 ≤ eps) (hk : 
   have hc_le : c ≤ op eps 1 b := by
     rw [op_of_le hab]
     dsimp [b, c]
-    have hsub : ((eps + 3) * k + 1) - 1 = (eps + 3) * k := by omega
-    rw [hsub]
     simp only [Nat.one_mul, Nat.mul_add, Nat.add_mul]
     simp only [Nat.mul_assoc]
     have h_comm : eps * (3 * k) = 3 * (eps * k) := by
