@@ -154,19 +154,17 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
   rw [h_eps2, h_inner] at heq
   by_cases he1 : eps = 1
   · subst he1
-    simp only [Nat.mul_one, Nat.one_mul] at heq
-    unfold op at heq
+    revert heq
     decide
   · have he2 : eps ≥ 2 := by omega
     have hge_lhs : eps * eps ≥ eps + 1 := by
-    have : eps * eps ≥ 2 * eps := Nat.mul_le_mul_right eps he2
+      have : eps * eps ≥ 2 * eps := Nat.mul_le_mul_right eps he2
       omega
     have h_not_rhs : ¬ (eps ≥ eps * (eps + 1) + eps) := by
-    have : eps * (eps + 1) ≥ 1 * (eps + 1) := Nat.mul_le_mul_right (eps + 1) heps
+      have : eps * (eps + 1) ≥ 1 * (eps + 1) := Nat.mul_le_mul_right (eps + 1) heps
       omega
     unfold op at heq
     simp only [hge_lhs, h_not_rhs, ↓reduceIte] at heq
-
     have hm1 : (eps * eps) * (eps + 1) = (eps * eps) * eps + eps * eps := by
       rw [Nat.mul_add, Nat.mul_one]
     have hm2 : eps * (eps + 1) = eps * eps + eps := by
@@ -188,6 +186,7 @@ theorem no_global_associative_relabeling (eps : Nat) (heps : eps ≥ 1) :
       rw [h_rhs1, h_rhs2]
     rw [h_lhs_simp, h_rhs_simp] at heq
     have he2_pos : eps * eps ≥ 1 * eps := Nat.mul_le_mul_right eps heps
+    have he3_pos : (eps * eps) * eps ≥ 1 * (eps * eps) := Nat.mul_le_mul_right (eps * eps) heps
     omega
 
 end ShiftedMagma
