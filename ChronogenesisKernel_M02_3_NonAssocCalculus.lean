@@ -95,13 +95,12 @@ theorem skew_leibniz_monotone (eps x x' y y' : Nat) (hx : x ≤ x') (hy : y ≤ 
   have hx' : x' = x + (x' - x) := (Nat.add_sub_of_le hx).symm
   have hy' : y' = y + (y' - y) := (Nat.add_sub_of_le hy).symm
   have hprod : x' * y' = x * y + (x' - x) * y' + x * (y' - y) := by
-    conv_lhs => rw [hx']
-    rw [Nat.add_mul]
-    have hxy : x * y' = x * y + x * (y' - y) := by
-      conv_lhs => rw [hy']
-      rw [Nat.mul_add]
-    rw [hxy]
-    omega
+    calc x' * y'
+        = (x + (x' - x)) * y' := by rw [← hx']
+      _ = x * y' + (x' - x) * y' := Nat.add_mul x (x' - x) y'
+      _ = x * (y + (y' - y)) + (x' - x) * y' := by rw [← hy']
+      _ = (x * y + x * (y' - y)) + (x' - x) * y' := by rw [Nat.mul_add x y (y' - y)]
+      _ = x * y + (x' - x) * y' + x * (y' - y) := by omega
   rw [hprod]
   omega
 
