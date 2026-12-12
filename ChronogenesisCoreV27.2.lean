@@ -118,18 +118,15 @@ def allNonAssocTriples : List (OctBasis × OctBasis × OctBasis) :=
   im.flatMap fun i => im.flatMap fun j => im.filterMap fun k =>
     if (octAssociator i j k).1 != 0 then some (i, j, k) else none
 
-def checkTamariOrientation (t : OctBasis × OctBasis × OctBasis) : Bool :=
-  let (i, j, k) := t
-  let asc := octAssociator i j k
-  let rev := octAssociator k j i
-  (asc.1 == 2 || asc.1 == -2) &&
-  (rev.1 == -asc.1) &&
-  (rev.2 == asc.2)
-
 theorem tamari_associator_orientation :
     (allNonAssocTriples.length = 168) ∧
     (allNonAssocTriples.length = psl27Elements.length) ∧
-    (allNonAssocTriples.all checkTamariOrientation = true) := by
+    (∀ t ∈ allNonAssocTriples,
+      let (i, j, k) := t
+      let asc := octAssociator i j k
+      (asc.1 = 2 ∨ asc.1 = -2) ∧
+      (octAssociator k j i).1 = - asc.1 ∧
+      (octAssociator k j i).2 = asc.2) := by
   rw [psl27_order_and_fano_symmetry.1]
   decide
 
@@ -194,8 +191,7 @@ theorem unique_friction_quantum_threshold :
   refine ⟨?_, ?_⟩
   · intro eps heps
     have hdiag : mulSym eps eps eps = eps * eps := by
-      dsimp [mulSym, absDiff]
-      split <;> omega
+      simp [mulSym, absDiff]
     rw [hdiag]
     constructor
     · intro h
