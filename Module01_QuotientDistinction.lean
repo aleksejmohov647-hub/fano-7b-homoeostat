@@ -103,10 +103,10 @@ theorem iterStep_mod (n : Nat) [NeZero n] (k : Nat) (f : FormN) :
   generalize k / n = q
   generalize k % n = r
   induction q with
-  | zero => simp [iterStep]; exact FormEqN.refl _
+  | zero => simp; exact FormEqN.refl _
   | succ q ih =>
     have hstep : n * (q + 1) + r = n + (n * q + r) := by omega
-    rw [hstep, ← iterStep_iterStep]
+    rw [hstep, ← iterStep_iterStep, Nat.add_mod_left]
     exact FormEqN.trans (FormEqN.cycle (iterStep (n * q + r) f)) ih
 
 theorem formN_nf_sound (n : Nat) [NeZero n] : ∀ f : FormN, FormEqN n f (FormN.nf n f)
