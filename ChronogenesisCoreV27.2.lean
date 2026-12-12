@@ -68,7 +68,6 @@ theorem psl27_order_and_fano_symmetry :
 
 end Level1_FanoLogic
 
-
 namespace Level2_OctonionsAndTamariTime
 
 open Level1_FanoLogic
@@ -132,7 +131,6 @@ theorem tamari_associator_orientation :
 
 end Level2_OctonionsAndTamariTime
 
-
 namespace Level3_ObserverArithmetic
 
 def absDiff (a b : Nat) : Nat :=
@@ -191,7 +189,8 @@ theorem unique_friction_quantum_threshold :
   refine ⟨?_, ?_⟩
   · intro eps heps
     have hdiag : mulSym eps eps eps = eps * eps := by
-      simp [mulSym, absDiff]
+      dsimp [mulSym, absDiff]
+      rw [if_pos (Nat.le_refl eps), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
     rw [hdiag]
     constructor
     · intro h
