@@ -82,15 +82,16 @@ theorem normN_genZero (n k : Nat) : (genZero k).normN n = k % n := by
         simp only [genZero, ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
       rw [h1, ih, opN_mod_left, opN_mod_right, opN_one_left_succ]
 
-theorem zElem_toFin (n : Nat) [NeZero n] (k : Fin n) : (zElem n k.val).toFin n = k := by
+theorem zElem_toFin (n : Nat) [NeZero n] (k : Fin n) :
+    QuotientZeroN.toFin n (zElem n k.val) = k := by
   apply Fin.ext
   change (genZero k.val).normN n = k.val
   rw [normN_genZero, Nat.mod_eq_of_lt k.isLt]
 
 theorem toFin_zElem (n : Nat) [NeZero n] (x : QuotientZeroN n) :
-    zElem n (x.toFin n).val = x := by
+    zElem n (QuotientZeroN.toFin n x).val = x := by
   refine @Quotient.ind ZeroForm (evalSetoid n)
-    (fun q => zElem n (q.toFin n).val = q) (fun f => ?_) x
+    (fun q => zElem n (QuotientZeroN.toFin n q).val = q) (fun f => ?_) x
   apply Quotient.sound
   apply Fin.ext
   change (genZero (f.normN n)).normN n = f.normN n
@@ -113,9 +114,11 @@ def quotDist (n : Nat) [NeZero n] : QuotientZeroN n → QuotientZeroN n → Quot
 
 /-- 1. Прямой гомоморфизм магм: `toFin n` переводит `quotDist n` в `opFin n`. -/
 theorem toFin_quotDist (n : Nat) [NeZero n] (x y : QuotientZeroN n) :
-    (quotDist n x y).toFin n = opFin n (x.toFin n) (y.toFin n) := by
+    QuotientZeroN.toFin n (quotDist n x y) =
+      opFin n (QuotientZeroN.toFin n x) (QuotientZeroN.toFin n y) := by
   refine @Quotient.ind₂ ZeroForm ZeroForm (evalSetoid n) (evalSetoid n)
-    (fun a b => (quotDist n a b).toFin n = opFin n (a.toFin n) (b.toFin n))
+    (fun a b => QuotientZeroN.toFin n (quotDist n a b) =
+      opFin n (QuotientZeroN.toFin n a) (QuotientZeroN.toFin n b))
     (fun f g => ?_) x y
   apply Fin.ext
   change opN n (f.normN n) (g.normN n) = opN n (f.normN n) (g.normN n)
@@ -129,7 +132,8 @@ theorem zElem_opFin (n : Nat) [NeZero n] (a b : Fin n) :
   change (genZero (opN n a.val b.val)).normN n =
     opN n ((genZero a.val).normN n) ((genZero b.val).normN n)
   rw [normN_genZero, normN_genZero, normN_genZero]
-  rw [opN_mod_left, opN_mod_right, Nat.mod_mod]
+  rw [opN_mod_left, opN_mod_right]
+  exact Nat.mod_eq_of_lt (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne n)))
 
 /-- 3. Закон генерации из чистого нуля в фактор-магме: `0 ⋆ 0 = zElem n 1`. -/
 theorem quotDist_pureZero_self (n : Nat) [NeZero n] :
@@ -147,8 +151,8 @@ theorem quotDist_pureZero_left (n : Nat) [NeZero n] (k : Fin n) (hk : 0 < k.val)
   apply Fin.ext
   change opN n 0 ((genZero k.val).normN n) = (genZero k.val).normN n
   rw [normN_genZero, Nat.mod_eq_of_lt k.isLt]
-  have hkne : k.val % n ≠ 0 := by rw [Nat.mod_eq_of_lt k.isLt]; omega
-  simp only [opN, Nat.zero_mod, beq_iff_eq, hkne, ↓reduceIte, Nat.mod_eq_of_lt k.isLt]
+  have hk0 : k.val ≠ 0 := Nat.ne_of_gt hk
+  simp only [opN, Nat.zero_mod, beq_iff_eq, Nat.mod_eq_of_lt k.isLt, hk0, ↓reduceIte]
 
 /-- 5. Теорема 1-порождённости фактор-магмы:
     любая подалгебра `P : QuotientZeroN n → Prop`, содержащая `pureZero n`
@@ -176,6 +180,6 @@ theorem quotientZeroN_one_generated (n : Nat) [NeZero n]
         exact hpdist _ _ h1 ih
   intro x
   rw [← toFin_zElem n x]
-  exact hgen (x.toFin n).val
+  exact hgen (QuotientZeroN.toFin n x).val
 
 end ChronogenesisKernel.M01.MagmaIso
