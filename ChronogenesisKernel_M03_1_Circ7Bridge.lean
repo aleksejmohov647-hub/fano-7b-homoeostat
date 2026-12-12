@@ -213,7 +213,15 @@ theorem circ7_zero_generator_vs_neutral :
       simp only [opN, Nat.zero_mod, beq_iff_eq, Nat.mod_eq_of_lt k.isLt, hk0, ↓reduceIte]
     rw [hneut]
 
-end /-- Симметричная разность натуральных чисел `|x - y|`. -/
+/-- Масштабирование циркулянта на натуральный множитель. -/
+def Circ7.scale (s : Nat) (c : Circ7) : Circ7 :=
+  Circ7.ofFn (fun i => s * c.get i)
+
+/-- Сумма всех компонент (функционал аугментации `ε : ℕ[ℤ/7ℤ] → ℕ`). -/
+def Circ7.mass (c : Circ7) : Nat :=
+  c.c0 + c.c1 + c.c2 + c.c3 + c.c4 + c.c5 + c.c6
+
+/-- Симметричная разность натуральных чисел `|x - y|`. -/
 def absDiff (x y : Nat) : Nat := (x - y) + (y - x)
 
 /-- Деформированная (косая) циркулянтная свёртка с метрическим дефектом `ε * |aⱼ - b_{k-j}|`. -/
@@ -225,6 +233,10 @@ def Circ7.skewConv (eps : Nat) (a b : Circ7) : Circ7 :=
       let bj := b.get (idx j.val)
       aj * bj + eps * absDiff aj bj
     term 0 + term 1 + term 2 + term 3 + term 4 + term 5 + term 6)
+
+/-- Целочисленный калибровочный оператор Зингера `K̂₄₅ = 45 I + C` (`45 = C(10, 2)`). -/
+def singerCalibOp (c : Circ7) : Circ7 :=
+  Circ7.add (Circ7.scale 45 c) (Circ7.conv fanoSingersCirc7 c)
 
 /-- 6. Общая теорема аугментации: `mass (a ⋆ b) = mass a * mass b`. -/
 theorem circ7_mass_conv (a b : Circ7) :
@@ -272,4 +284,5 @@ theorem circ7_skewConv_nonassociative :
   decide
 
 end ChronogenesisKernel.M03.Circ7Bridge
+
 
