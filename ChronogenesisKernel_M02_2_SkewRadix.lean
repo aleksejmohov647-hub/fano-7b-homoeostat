@@ -64,21 +64,25 @@ theorem skew_distributivity_zero_anomaly (eps x : Nat) (heps : 1 ≤ eps) (hx : 
     rw [Nat.mul_one, hx1]
   · rw [hx0, addSkew_pos_left hpos]
     omega
-/-- Возведение в косую степень `B ^ₖ ε` (сверху вниз). -/
+/-- Возведение в косую степень `B ^ₖ ε` (слева направо). -/
 def powSkew (eps B : Nat) : Nat → Nat
   | 0 => 1
   | k + 1 => mulSkew eps (powSkew eps B k) B
 
-/-- 1. Сборка многозначного числа СВЕРХУ ВНИЗ (схема Горнера, от старших разрядов к младшим).
-    Список цифр `[d₀, d₁, ..., dₘ]` начинается с младшего разряда `d₀`. -/
+/-- 1. Сборка многозначного числа СВЕРХУ ВНИЗ по схеме Горнера:
+    `((dₘ ∘_ε B) ⊕ dₘ₋₁) ∘_ε B ...`. -/
 def evalHornerSkew (eps B : Nat) : List Nat → Nat
   | [] => 0
   | d :: ds => addSkew (mulSkew eps (evalHornerSkew eps B ds) B) d
 
-/-- 2. Сборка многозначного числа СНИЗУ ВВЕРХ (разрядная сумма от младших разрядов к старшим). -/
-def evalPlaceSkew (eps B : Nat) : List Nat → Nat
+/-- 2. Сборка многозначного числа ПО РАЗРЯДНЫМ СТЕПЕНЯМ (`dᵢ ∘_ε Bⁱ`):
+    каждая цифра умножается на свою косую степень основания `powSkew eps B i`. -/
+def evalPowerSkew (eps B : Nat) : List Nat → Nat
   | [] => 0
-  | d :: ds => addSkew d (mulSkew eps (evalPlaceSkew eps B ds) B)
+  | d :: ds =>
+    let rest := ds.zipIdx.foldl (fun acc (digit, idx) =>
+      addSkew acc (mulSkew eps digit (powSkew eps B (idx + 1)))) d
+    rest
 
 /-- Классическая позиционная оценка (предел `ε = 0` и стандартное сложение `+`). -/
 def evalClassical (B : Nat) : List Nat → Nat
@@ -86,8 +90,8 @@ def evalClassical (B : Nat) : List Nat → Nat
   | d :: ds => d + evalClassical B ds * B
 
 /-- Теорема 3 (Классический предел позиционной системы):
-    при `ε = 0` косое умножение вырождается в обычное, а на положительных старших
-    разрядах схема Горнера совпадает с классическим полиномом `∑ dᵢ Bⁱ`. -/
+    при `ε = 0` схема Горнера на положительных разрядах точно совпадает с классическим
+    полиномом `∑ dᵢ Bⁱ`. -/
 theorem evalHornerSkew_zero_eps_eq_classical (B : Nat) (hB : 0 < B) :
     ∀ ds : List Nat, (∀ x ∈ ds, 0 < x) →
       evalHornerSkew 0 B ds = evalClassical B ds
@@ -106,13 +110,14 @@ theorem evalHornerSkew_zero_eps_eq_classical (B : Nat) (hB : 0 < B) :
     · have hmul_pos : 0 < evalClassical B ds * B := Nat.mul_pos (by omega) hB
       rw [addSkew_pos_left hmul_pos, Nat.add_comm]
 
-/-- Теорема 4 (Расщепление направления счёта при `ε ≥ 1`):
-    при ненулевой деформации `ε ≥ 1` значение многозначного числа зависит от направления
-    обхода разрядов (сверху вниз vs снизу вверх). Доказано на 12-ричной базе (`B = 12`, `ε = 2`,
-    число `[0, 1, 2]` = `210₁₂`) и 7-ричной базе Фано (`B = 7`, `ε = 1`, число `[0, 1, 2]` = `210₇`). -/
+/-- Теорема 4 (Расщепление схемы Горнера и разрядных степеней при `ε ≥ 1`):
+    при ненулевой деформации `ε ≥ 1` последовательная свёртка по схеме Горнера
+    (`evalHornerSkew`) и прямое суммирование по разрядным степеням (`evalPowerSkew`)
+    строго расходятся как на 12-ричной базе (`B = 12, ε = 2`), так и на 7-ричной базе Фано
+    (`B = 7, ε = 1`) для числа `[1, 1, 2]` (`211`). -/
 theorem skew_radix_direction_splitting :
-    evalHornerSkew 2 12 [0, 1, 2] ≠ evalPlaceSkew 2 12 [0, 1, 2] ∧
-    evalHornerSkew 1 7 [0, 1, 2] ≠ evalPlaceSkew 1 7 [0, 1, 2] := by
+    evalHornerSkew 2 12 [1, 1, 2] ≠ evalPowerSkew 2 12 [1, 1, 2] ∧
+    evalHornerSkew 1 7 [1, 1, 2] ≠ evalPowerSkew 1 7 [1, 1, 2] := by
   constructor <;> decide
 
 end ChronogenesisKernel.M02.SkewRadix
