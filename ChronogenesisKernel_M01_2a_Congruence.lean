@@ -133,8 +133,9 @@ theorem zeroEqN_norm_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n 
     · rw [opN_of_lt n (a + 1) b (by omega) (by omega) hb0 hbn]
       simp only [opN, beq_iff_eq, h1n, h10, ↓reduceIte]
       have heq : a + 1 + b = 1 + (a + b) := by omega
-      rw [heq]
-      exact congrArg (fun x => (1 + x) % n) (Nat.mod_mod (a + b) n).symm
+      rw [heq, Nat.add_mod 1 (a + b) n]
+      symm
+      rw [Nat.add_mod 1 ((a + b) % n) n, Nat.mod_mod]
   | dist_cong _ _ ih1 ih2 => simp only [ZeroForm.normN, ih1, ih2]
 
 theorem zeroEqN_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n f g) :
