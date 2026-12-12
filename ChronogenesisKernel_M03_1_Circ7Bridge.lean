@@ -239,13 +239,13 @@ def singerCalibOp (c : Circ7) : Circ7 :=
   Circ7.add (Circ7.scale 45 c) (Circ7.conv fanoSingersCirc7 c)
 
 /-- 6. Общая теорема аугментации: `mass (a ⋆ b) = mass a * mass b`. -/
-theorem circ7_mass_conv (a b : Circ7) :
+    theorem circ7_mass_conv (a b : Circ7) :
     Circ7.mass (Circ7.conv a b) = Circ7.mass a * Circ7.mass b := by
   cases a with | mk a0 a1 a2 a3 a4 a5 a6 =>
   cases b with | mk b0 b1 b2 b3 b4 b5 b6 =>
-  dsimp only [Circ7.mass, Circ7.conv, Circ7.ofFn, Circ7.get]
-  simp only [Nat.add_mul, Nat.mul_add]
+  simp [Circ7.mass, Circ7.conv, Circ7.ofFn, Circ7.get, Nat.add_mul, Nat.mul_add]
   omega
+
 
 /-- 7. Точное квадратичное минимальное уравнение оператора Зингера на плоскости Фано:
     `K̂₄₅²(v) + 1982 v = 89 K̂₄₅(v) + 2 (J ⋆ v)`. -/
