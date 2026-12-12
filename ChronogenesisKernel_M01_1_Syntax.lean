@@ -68,7 +68,7 @@ theorem opN_one_left_succ (n k : Nat) : opN n 1 (k + 1) = (k + 2) % n := by
     · have h1n : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
       have h10 : (1 : Nat) ≠ 0 := by omega
       simp only [opN, beq_iff_eq, h1n, h10, ↓reduceIte]
-      rw [Nat.add_mod_mod, Nat.add_comm 1 (k + 1), ← Nat.add_assoc]
+      rw [Nat.add_mod_mod, Nat.add_comm 1 (k + 1)]
 
 theorem normN_genZero (n k : Nat) :
     (genZero k).normN n = k % n := by
