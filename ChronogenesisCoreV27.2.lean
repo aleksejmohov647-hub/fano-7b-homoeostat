@@ -1,4 +1,4 @@
-set_option maxHeartbeats 2000000
+set_option maxHeartbeats 8000000
 set_option maxRecDepth 2000000
 
 namespace ChronogenesisCoreV27_Part2
@@ -12,23 +12,16 @@ abbrev derivedFrictionQuantum : Nat := 2
 namespace Level1_FanoLogic
 
 abbrev FanoPoint := Fin activeLogicValency
-
 abbrev FanoLine := FanoPoint × FanoPoint × FanoPoint
 
 def fanoLines : List FanoLine :=
-  [ (0, 1, 3),
-    (1, 2, 4),
-    (2, 3, 5),
-    (3, 4, 6),
-    (4, 5, 0),
-    (5, 6, 1),
-    (6, 0, 2) ]
+  [ (0, 1, 3), (1, 2, 4), (2, 3, 5), (3, 4, 6),
+    (4, 5, 0), (5, 6, 1), (6, 0, 2) ]
 
 def pointOnLine (p : FanoPoint) (l : FanoLine) : Bool :=
   p == l.1 || p == l.2.1 || p == l.2.2
 
-def allFanoPoints : List FanoPoint :=
-  [0, 1, 2, 3, 4, 5, 6]
+def allFanoPoints : List FanoPoint := [0, 1, 2, 3, 4, 5, 6]
 
 theorem fano_incidence_axioms :
     (allFanoPoints.length = 7) ∧
@@ -61,10 +54,40 @@ def psl27Elements : List Mat3F2 :=
     let m : Mat3F2 := (c0, c1, c2)
     if isInvertibleMat3F2 m then some m else none
 
-theorem psl27_order_and_fano_symmetry :
+def fanoPointToVec : FanoPoint → Fin 8
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => 2
+  | ⟨2, _⟩ => 4
+  | ⟨3, _⟩ => 3
+  | ⟨4, _⟩ => 6
+  | ⟨5, _⟩ => 7
+  | ⟨6, _⟩ => 5
+
+def vecToFanoPoint (v : Fin 8) : FanoPoint :=
+  match v.val with
+
+  | 1 => 0 | 2 => 1 | 4 => 2 | 3 => 3
+  | 6 => 4 | 7 => 5 | 5 => 6 | _ => 0
+
+def applyMat3F2 (m : Mat3F2) (p : FanoPoint) : FanoPoint :=
+  let v := (fanoPointToVec p).val
+  let b0 := if (v &&& 1) != 0 then m.1.val else 0
+  let b1 := if (v &&& 2) != 0 then m.2.1.val else 0
+  let b2 := if (v &&& 4) != 0 then m.2.2.val else 0
+  let res := (b0 ^^^ b1 ^^^ b2) % 8
+  vecToFanoPoint ⟨res, Nat.mod_lt _ (by decide)⟩
+
+def isCollinear (p q r : FanoPoint) : Bool :=
+  fanoLines.any fun l => pointOnLine p l && pointOnLine q l && pointOnLine r l
+
+theorem psl27_order_and_automorphisms :
     (psl27Elements.length = 168) ∧
-    (psl27Elements.length = activeLogicValency * (activeLogicValency - 1) * (activeLogicValency - 3)) := by
-  decide
+    (psl27Elements.length = activeLogicValency * (activeLogicValency - 1) * (activeLogicValency - 3)) ∧
+    (∀ m ∈ psl27Elements, ∀ p ∈ allFanoPoints, ∀ q ∈ allFanoPoints,
+      p ≠ q → applyMat3F2 m p ≠ applyMat3F2 m q) ∧
+    (∀ m ∈ psl27Elements, ∀ l ∈ fanoLines,
+      isCollinear (applyMat3F2 m l.1) (applyMat3F2 m l.2.1) (applyMat3F2 m l.2.2) = true) := by
+  native_decide
 
 end Level1_FanoLogic
 
@@ -95,7 +118,35 @@ def octAssociator (i j k : OctBasis) : Int × OctBasis :=
   let rhs := octMulSigned (1, i) (octMulBasis j k)
   (lhs.1 - rhs.1, lhs.2)
 
-theorem four_counting_systems_and_sedenion_collapse :
+def pointToOct (p : FanoPoint) : OctBasis :=
+  ⟨p.val + 1, by omega⟩
+
+theorem octonion_fano_consistency :
+    ∀ l ∈ fanoLines,
+      let e1 := pointToOct l.1
+      let e2 := pointToOct l.2.1
+      let e3 := pointToOct l.2.2
+      octMulBasis e1 e2 = (1, e3) ∧
+      octMulBasis e2 e3 = (1, e1) ∧
+      octMulBasis e3 e1 = (1, e2) ∧
+      octMulBasis e2 e1 = (-1, e3) ∧
+      octMulBasis e3 e2 = (-1, e1) ∧
+      octMulBasis e1 e3 = (-1, e2) := by
+  decide
+
+theorem octonion_alternativity_and_moufang :
+    (∀ i j : OctBasis,
+      octMulSigned (octMulBasis i i) (1, j) = octMulSigned (1, i) (octMulBasis i j)) ∧
+    (∀ i j : OctBasis,
+      octMulSigned (octMulBasis j i) (1, i) = octMulSigned (1, j) (octMulBasis i i)) ∧
+    (∀ i j : OctBasis,
+      octMulSigned (octMulBasis i j) (1, i) = octMulSigned (1, i) (octMulBasis j i)) ∧
+    (∀ i j k : OctBasis,
+      octMulSigned (octMulSigned (1, i) (octMulBasis j i)) (1, k) =
+      octMulSigned (1, i) (octMulSigned (1, j) (octMulBasis i k))) := by
+  native_decide
+
+theorem cayley_dickson_zero_divisor_witness :
     let hurwitzDims := (List.range hurwitzSystemCount).map (fun k => 2 ^ k)
     let e2 : OctBasis := 2
     let e3 : OctBasis := 3
@@ -125,9 +176,10 @@ theorem tamari_associator_orientation :
       let asc := octAssociator i j k
       (asc.1 = 2 ∨ asc.1 = -2) ∧
       (octAssociator k j i).1 = - asc.1 ∧
-      (octAssociator k j i).2 = asc.2) := by
-  rw [psl27_order_and_fano_symmetry.1]
-  decide
+      (octAssociator k j i).2 = asc.2 ∧
+      (octAssociator j i k).1 = - asc.1 ∧
+      (octAssociator j i k).2 = asc.2) := by
+  native_decide
 
 end Level2_OctonionsAndTamariTime
 
@@ -190,23 +242,19 @@ theorem unique_friction_quantum_threshold :
   · intro eps heps
     have hdiag : mulSym eps eps eps = eps * eps := by
       dsimp [mulSym, absDiff]
-      rw [ite_self, Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+      rw [if_pos (Nat.le_refl eps), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
     rw [hdiag]
     constructor
     · intro h
-      have hne1 : eps ≠ 1 := by
-        intro h1
-        rw [h1] at h
-        contradiction
-      have hlt3 : eps < 3 := by
-        by_contra hge3
-        have h1 : 3 ≤ eps := by omega
-        have hsq : 3 * 3 ≤ eps * eps := Nat.mul_le_mul h1 h1
+      rcases eps with _ | _ | _ | k
+      · omega
+      · omega
+      · rfl
+      · have hsq : (k + 3) * (k + 3) ≥ 3 * 3 := Nat.mul_le_mul (by omega) (by omega)
         omega
-      omega
     · intro h
       rw [h]
-      rfl
+      decide
   · intro u v huv
     change mulSym 2 (u + 2) (v + 2) = u * (v + 4) + 4
     have h := mulSym_shift_ge (eps := 2) (a := u + 2) (b := v + 2) (by omega) (by omega)
@@ -222,6 +270,12 @@ theorem mulSym2_of_ge {x y : Nat} (hxy : x ≥ y) :
 theorem mulSym2_of_lt {x y : Nat} (hxy : x < y) :
     mulSym 2 x y = x * y + 2 * (y - x) := by
   dsimp [mulSym, absDiff]; split <;> omega
+
+theorem obsMul_non_associative_and_associator :
+    (obsMul (obsMul 4 2) 2 ≠ obsMul 4 (obsMul 2 2)) ∧
+    (obsMul (obsMul 4 2) 2 = 44) ∧
+    (obsMul 4 (obsMul 2 2) = 16) := by
+  decide
 
 end Level3_ObserverArithmetic
 
