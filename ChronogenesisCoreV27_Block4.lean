@@ -3,6 +3,11 @@ namespace ChronogenesisCoreV27_Block4
 def absDiff (a b : Nat) : Nat := if a ≥ b then a - b else b - a
 def obsMul (a b : Nat) : Nat := a * b + 2 * absDiff a b
 
+theorem obsMul_comm (a b : Nat) : obsMul a b = obsMul b a := by
+  dsimp [obsMul, absDiff]
+  rw [Nat.mul_comm a b]
+  split <;> split <;> omega
+
 def isComposite2 (n : Nat) : Bool :=
   (List.range (n + 1)).any fun a =>
     (List.range (n + 1)).any fun b =>
@@ -36,8 +41,8 @@ theorem self_sync_zero_defect (a : Nat) :
     split <;> omega
   have h2 : assocDefect a a a = 0 := by
     unfold assocDefect
-    rw [h1]
-    dsimp [obsMul, absDiff]
+    rw [obsMul_comm (obsMul a a) a]
+    dsimp [absDiff]
     split <;> omega
   exact ⟨h1, h2⟩
 
