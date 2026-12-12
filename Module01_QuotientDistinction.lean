@@ -166,21 +166,12 @@ def qDist (n : Nat) : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
   Quotient.lift₂ (fun f g => Quotient.mk (zeroSetoid n) (.dist f g))
     (fun _ _ _ _ h1 h2 => @Quotient.sound ZeroForm (zeroSetoid n) _ _ (ZeroEqN.dist_cong h1 h2))
 
-theorem zero_generation_completeness (n : Nat) [NeZero n] :
-    (∀ x : QuotientZeroN n, ∃ k : Fin n, x = Quotient.mk (zeroSetoid n) (genZero k.val)) ∧
-    (∀ f g : ZeroForm, ZeroEqN n f g ↔ f.evalN n = g.evalN n) := by
-  refine ⟨(quotientZeroN_classification n).2, fun f g => ⟨zeroEqN_sound n, fun heval => ?_⟩⟩
-  have hq : (Quotient.mk (zeroSetoid n) f : QuotientZeroN n) = Quotient.mk (zeroSetoid n) g :=
-    (quotientZeroN_eq_iff n _ _).mpr heval
-  exact @Quotient.exact ZeroForm (zeroSetoid n) f g hq
-
 theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
     haveI : NeZero n := ⟨by omega⟩
-    let d1 := qDist n (pureZero n) (pureZero n)
-    qDist n (qDist n d1 (pureZero n)) (pureZero n) ≠ qDist n d1 d1 := by
-  haveI : NeZero n := ⟨by omega⟩
+    qDist n (qDist n (qDist n (pureZero n) (pureZero n)) (pureZero n)) (pureZero n) ≠
+    qDist n (qDist n (pureZero n) (pureZero n)) (qDist n (pureZero n) (pureZero n)) := by
   intro heq
-  have hval := congrArg (fun x => (x.toFin n).val) heq
+  have hval := congrArg (fun (x : QuotientZeroN n) => (x.toFin n).val) heq
   change ((ZeroForm.dist (.dist (.dist .zero .zero) .zero) .zero).evalN n).val =
          ((ZeroForm.dist (.dist .zero .zero) (.dist .zero .zero)).evalN n).val at hval
   have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
