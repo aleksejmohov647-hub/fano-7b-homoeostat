@@ -213,4 +213,63 @@ theorem circ7_zero_generator_vs_neutral :
       simp only [opN, Nat.zero_mod, beq_iff_eq, Nat.mod_eq_of_lt k.isLt, hk0, ↓reduceIte]
     rw [hneut]
 
+end /-- Симметричная разность натуральных чисел `|x - y|`. -/
+def absDiff (x y : Nat) : Nat := (x - y) + (y - x)
+
+/-- Деформированная (косая) циркулянтная свёртка с метрическим дефектом `ε * |aⱼ - b_{k-j}|`. -/
+def Circ7.skewConv (eps : Nat) (a b : Circ7) : Circ7 :=
+  Circ7.ofFn (fun k =>
+    let idx (j : Nat) : Fin 7 := ⟨(k.val + 7 - j) % 7, Nat.mod_lt _ (by omega)⟩
+    let term (j : Fin 7) : Nat :=
+      let aj := a.get j
+      let bj := b.get (idx j.val)
+      aj * bj + eps * absDiff aj bj
+    term 0 + term 1 + term 2 + term 3 + term 4 + term 5 + term 6)
+
+/-- 6. Общая теорема аугментации: `mass (a ⋆ b) = mass a * mass b`. -/
+theorem circ7_mass_conv (a b : Circ7) :
+    Circ7.mass (Circ7.conv a b) = Circ7.mass a * Circ7.mass b := by
+  cases a with | mk a0 a1 a2 a3 a4 a5 a6 =>
+  cases b with | mk b0 b1 b2 b3 b4 b5 b6 =>
+  dsimp only [Circ7.mass, Circ7.conv, Circ7.ofFn, Circ7.get]
+  simp only [Nat.add_mul, Nat.mul_add]
+  omega
+
+/-- 7. Точное квадратичное минимальное уравнение оператора Зингера на плоскости Фано:
+    `K̂₄₅²(v) + 1982 v = 89 K̂₄₅(v) + 2 (J ⋆ v)`. -/
+theorem singerCalibOp_quadratic_identity (v : Circ7) :
+    Circ7.add (singerCalibOp (singerCalibOp v)) (Circ7.scale 1982 v) =
+      Circ7.add (Circ7.scale 89 (singerCalibOp v))
+        (Circ7.scale 2 (Circ7.conv allOnesCirc7 v)) := by
+  cases v with | mk v0 v1 v2 v3 v4 v5 v6 =>
+  dsimp only [singerCalibOp, fanoSingersCirc7, allOnesCirc7, Circ7.add, Circ7.scale,
+    Circ7.conv, Circ7.ofFn, Circ7.get]
+  ext <;> dsimp only <;> simp only [Nat.add_mul, Nat.mul_add] <;> omega
+
+/-- 8. Теорема о сохранении массы и факторе асимметрии `χ = 48 / 45 = 16 / 15`. -/
+theorem circ7_singer_time_asymmetry (k : Fin 7) :
+    let v := quotient7ToCirc7 (zElem 7 k.val)
+    Circ7.mass v = 1 ∧
+    Circ7.mass (Circ7.scale 45 v) = 45 ∧
+    Circ7.mass (singerCalibOp v) = 48 ∧
+    Circ7.mass (singerCalibOp v) * 15 = Circ7.mass (Circ7.scale 45 v) * 16 := by
+  have hval : (QuotientZeroN.toFin 7 (zElem 7 k.val)).val = k.val := by
+    change (genZero k.val).normN 7 = k.val
+    rw [normN_genZero, Nat.mod_eq_of_lt k.isLt]
+  have hv : quotient7ToCirc7 (zElem 7 k.val) = Circ7.basis k := by
+    unfold quotient7ToCirc7
+    congr 1
+    exact Fin.ext hval
+  dsimp only
+  rw [hv]
+  revert k
+  decide
+
+/-- 9. Неассоциативность косой циркулянтной свёртки `skewConv` на горизонте Фано при `ε = 1`. -/
+theorem circ7_skewConv_nonassociative :
+    Circ7.skewConv 1 (Circ7.skewConv 1 fanoSingersCirc7 (Circ7.basis 1)) (Circ7.basis 2) ≠
+    Circ7.skewConv 1 fanoSingersCirc7 (Circ7.skewConv 1 (Circ7.basis 1) (Circ7.basis 2)) := by
+  decide
+
 end ChronogenesisKernel.M03.Circ7Bridge
+
