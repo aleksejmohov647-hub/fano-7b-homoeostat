@@ -33,21 +33,19 @@ theorem self_sync_zero_defect (a : Nat) :
     obsMul a a = a * a ∧ assocDefect a a a = 0 := by
   have h1 : obsMul a a = a * a := by
     dsimp [obsMul, absDiff]
-    rw [if_pos (Nat.le_refl a), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+    split <;> omega
   have h2 : assocDefect a a a = 0 := by
-    dsimp [assocDefect]
+    unfold assocDefect
     rw [h1]
     dsimp [obsMul, absDiff]
-    rw [if_pos (Nat.le_refl _), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+    split <;> omega
   exact ⟨h1, h2⟩
 
 theorem twin_shift_identity (p : Nat) (hp : p ≥ 2) :
     obsMul (p + 2) (p - 2) = p * p + 4 := by
-  have hge : p + 2 ≥ p - 2 := by omega
   have hdiff : absDiff (p + 2) (p - 2) = 4 := by
     dsimp [absDiff]
-    rw [if_pos hge]
-    omega
+    split <;> omega
   dsimp [obsMul]
   rw [hdiff]
   have h1 : (p + 2) * (p - 2) = p * (p - 2) + 2 * (p - 2) := Nat.add_mul p 2 (p - 2)
