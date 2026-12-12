@@ -256,7 +256,7 @@ theorem singerCalibOp_quadratic_identity (v : Circ7) :
   cases v with | mk v0 v1 v2 v3 v4 v5 v6 =>
   dsimp only [singerCalibOp, fanoSingersCirc7, allOnesCirc7, Circ7.add, Circ7.scale,
     Circ7.conv, Circ7.ofFn, Circ7.get]
-  ext <;> dsimp only <;> simp only [Nat.add_mul, Nat.mul_add] <;> omega
+  congr 1 <;> dsimp only <;> simp only [Nat.add_mul, Nat.mul_add] <;> omega
 
 /-- 8. Теорема о сохранении массы и факторе асимметрии `χ = 48 / 45 = 16 / 15`. -/
 theorem circ7_singer_time_asymmetry (k : Fin 7) :
