@@ -19,8 +19,14 @@ theorem quadMagma_poly_form (a b : Int) :
     rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
     have e1 : b * a = a * b := Int.mul_comm b a
     rw [e1]
+    generalize a * a = AA
+    generalize a * b = AB
+    generalize b * b = BB
     omega
   rw [hsq]
+  generalize a * a = AA
+  generalize a * b = AB
+  generalize b * b = BB
   omega
 
 theorem fano_discriminant_seven_left (a b : Int) :
@@ -34,6 +40,9 @@ theorem fano_discriminant_seven_left (a b : Int) :
     have e2 : 2 * a * b = 2 * (a * b) := Int.mul_assoc 2 a b
     have e3 : b * (2 * a) = 2 * (a * b) := by ac_rfl
     rw [e1, e2, e3]
+    generalize a * a = AA
+    generalize a * b = AB
+    generalize b * b = BB
     omega
   rw [hsq]
   have h2_lhs : 2 * (2 * (a * a) - 3 * (a * b) + 2 * (b * b)) =
@@ -50,6 +59,9 @@ theorem fano_discriminant_seven_left (a b : Int) :
       simpa using this
     rw [k1, k2, k3]
   rw [h2_lhs]
+  generalize a * a = AA
+  generalize a * b = AB
+  generalize b * b = BB
   omega
 
 theorem fano_discriminant_seven_right (a b : Int) :
