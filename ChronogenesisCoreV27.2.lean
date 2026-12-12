@@ -83,7 +83,7 @@ def octMulBasis (i j : OctBasis) : Int × OctBasis :=
     let b := j.val - 1
     let c := ((a + 1) ^^^ (b + 1)) - 1
     let sgn : Int :=
-      if (b == (a + 1) % 7) || (b == (a + 3) % 7) || (a == (b + 2) % 7) then 1 else -1
+      if (b == (a + 1) % 7) || (b == (a + 2) % 7) || (b == (a + 4) % 7) then 1 else -1
     (sgn, ⟨(c + 1) % stateSpaceCard, Nat.mod_lt _ (by decide)⟩)
 
 def octMulSigned (x y : Int × OctBasis) : Int × OctBasis :=
@@ -190,20 +190,23 @@ theorem unique_friction_quantum_threshold :
   · intro eps heps
     have hdiag : mulSym eps eps eps = eps * eps := by
       dsimp [mulSym, absDiff]
-      rw [if_pos (Nat.le_refl eps), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+      rw [ite_self, Nat.sub_self, Nat.mul_zero, Nat.add_zero]
     rw [hdiag]
     constructor
     · intro h
-      match eps with
-      | 0 => omega
-      | 1 => omega
-      | 2 => rfl
-      | k + 3 =>
-        have hsq : (k + 3) * (k + 3) ≥ 3 * 3 := Nat.mul_le_mul (by omega) (by omega)
+      have hne1 : eps ≠ 1 := by
+        intro h1
+        rw [h1] at h
+        contradiction
+      have hlt3 : eps < 3 := by
+        by_contra hge3
+        have h1 : 3 ≤ eps := by omega
+        have hsq : 3 * 3 ≤ eps * eps := Nat.mul_le_mul h1 h1
         omega
+      omega
     · intro h
       rw [h]
-      decide
+      rfl
   · intro u v huv
     change mulSym 2 (u + 2) (v + 2) = u * (v + 4) + 4
     have h := mulSym_shift_ge (eps := 2) (a := u + 2) (b := v + 2) (by omega) (by omega)
