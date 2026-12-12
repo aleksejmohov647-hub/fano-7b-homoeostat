@@ -165,7 +165,6 @@ instance (n : Nat) [NeZero n] : DecidableEq (QuotientZeroN n) := fun x y =>
 def qDist (n : Nat) : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
   Quotient.lift₂ (fun f g => Quotient.mk (zeroSetoid n) (.dist f g))
     (fun _ _ _ _ h1 h2 => @Quotient.sound ZeroForm (zeroSetoid n) _ _ (ZeroEqN.dist_cong h1 h2))
-
 theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
     qDist n (qDist n (qDist n (pureZero n) (pureZero n)) (pureZero n)) (pureZero n) ≠
     qDist n (qDist n (pureZero n) (pureZero n)) (qDist n (pureZero n) (pureZero n)) := by
@@ -176,8 +175,8 @@ theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
          ((ZeroForm.dist (.dist .zero .zero) (.dist .zero .zero)).evalN n).val at hval
   have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
   have h2 : 2 % n = 2 := Nat.mod_eq_of_lt (by omega)
-  dsimp [ZeroForm.evalN] at hval
-  rw [h1] at hval
+  simp only [ZeroForm.evalN, h1, h2] at hval
   simp [h1, h2] at hval
 
 end ChronogenesisKernel.M01
+
