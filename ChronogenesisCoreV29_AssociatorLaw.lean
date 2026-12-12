@@ -36,8 +36,9 @@ theorem associator_closed_form_ordered (a b c : Nat)
   have h_ac_bc : a * c ≥ b * c := Nat.mul_le_mul_right c hab
   have h_ab_ac : a * b ≥ a * c := Nat.mul_le_mul_left a hbc
   have h_ab_2b : a * b ≥ 2 * b := by
-    rw [Nat.mul_comm a b]
-    exact Nat.mul_le_mul_left b (by omega)
+    rw [Nat.mul_comm a b, Nat.mul_comm 2 b]
+    have ha2 : a ≥ 2 := by omega
+    exact Nat.mul_le_mul_left b ha2
   have h_lhs1 : (a * b + 2 * (a - b)) * c = a * (b * c) + (2 * (a * c) - 2 * (b * c)) := by
     rw [Nat.add_mul, hP, Nat.mul_sub_left_distrib, Nat.sub_mul]
     have e1 : 2 * a * c = 2 * (a * c) := Nat.mul_assoc 2 a c
