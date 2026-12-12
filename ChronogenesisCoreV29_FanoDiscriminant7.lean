@@ -18,16 +18,11 @@ theorem quadMagma_poly_form (a b : Int) :
   have hsq : (a - b) * (a - b) = a * a - 2 * (a * b) + b * b := by
     rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
     have e1 : b * a = a * b := Int.mul_comm b a
-    have e2 : 2 * (a * b) = a * b + a * b := by
-      have : (2 : Int) * (a * b) = (1 + 1) * (a * b) := rfl
-      rw [this, Int.add_mul, Int.one_mul]
     rw [e1]
     omega
   rw [hsq]
   omega
 
--- Фундаментальное тождество дискриминанта -7 (порядок плоскости Фано PG(2,2)):
--- 2 * (a ⋄_2 b) = (2a - b)^2 + 7b^2
 theorem fano_discriminant_seven_left (a b : Int) :
     2 * quadMagma a b = (2 * a - b) * (2 * a - b) + 7 * (b * b) := by
   rw [quadMagma_poly_form]
@@ -41,6 +36,20 @@ theorem fano_discriminant_seven_left (a b : Int) :
     rw [e1, e2, e3]
     omega
   rw [hsq]
+  have h2_lhs : 2 * (2 * (a * a) - 3 * (a * b) + 2 * (b * b)) =
+      4 * (a * a) - 6 * (a * b) + 4 * (b * b) := by
+    rw [Int.mul_add, Int.mul_sub]
+    have k1 : 2 * (2 * (a * a)) = 4 * (a * a) := by
+      have : 2 * (2 * (a * a)) = (2 * 2) * (a * a) := (Int.mul_assoc 2 2 _).symm
+      simpa using this
+    have k2 : 2 * (3 * (a * b)) = 6 * (a * b) := by
+      have : 2 * (3 * (a * b)) = (2 * 3) * (a * b) := (Int.mul_assoc 2 3 _).symm
+      simpa using this
+    have k3 : 2 * (2 * (b * b)) = 4 * (b * b) := by
+      have : 2 * (2 * (b * b)) = (2 * 2) * (b * b) := (Int.mul_assoc 2 2 _).symm
+      simpa using this
+    rw [k1, k2, k3]
+  rw [h2_lhs]
   omega
 
 theorem fano_discriminant_seven_right (a b : Int) :
