@@ -1,13 +1,10 @@
-set_option maxRecDepth 2000000
-set_option maxHeartbeats 4000000
-
 namespace ChronogenesisKernel.M01
 
 inductive FormN : Type
   | zero : FormN
   | step : FormN → FormN
   | add  : FormN → FormN → FormN
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def iterStep : Nat → FormN → FormN
   | 0, f => f
@@ -141,7 +138,7 @@ def qElem (n : Nat) (k : Nat) : QuotientN n :=
 theorem qElem_toFin (n : Nat) [NeZero n] (k : Fin n) :
     (qElem n k.val).toFin n = k := by
   apply Fin.ext
-  dsimp [qElem, QuotientN.toFin]
+  change ((iterStep k.val .zero).evalN n).val = k.val
   rw [evalN_iterStep]
   simp [FormN.evalN, Nat.mod_eq_of_lt k.isLt]
 
@@ -195,12 +192,20 @@ theorem bool_limit_equiv :
     (∀ x : QuotientN 2, boolToQuotient2 (quotient2ToBool x) = x) := by
   refine ⟨?_, ?_⟩
   · intro b
-    cases b <;> rfl
+    cases b
+    · have h0 : (qElem 2 0).toFin 2 = ⟨0, by decide⟩ := qElem_toFin 2 ⟨0, by decide⟩
+      simp [boolToQuotient2, quotient2ToBool, h0]
+    · have h1 : (qElem 2 1).toFin 2 = ⟨1, by decide⟩ := qElem_toFin 2 ⟨1, by decide⟩
+      simp [boolToQuotient2, quotient2ToBool, h1]
   · intro x
     rcases (quotientN_classification 2).2 x with ⟨⟨k, hk⟩, rfl⟩
     match k, hk with
-    | 0, _ => rfl
-    | 1, _ => rfl
+    | 0, _ =>
+      have h0 : (qElem 2 0).toFin 2 = ⟨0, by decide⟩ := qElem_toFin 2 ⟨0, by decide⟩
+      simp [quotient2ToBool, boolToQuotient2, h0]
+    | 1, _ =>
+      have h1 : (qElem 2 1).toFin 2 = ⟨1, by decide⟩ := qElem_toFin 2 ⟨1, by decide⟩
+      simp [quotient2ToBool, boolToQuotient2, h1]
 
 def isMarked (n : Nat) [NeZero n] (x : QuotientN n) : Bool :=
   (x.toFin n).val != 0
@@ -222,15 +227,5 @@ theorem isMarked_vacuum_dichotomy (n : Nat) [NeZero n] (x : QuotientN n) :
     have h0 : (qElem n 0).toFin n = ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ :=
       qElem_toFin n ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩
     simp [isMarked, h0]
-
-abbrev State6 := QuotientN 6
-abbrev State7 := QuotientN 7
-abbrev State8 := QuotientN 8
-
-theorem cert_states_6_7_8 :
-    (∀ f g : FormN, FormEqN 6 f g ↔ f.evalN 6 = g.evalN 6) ∧
-    (∀ f g : FormN, FormEqN 7 f g ↔ f.evalN 7 = g.evalN 7) ∧
-    (∀ f g : FormN, FormEqN 8 f g ↔ f.evalN 8 = g.evalN 8) :=
-  ⟨(block01_master 6).2.2, (block01_master 7).2.2, (block01_master 8).2.2⟩
 
 end ChronogenesisKernel.M01
