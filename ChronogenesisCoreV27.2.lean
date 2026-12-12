@@ -167,19 +167,25 @@ theorem mulSym_shift_ge {eps a b : Nat} (hab : a ≥ b) (hae : a ≥ eps) :
     mulSym eps a b = (a - eps) * (b + eps) + eps * eps := by
   dsimp [mulSym]
   rw [absDiff_of_ge hab]
-  have hL : eps * (a - b) = eps * a - eps * b := Nat.mul_sub_left_distrib eps a b
-  have e1 : (a - eps) * (b + eps) = a * (b + eps) - eps * (b + eps) :=
-    Nat.sub_mul a eps (b + eps)
-  have e2 : a * (b + eps) = a * b + a * eps := Nat.mul_add a b eps
-  have e3 : eps * (b + eps) = eps * b + eps * eps := Nat.mul_add eps b eps
-  have e4 : eps * a = a * eps := Nat.mul_comm eps a
-  have hge1 : eps * eps ≤ a * eps := Nat.mul_le_mul_right eps hae
-  have hge2 : eps * b ≤ a * eps := by
-    have h1 : eps * b ≤ eps * a := Nat.mul_le_mul_left eps hab
-    rw [e4] at h1
-    exact h1
-  rw [hL, e4, e1, e2, e3]
-  omega
+  have hge1 : eps * b ≤ a * eps := by
+    calc eps * b ≤ eps * a := Nat.mul_le_mul_left eps hab
+      _ = a * eps := Nat.mul_comm eps a
+  have hge2 : eps * b + eps * eps ≤ a * b + a * eps := by
+    have h0 : eps * (b + eps) ≤ a * (b + eps) := Nat.mul_le_mul_right (b + eps) hae
+    rw [Nat.mul_add a b eps, Nat.mul_add eps b eps] at h0
+    exact h0
+  calc a * b + eps * (a - b)
+      = a * b + (eps * a - eps * b) := by rw [Nat.mul_sub_left_distrib]
+    _ = a * b + (a * eps - eps * b) := by rw [Nat.mul_comm eps a]
+    _ = (a * b + a * eps) - eps * b := (Nat.add_sub_assoc hge1 (a * b)).symm
+    _ = ((a * b + a * eps) + eps * eps) - (eps * b + eps * eps) :=
+          (Nat.add_sub_add_right (a * b + a * eps) (eps * eps) (eps * b)).symm
+    _ = ((a * b + a * eps) - (eps * b + eps * eps)) + eps * eps :=
+          Nat.sub_add_comm hge2
+    _ = (a * (b + eps) - eps * (b + eps)) + eps * eps := by
+          rw [← Nat.mul_add a b eps, ← Nat.mul_add eps b eps]
+    _ = (a - eps) * (b + eps) + eps * eps := by
+          rw [← Nat.sub_mul a eps (b + eps)]
 
 theorem unique_friction_quantum_threshold :
     (∀ eps : Nat, eps ≥ 1 → (mulSym eps eps eps = 4 ↔ eps = 2)) ∧
@@ -188,7 +194,8 @@ theorem unique_friction_quantum_threshold :
   · intro eps heps
     dsimp [mulSym, absDiff]
     split
-    · constructor
+    · rw [Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+      constructor
       · intro h
         match eps with
         | 0 => omega
