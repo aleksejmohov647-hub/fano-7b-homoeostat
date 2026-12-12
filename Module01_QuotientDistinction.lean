@@ -93,7 +93,8 @@ theorem genZero_mod (n : Nat) [NeZero n] (k : Nat) : ZeroEqN n (genZero k) (genZ
   | zero => simp; exact ZeroEqN.refl _
   | succ q ih =>
     have h1 : n * (q + 1) + r = (n * q + r) + n := by omega
-    rw [h1]; exact ZeroEqN.trans (genZero_add_n n (n * q + r)) ih
+    rw [h1, Nat.add_mod_right]; exact ZeroEqN.trans (genZero_add_n n (n * q + r)) ih
+
 theorem dist_genZero_genZero (n : Nat) [NeZero n] (a b : Nat) :
     ZeroEqN n (.dist (genZero a) (genZero b)) (genZero (((ZeroForm.dist (genZero a) (genZero b)).evalN n).val)) := by
   have hcongr := ZeroEqN.dist_cong (genZero_mod n a) (genZero_mod n b)
@@ -106,29 +107,41 @@ theorem dist_genZero_genZero (n : Nat) [NeZero n] (a b : Nat) :
   cases ra with
   | zero =>
     cases rb with
-    | zero => simp [genZero, ZeroForm.evalN]; exact ZeroEqN.symm (genZero_mod n 1)
+    | zero =>
+      have hval : ((ZeroForm.dist (genZero 0) (genZero 0)).evalN n).val = 1 % n := by
+        simp [genZero, ZeroForm.evalN]
+      rw [hval]
+      exact ZeroEqN.symm (genZero_mod n 1)
     | succ rb =>
-      simp [genZero, ZeroForm.evalN, evalN_genZero]
       have hrb : (rb + 1) % n = rb + 1 := Nat.mod_eq_of_lt hb_lt
-      simp [hrb]
-      by_cases h0 : rb + 1 = 0
-      · omega
-      · simp [h0]; exact ZeroEqN.left_zero_succ rb
+      have h0 : rb + 1 ≠ 0 := by omega
+      have hval : ((ZeroForm.dist (genZero 0) (genZero (rb + 1))).evalN n).val = rb + 1 := by
+        dsimp [ZeroForm.evalN]
+        rw [evalN_genZero, evalN_genZero]
+        simp [hrb, h0]
+      rw [hval]
+      exact ZeroEqN.left_zero_succ rb
   | succ ra =>
     induction rb with
     | zero =>
-      simp [genZero, ZeroForm.evalN, evalN_genZero]
       have hra : (ra + 1) % n = ra + 1 := Nat.mod_eq_of_lt ha_lt
-      simp [hra]
-      by_cases h0 : ra + 1 = 0
-      · omega
-      · simp [h0]; exact ZeroEqN.refl _
+      have h0 : ra + 1 ≠ 0 := by omega
+      have hval : ((ZeroForm.dist (genZero (ra + 1)) (genZero 0)).evalN n).val = ra + 1 := by
+        dsimp [ZeroForm.evalN]
+        rw [evalN_genZero, evalN_genZero]
+        simp [hra, h0]
+      rw [hval]
+      exact ZeroEqN.refl _
     | succ rb ihb =>
       have hb_lt' : rb < n := by omega
       have hstep := ZeroEqN.right_step (ra + 1) rb
       have hval : ((ZeroForm.dist (genZero (ra + 1)) (genZero (rb + 1))).evalN n).val =
                   (((ZeroForm.dist (genZero (ra + 1)) (genZero rb)).evalN n).val + 1) % n := by
-        simpa [genZero, ZeroForm.evalN] using congrArg Fin.val (zeroEqN_sound n hstep)
+        have hs := congrArg Fin.val (zeroEqN_sound n hstep)
+        dsimp [ZeroForm.evalN] at hs
+        by_cases hz : ((ZeroForm.dist (genZero (ra + 1)) (genZero rb)).evalN n).val = 0
+        · simp [hz] at hs ⊢; exact hs
+        · simp [hz] at hs ⊢; exact hs
       rw [hval]; refine ZeroEqN.trans hstep ?_
       refine ZeroEqN.trans (ZeroEqN.dist_cong (ihb hb_lt') (ZeroEqN.refl .zero)) ?_
       exact genZero_mod n (((ZeroForm.dist (genZero (ra + 1)) (genZero rb)).evalN n).val + 1)
@@ -165,6 +178,15 @@ instance (n : Nat) [NeZero n] : DecidableEq (QuotientZeroN n) := fun x y =>
 def qDist (n : Nat) : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
   Quotient.lift₂ (fun f g => Quotient.mk (zeroSetoid n) (.dist f g))
     (fun _ _ _ _ h1 h2 => @Quotient.sound ZeroForm (zeroSetoid n) _ _ (ZeroEqN.dist_cong h1 h2))
+
+theorem zero_generation_completeness (n : Nat) [NeZero n] :
+    (∀ x : QuotientZeroN n, ∃ k : Fin n, x = Quotient.mk (zeroSetoid n) (genZero k.val)) ∧
+    (∀ f g : ZeroForm, ZeroEqN n f g ↔ f.evalN n = g.evalN n) := by
+  refine ⟨(quotientZeroN_classification n).2, fun f g => ⟨zeroEqN_sound n, fun heval => ?_⟩⟩
+  have hq : (Quotient.mk (zeroSetoid n) f : QuotientZeroN n) = Quotient.mk (zeroSetoid n) g :=
+    (quotientZeroN_eq_iff n _ _).mpr heval
+  exact @Quotient.exact ZeroForm (zeroSetoid n) f g hq
+
 theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
     qDist n (qDist n (qDist n (pureZero n) (pureZero n)) (pureZero n)) (pureZero n) ≠
     qDist n (qDist n (pureZero n) (pureZero n)) (qDist n (pureZero n) (pureZero n)) := by
@@ -175,7 +197,7 @@ theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
          ((ZeroForm.dist (.dist .zero .zero) (.dist .zero .zero)).evalN n).val at hval
   have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
   have h2 : 2 % n = 2 := Nat.mod_eq_of_lt (by omega)
-  simp only [ZeroForm.evalN, h1, h2] at hval
+  simp only [ZeroForm.evalN] at hval
   simp [h1, h2] at hval
 
 end ChronogenesisKernel.M01
