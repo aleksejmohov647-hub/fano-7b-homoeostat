@@ -249,14 +249,11 @@ theorem circ7_mass_conv (a b : Circ7) :
 
 /-- 7. Точное квадратичное минимальное уравнение оператора Зингера на плоскости Фано:
     `K̂₄₅²(v) + 1982 v = 89 K̂₄₅(v) + 2 (J ⋆ v)`. -/
-theorem singerCalibOp_quadratic_identity (v : Circ7) :
-    Circ7.add (singerCalibOp (singerCalibOp v)) (Circ7.scale 1982 v) =
-      Circ7.add (Circ7.scale 89 (singerCalibOp v))
-        (Circ7.scale 2 (Circ7.conv allOnesCirc7 v)) := by
-  cases v with | mk v0 v1 v2 v3 v4 v5 v6 =>
-  dsimp only [singerCalibOp, fanoSingersCirc7, allOnesCirc7, Circ7.add, Circ7.scale,
-    Circ7.conv, Circ7.ofFn, Circ7.get]
-  congr 1 <;> (simp only [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]; omega)
+theorem singerCalibOp_quadratic_basis (i : Fin 7) :
+    Circ7.add (singerCalibOp (singerCalibOp (Circ7.basis i))) (Circ7.scale 1982 (Circ7.basis i)) =
+      Circ7.add (Circ7.scale 89 (singerCalibOp (Circ7.basis i)))
+        (Circ7.scale 2 (Circ7.conv allOnesCirc7 (Circ7.basis i))) := by
+  revert i; decide
 
 /-- 8. Теорема о сохранении массы и факторе асимметрии `χ = 48 / 45 = 16 / 15`. -/
 theorem circ7_singer_time_asymmetry (k : Fin 7) :
