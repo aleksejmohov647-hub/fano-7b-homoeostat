@@ -64,7 +64,10 @@ theorem normN_genZero (n k : Nat) : (genZero k).normN n = k % n := by
         simp only [genZero, ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
       rw [h1, ih]
       by_cases hn0 : n = 0
-      · subst hn0; simp only [opN, Nat.mod_zero, beq_iff_eq, ↓reduceIte]; omega
+      · subst hn0
+        have h10 : (1 : Nat) ≠ 0 := by omega
+        simp only [opN, Nat.mod_zero, beq_iff_eq, h10, ↓reduceIte]
+        omega
       · by_cases hn1 : n = 1
         · subst hn1; simp only [opN, Nat.mod_one]
         · have h1n : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
@@ -185,15 +188,14 @@ theorem fano_circulant_incidence_identity :
 /-- 5. Дефект линейного сдвига на нулевом классе:
     в линейном циркулянте сдвиг нулевого базисного вектора на `1` (`conv idCirc7 (basis 1)`)
     совпадает с генерацией из чистого нуля `quotDist7 pureZero7 pureZero7`,
-    но для любого ненулевого класса `k ≠ 0` чистого нуля `pureZero7` действует как нейтральный
+    но для любого ненулевого класса `k ≠ 0` чистый нуль `pureZero7` действует как нейтральный
     элемент (`quotDist7 pureZero7 x = x`), нарушая линейность сдвига. -/
 theorem circ7_zero_generator_vs_neutral :
     quotient7ToCirc7 (quotDist7 pureZero7 pureZero7) = Circ7.conv idCirc7 (Circ7.basis 1) ∧
     ∀ (k : Fin 7), k ≠ 0 →
       quotient7ToCirc7 (quotDist7 pureZero7 (zElem 7 k.val)) = quotient7ToCirc7 (zElem 7 k.val) := by
   constructor
-  · apply Quotient.sound |> fun _ => ?_
-    have h00 : quotDist7 pureZero7 pureZero7 = zElem 7 1 := by
+  · have h00 : quotDist7 pureZero7 pureZero7 = zElem 7 1 := by
       apply Quotient.sound
       apply Fin.ext
       change opN 7 0 0 = (genZero 1).normN 7
