@@ -1,4 +1,5 @@
 set_option maxHeartbeats 2000000
+set_option maxRecDepth 2000000
 
 namespace ChronogenesisCoreV27_Part2
 
@@ -192,22 +193,22 @@ theorem unique_friction_quantum_threshold :
     (∀ u v : Nat, u ≥ v → obsMul (u + 2) (v + 2) = u * (v + 4) + 4) := by
   refine ⟨?_, ?_⟩
   · intro eps heps
-    dsimp [mulSym, absDiff]
-    split
-    · rw [Nat.sub_self, Nat.mul_zero, Nat.add_zero]
-      constructor
-      · intro h
-        match eps with
-        | 0 => omega
-        | 1 => omega
-        | 2 => rfl
-        | k + 3 =>
-          have hsq : (k + 3) * (k + 3) ≥ 3 * 3 := Nat.mul_le_mul (by omega) (by omega)
-          omega
-      · intro h
-        rw [h]
-        decide
-    · omega
+    have hdiag : mulSym eps eps eps = eps * eps := by
+      dsimp [mulSym, absDiff]
+      split <;> omega
+    rw [hdiag]
+    constructor
+    · intro h
+      match eps with
+      | 0 => omega
+      | 1 => omega
+      | 2 => rfl
+      | k + 3 =>
+        have hsq : (k + 3) * (k + 3) ≥ 3 * 3 := Nat.mul_le_mul (by omega) (by omega)
+        omega
+    · intro h
+      rw [h]
+      decide
   · intro u v huv
     change mulSym 2 (u + 2) (v + 2) = u * (v + 4) + 4
     have h := mulSym_shift_ge (eps := 2) (a := u + 2) (b := v + 2) (by omega) (by omega)
