@@ -135,7 +135,7 @@ theorem zeroEqN_norm_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n 
       have heq : a + 1 + b = 1 + (a + b) := by omega
       rw [heq, Nat.add_mod 1 (a + b) n]
       symm
-      rw [Nat.add_mod 1 ((a + b) % n) n, Nat.mod_mod]
+      rw [Nat.mod_mod, Nat.add_mod 1 ((a + b) % n) n, Nat.mod_mod]
   | dist_cong _ _ ih1 ih2 => simp only [ZeroForm.normN, ih1, ih2]
 
 theorem zeroEqN_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n f g) :
