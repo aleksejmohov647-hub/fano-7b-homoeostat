@@ -50,12 +50,12 @@ def sedMulBasis (p q : SedBasis) : Int × SedBasis :=
       (-s * octConjSign q0, ⟨idx.val, by omega⟩)
 
 theorem sedenion_zero_divisor_proof :
-    let m3_6   := sedMulBasis 3 6
-    let m3_15  := sedMulBasis 3 15
-    let m10_6  := sedMulBasis 10 6
-    let m10_15 := sedMulBasis 10 15
-    (m3_6.2 = m10_15.2 ∧ m3_6.1 - m10_15.1 = 0) ∧
-    (m10_6.2 = m3_15.2 ∧ m10_6.1 - m3_15.1 = 0) := by
+    let m6_3   := sedMulBasis 6 3
+    let m6_15  := sedMulBasis 6 15
+    let m13_3  := sedMulBasis 13 3
+    let m13_15 := sedMulBasis 13 15
+    (m6_3.2 = m13_15.2 ∧ m6_3.1 + m13_15.1 = 0) ∧
+    (m13_3.2 = m6_15.2 ∧ m13_3.1 + m6_15.1 = 0) := by
   decide
 
 end ChronogenesisCoreV27_Block5
