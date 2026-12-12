@@ -67,7 +67,12 @@ theorem associator_closed_form_ordered (a b c : Nat)
       have : 2 * b * 3 = (2 * 3) * b := by ac_rfl
       simpa using this
     rw [m1, m2, m3, m4]
-  simp only [h_lin1, h_lin2, h_lin3, h_lin4, h_sub_ab, h_sub_bc]
+  rw [h_lin1]
+  rw [h_lin2]
+  rw [h_lin3]
+  rw [h_lin4]
+  rw [h_sub_ab]
+  rw [h_sub_bc] at h_dom' ⊢
   have h_ac_bc : 2 * (a * c) ≥ 2 * (b * c) :=
     Nat.mul_le_mul_left 2 (Nat.mul_le_mul_right c hab)
   have h_ab_ac : 2 * (a * b) ≥ 2 * (a * c) :=
@@ -76,10 +81,10 @@ theorem associator_closed_form_ordered (a b c : Nat)
     have p1 : 4 * (a * c) ≥ 4 * (b * c) :=
       Nat.mul_le_mul_left 4 (Nat.mul_le_mul_right c hab)
     omega
-  generalize a * b * c = P at *
-  generalize a * b = AB at *
-  generalize b * c = BC at *
-  generalize a * c = AC at *
+  generalize a * b * c = P at h_dom' ⊢
+  generalize a * b = AB at h_ab_ac ⊢
+  generalize b * c = BC at h_dom' h_ac_bc h_4ac ⊢
+  generalize a * c = AC at h_ac_bc h_ab_ac h_4ac ⊢
   omega
 
 end ChronogenesisCoreV29_AssociatorLaw
