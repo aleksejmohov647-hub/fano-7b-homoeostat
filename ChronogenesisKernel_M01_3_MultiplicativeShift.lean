@@ -100,8 +100,6 @@ theorem toFin_zElem (n : Nat) [NeZero n] (x : QuotientZeroN n) :
   | zero => exact Nat.zero_mod n
   | dist a b => exact Nat.mod_mod _ n
 
-/-! ### Индуцированное сдвинутое умножение, диагональные квадраты и калибровочные законы -/
-
 /-- Симметричная разность на натуральных числах `|a - b|`. -/
 def natAbsDiff (a b : Nat) : Nat := (a - b) + (b - a)
 
@@ -204,20 +202,20 @@ theorem quotMulShift_one_affine (n : Nat) [NeZero n] (eps : QuotientZeroN n)
     have hdiff : (1 - x.val) + (x.val - 1) = x.val - 1 := by omega
     rw [hdiff, Nat.one_mul, Nat.mod_mod]
     congr 1
-    set e := (QuotientZeroN.toFin n eps).val
+    generalize (QuotientZeroN.toFin n eps).val = e
     have hmul : (e + 1) * x.val = e * x.val + x.val := by
       rw [Nat.add_mul, Nat.one_mul]
     have he_le : e ≤ e * x.val := Nat.le_mul_of_pos_right e (by omega)
     rw [hmul, Nat.mul_sub]
     omega
 
-/-- 7. Неассоциативность сдвинутого умножения на 7-элементном носителе Фано (`n = 7`)
-    и 12-фазовом носителе (`n = 12`) при каноническом кванте связи `ε = 2`. -/
+/-- 7. Неассоциативность сдвинутого умножения на 7-элементном носителе Фано (`n = 7`, тройка `(2, 3, 4)`)
+    и 12-фазовом носителе (`n = 12`, тройка `(1, 2, 3)`) при каноническом кванте связи `ε = 2`. -/
 theorem nonassociativity_on_fano7_and_phase12 :
     (quotMulShift 7 (zElem 7 2) (quotMulShift 7 (zElem 7 2) (zElem 7 2) (zElem 7 3)) (zElem 7 4) ≠
      quotMulShift 7 (zElem 7 2) (zElem 7 2) (quotMulShift 7 (zElem 7 2) (zElem 7 3) (zElem 7 4))) ∧
-    (quotMulShift 12 (zElem 12 2) (quotMulShift 12 (zElem 12 2) (zElem 12 2) (zElem 12 3)) (zElem 12 4) ≠
-     quotMulShift 12 (zElem 12 2) (zElem 12 2) (quotMulShift 12 (zElem 12 2) (zElem 12 3) (zElem 12 4))) := by
+    (quotMulShift 12 (zElem 12 2) (quotMulShift 12 (zElem 12 2) (zElem 12 1) (zElem 12 2)) (zElem 12 3) ≠
+     quotMulShift 12 (zElem 12 2) (zElem 12 1) (quotMulShift 12 (zElem 12 2) (zElem 12 2) (zElem 12 3))) := by
   constructor
   · intro h
     have hv := congrArg (QuotientZeroN.toFin 7) h
