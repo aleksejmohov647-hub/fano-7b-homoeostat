@@ -1,231 +1,190 @@
 namespace ChronogenesisKernel.M01
 
-inductive FormN : Type
-  | zero : FormN
-  | step : FormN → FormN
-  | add  : FormN → FormN → FormN
-  deriving DecidableEq
+inductive ZeroForm | zero | dist (f g : ZeroForm) deriving DecidableEq
 
-def iterStep : Nat → FormN → FormN
-  | 0, f => f
-  | k + 1, f => .step (iterStep k f)
+def genZero : Nat → ZeroForm
+  | 0 => .zero
+  | k + 1 => .dist (genZero k) .zero
 
-inductive FormEqN (n : Nat) : FormN → FormN → Prop
-  | refl (f : FormN) : FormEqN n f f
-  | symm {f g : FormN} : FormEqN n f g → FormEqN n g f
-  | trans {f g h : FormN} : FormEqN n f g → FormEqN n g h → FormEqN n f h
-  | cycle (f : FormN) : FormEqN n (iterStep n f) f
-  | add_zero (f : FormN) : FormEqN n (.add f .zero) f
-  | add_step (f g : FormN) : FormEqN n (.add f (.step g)) (.step (.add f g))
-  | add_comm (f g : FormN) : FormEqN n (.add f g) (.add g f)
-  | add_assoc (f g h : FormN) : FormEqN n (.add (.add f g) h) (.add f (.add g h))
-  | step_cong {f g : FormN} : FormEqN n f g → FormEqN n (.step f) (.step g)
-  | add_cong {f₁ f₂ g₁ g₂ : FormN} :
-      FormEqN n f₁ f₂ → FormEqN n g₁ g₂ → FormEqN n (.add f₁ g₁) (.add f₂ g₂)
+inductive ZeroEqN (n : Nat) : ZeroForm → ZeroForm → Prop
+  | refl (f) : ZeroEqN n f f
+  | symm {f g} : ZeroEqN n f g → ZeroEqN n g f
+  | trans {f g h} : ZeroEqN n f g → ZeroEqN n g h → ZeroEqN n f h
+  | cycle : ZeroEqN n (genZero n) .zero
+  | left_zero_succ (k : Nat) : ZeroEqN n (.dist .zero (genZero (k + 1))) (genZero (k + 1))
+  | right_step (a b : Nat) :
+      ZeroEqN n (.dist (genZero a) (genZero (b + 1))) (.dist (.dist (genZero a) (genZero b)) .zero)
+  | dist_cong {f₁ f₂ g₁ g₂} :
+      ZeroEqN n f₁ f₂ → ZeroEqN n g₁ g₂ → ZeroEqN n (.dist f₁ g₁) (.dist f₂ g₂)
 
-def formNSetoid (n : Nat) : Setoid FormN where
-  r := FormEqN n
-  iseqv := ⟨FormEqN.refl, FormEqN.symm, FormEqN.trans⟩
+def zeroSetoid (n : Nat) : Setoid ZeroForm := ⟨ZeroEqN n, ⟨ZeroEqN.refl, ZeroEqN.symm, ZeroEqN.trans⟩⟩
+abbrev QuotientZeroN (n : Nat) := Quotient (zeroSetoid n)
 
-abbrev QuotientN (n : Nat) := Quotient (formNSetoid n)
-
-def FormN.evalN (n : Nat) [NeZero n] : FormN → Fin n
+def ZeroForm.evalN (n : Nat) [NeZero n] : ZeroForm → Fin n
   | .zero => ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩
-  | .step f =>
-      ⟨((f.evalN n).val + 1) % n,
-        Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne n))⟩
-  | .add f g =>
-      ⟨((f.evalN n).val + (g.evalN n).val) % n,
-        Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne n))⟩
+  | .dist f g =>
+      let x := (f.evalN n).val
+      let y := (g.evalN n).val
+      let v := if x == 0 then (if y == 0 then 1 else y) else (x + y) % n
+      ⟨v % n, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne n))⟩
 
-theorem evalN_iterStep (n : Nat) [NeZero n] (k : Nat) (f : FormN) :
-    ((iterStep k f).evalN n).val = ((f.evalN n).val + k) % n := by
+theorem evalN_genZero (n : Nat) [NeZero n] (k : Nat) :
+    ((genZero k).evalN n).val = k % n := by
   induction k with
-  | zero =>
-    simp [iterStep]
-    exact (Nat.mod_eq_of_lt (f.evalN n).isLt).symm
+  | zero => simp [genZero, ZeroForm.evalN]
   | succ k ih =>
-    simp [iterStep, FormN.evalN, ih, Nat.add_mod, Nat.add_assoc]
-
-theorem formEqN_sound (n : Nat) [NeZero n] {f g : FormN} (h : FormEqN n f g) :
+    simp [genZero, ZeroForm.evalN, ih]
+    by_cases hk : k % n = 0 <;> simp [hk, Nat.add_mod]
+theorem zeroEqN_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n f g) :
     f.evalN n = g.evalN n := by
   induction h with
   | refl _ => rfl
   | symm _ ih => exact ih.symm
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | cycle f =>
-    apply Fin.ext
-    rw [evalN_iterStep]
-    simp [Nat.add_mod, Nat.mod_self, Nat.mod_eq_of_lt (f.evalN n).isLt]
-  | add_zero f =>
-    apply Fin.ext
-    simp [FormN.evalN, Nat.mod_eq_of_lt (f.evalN n).isLt]
-  | add_step f g =>
-    apply Fin.ext
-    simp [FormN.evalN, Nat.add_mod, Nat.add_assoc]
-  | add_comm f g =>
-    apply Fin.ext
-    simp [FormN.evalN, Nat.add_comm]
-  | add_assoc f g h =>
-    apply Fin.ext
-    simp [FormN.evalN, Nat.add_mod, Nat.add_assoc]
-  | step_cong _ ih =>
-    apply Fin.ext
-    simp [FormN.evalN, ih]
-  | add_cong _ _ ih1 ih2 =>
-    apply Fin.ext
-    simp [FormN.evalN, ih1, ih2]
+  | cycle => apply Fin.ext; rw [evalN_genZero]; simp [ZeroForm.evalN]
+  | left_zero_succ k =>
+    apply Fin.ext; simp [ZeroForm.evalN, evalN_genZero]
+    by_cases hk : (k + 1) % n = 0 <;> simp [hk, Nat.mod_mod]
+  | right_step a b =>
+    apply Fin.ext; simp [ZeroForm.evalN, evalN_genZero]
+    by_cases ha : a % n = 0
+    · simp [ha]
+      by_cases hb : b % n = 0
+      · have h1 : (b + 1) % n = 1 % n := by rw [Nat.add_mod, hb, Nat.zero_add]
+        simp [hb, h1, Nat.add_mod]
+      · have h1 : (b + 1) % n = (b % n + 1) % n := by rw [Nat.add_mod]
+        by_cases hb1 : (b + 1) % n = 0
+        · simp [hb, hb1] at h1 ⊢; omega
+        · simp [hb, hb1, h1, Nat.mod_mod]
+    · simp [ha]
+      by_cases hb : b % n = 0
+      · have h1 : (b + 1) % n = 1 % n := by rw [Nat.add_mod, hb, Nat.zero_add]
+        by_cases hb1 : (b + 1) % n = 0
+        · simp [hb, hb1] at h1 ⊢
+          have hn1 : n = 1 := by
+            by_cases hn : n = 1
+            · exact hn
+            · have : 1 % n = 1 := Nat.mod_eq_of_lt (by have := Nat.pos_of_ne_zero (NeZero.ne n); omega)
+              omega
+          subst hn1; simp
+        · simp [hb, hb1, h1, Nat.add_mod]
+      · by_cases hb1 : (b + 1) % n = 0
+        · simp [hb, hb1]
+          have : (a % n + (b + 1) % n) % n = ((a % n + b % n) % n + 1) % n := by
+            rw [← Nat.add_mod, Nat.add_assoc]; simp [Nat.add_mod]
+          rw [hb1] at this; exact this
+        · simp [hb, hb1]; rw [← Nat.add_mod, Nat.add_assoc]; simp [Nat.add_mod]
+  | dist_cong _ _ ih1 ih2 => apply Fin.ext; simp [ZeroForm.evalN, ih1, ih2]
 
-def QuotientN.toFin (n : Nat) [NeZero n] : QuotientN n → Fin n :=
-  Quotient.lift (FormN.evalN n) (fun _ _ h => formEqN_sound n h)
+def QuotientZeroN.toFin (n : Nat) [NeZero n] : QuotientZeroN n → Fin n :=
+  Quotient.lift (ZeroForm.evalN n) (fun _ _ h => zeroEqN_sound n h)
 
-def FormN.nf (n : Nat) [NeZero n] (f : FormN) : FormN :=
-  iterStep (f.evalN n).val .zero
+theorem genZero_add_n (n m : Nat) : ZeroEqN n (genZero (m + n)) (genZero m) := by
+  induction m with
+  | zero => simpa [genZero] using (ZeroEqN.cycle : ZeroEqN n (genZero n) .zero)
+  | succ m ih =>
+    have heq : m + 1 + n = (m + n) + 1 := by omega
+    rw [heq]; exact ZeroEqN.dist_cong ih (ZeroEqN.refl .zero)
 
-theorem iterStep_add_zero (n : Nat) (k : Nat) (f : FormN) :
-    FormEqN n (.add f (iterStep k .zero)) (iterStep k f) := by
-  induction k with
-  | zero => exact FormEqN.add_zero f
-  | succ k ih =>
-    exact FormEqN.trans (FormEqN.add_step f (iterStep k .zero)) (FormEqN.step_cong ih)
-
-theorem iterStep_iterStep (a b : Nat) (f : FormN) :
-    iterStep a (iterStep b f) = iterStep (a + b) f := by
-  induction a with
-  | zero => simp [iterStep]
-  | succ a ih =>
-    simp [iterStep, ih, Nat.succ_add]
-
-theorem iterStep_mod (n : Nat) [NeZero n] (k : Nat) (f : FormN) :
-    FormEqN n (iterStep k f) (iterStep (k % n) f) := by
+theorem genZero_mod (n : Nat) [NeZero n] (k : Nat) : ZeroEqN n (genZero k) (genZero (k % n)) := by
   have hdiv : k = n * (k / n) + k % n := (Nat.div_add_mod k n).symm
-  rw [hdiv]
-  generalize k / n = q
-  generalize k % n = r
+  rw [hdiv]; generalize k / n = q; generalize k % n = r
   induction q with
-  | zero => simp; exact FormEqN.refl _
+  | zero => simp; exact ZeroEqN.refl _
   | succ q ih =>
-    have hstep : n * (q + 1) + r = n + (n * q + r) := by omega
-    rw [hstep, ← iterStep_iterStep, Nat.add_mod_left]
-    exact FormEqN.trans (FormEqN.cycle (iterStep (n * q + r) f)) ih
+    have h1 : n * (q + 1) + r = (n * q + r) + n := by omega
+    rw [h1]; exact ZeroEqN.trans (genZero_add_n n (n * q + r)) ih
+theorem dist_genZero_genZero (n : Nat) [NeZero n] (a b : Nat) :
+    ZeroEqN n (.dist (genZero a) (genZero b)) (genZero (((ZeroForm.dist (genZero a) (genZero b)).evalN n).val)) := by
+  have hcongr := ZeroEqN.dist_cong (genZero_mod n a) (genZero_mod n b)
+  rw [congrArg Fin.val (zeroEqN_sound n hcongr)]
+  refine ZeroEqN.trans hcongr ?_
+  have ha_lt : a % n < n := Nat.mod_lt a (Nat.pos_of_ne_zero (NeZero.ne n))
+  have hb_lt : b % n < n := Nat.mod_lt b (Nat.pos_of_ne_zero (NeZero.ne n))
+  generalize a % n = ra at ha_lt ⊢
+  generalize b % n = rb at hb_lt ⊢
+  cases ra with
+  | zero =>
+    cases rb with
+    | zero => simp [genZero, ZeroForm.evalN]; exact ZeroEqN.symm (genZero_mod n 1)
+    | succ rb =>
+      simp [genZero, ZeroForm.evalN, evalN_genZero]
+      have hrb : (rb + 1) % n = rb + 1 := Nat.mod_eq_of_lt hb_lt
+      simp [hrb]
+      by_cases h0 : rb + 1 = 0
+      · omega
+      · simp [h0]; exact ZeroEqN.left_zero_succ rb
+  | succ ra =>
+    induction rb with
+    | zero =>
+      simp [genZero, ZeroForm.evalN, evalN_genZero]
+      have hra : (ra + 1) % n = ra + 1 := Nat.mod_eq_of_lt ha_lt
+      simp [hra]
+      by_cases h0 : ra + 1 = 0
+      · omega
+      · simp [h0]; exact ZeroEqN.refl _
+    | succ rb ihb =>
+      have hb_lt' : rb < n := by omega
+      have hstep := ZeroEqN.right_step (ra + 1) rb
+      have hval : ((ZeroForm.dist (genZero (ra + 1)) (genZero (rb + 1))).evalN n).val =
+                  (((ZeroForm.dist (genZero (ra + 1)) (genZero rb)).evalN n).val + 1) % n := by
+        simpa [genZero, ZeroForm.evalN] using congrArg Fin.val (zeroEqN_sound n hstep)
+      rw [hval]; refine ZeroEqN.trans hstep ?_
+      refine ZeroEqN.trans (ZeroEqN.dist_cong (ihb hb_lt') (ZeroEqN.refl .zero)) ?_
+      exact genZero_mod n (((ZeroForm.dist (genZero (ra + 1)) (genZero rb)).evalN n).val + 1)
 
-theorem formN_nf_sound (n : Nat) [NeZero n] : ∀ f : FormN, FormEqN n f (FormN.nf n f)
-  | .zero => FormEqN.refl .zero
-  | .step f => by
-    have ih := formN_nf_sound n f
-    have h1 : FormEqN n (.step f) (.step (iterStep (f.evalN n).val .zero)) :=
-      FormEqN.step_cong ih
-    have h2 : iterStep ((f.evalN n).val + 1) .zero = .step (iterStep (f.evalN n).val .zero) := rfl
-    dsimp [FormN.nf, FormN.evalN]
-    rw [← h2] at h1
-    exact FormEqN.trans h1 (iterStep_mod n ((f.evalN n).val + 1) .zero)
-  | .add f g => by
-    have ihf := formN_nf_sound n f
-    have ihg := formN_nf_sound n g
-    have h1 : FormEqN n (.add f g) (.add (iterStep (f.evalN n).val .zero) (iterStep (g.evalN n).val .zero)) :=
-      FormEqN.add_cong ihf ihg
-    have h2 : FormEqN n
-        (.add (iterStep (f.evalN n).val .zero) (iterStep (g.evalN n).val .zero))
-        (iterStep (g.evalN n).val (iterStep (f.evalN n).val .zero)) :=
-      iterStep_add_zero n (g.evalN n).val (iterStep (f.evalN n).val .zero)
-    rw [iterStep_iterStep, Nat.add_comm] at h2
-    dsimp [FormN.nf, FormN.evalN]
-    exact FormEqN.trans (FormEqN.trans h1 h2) (iterStep_mod n ((f.evalN n).val + (g.evalN n).val) .zero)
+theorem zeroForm_nf_sound (n : Nat) [NeZero n] : ∀ f : ZeroForm, ZeroEqN n f (genZero (f.evalN n).val)
+  | .zero => ZeroEqN.refl .zero
+  | .dist f g => by
+    have h1 := ZeroEqN.dist_cong (zeroForm_nf_sound n f) (zeroForm_nf_sound n g)
+    rw [congrArg Fin.val (zeroEqN_sound n h1)]
+    exact ZeroEqN.trans h1 (dist_genZero_genZero n (f.evalN n).val (g.evalN n).val)
 
-def qElem (n : Nat) (k : Nat) : QuotientN n :=
-  Quotient.mk (formNSetoid n) (iterStep k .zero)
+def zElem (n k : Nat) : QuotientZeroN n := Quotient.mk (zeroSetoid n) (genZero k)
+def pureZero (n : Nat) : QuotientZeroN n := zElem n 0
 
-theorem qElem_toFin (n : Nat) [NeZero n] (k : Fin n) :
-    (qElem n k.val).toFin n = k := by
-  apply Fin.ext
-  change ((iterStep k.val .zero).evalN n).val = k.val
-  rw [evalN_iterStep]
-  simp [FormN.evalN, Nat.mod_eq_of_lt k.isLt]
+theorem zElem_toFin (n : Nat) [NeZero n] (k : Fin n) : (zElem n k.val).toFin n = k := by
+  apply Fin.ext; change ((genZero k.val).evalN n).val = k.val
+  rw [evalN_genZero, Nat.mod_eq_of_lt k.isLt]
 
-theorem quotientN_classification (n : Nat) [NeZero n] :
-    (∀ i j : Fin n, qElem n i.val = qElem n j.val → i = j) ∧
-    (∀ x : QuotientN n, ∃ k : Fin n, x = qElem n k.val) := by
-  refine ⟨?_, ?_⟩
-  · intro i j h
-    have hf := congrArg (QuotientN.toFin n) h
-    rw [qElem_toFin, qElem_toFin] at hf
-    exact hf
-  · refine @Quotient.ind FormN (formNSetoid n) (fun x => ∃ k : Fin n, x = qElem n k.val) ?_
-    intro f
-    refine ⟨f.evalN n, ?_⟩
-    exact @Quotient.sound FormN (formNSetoid n) f (FormN.nf n f) (formN_nf_sound n f)
+theorem quotientZeroN_classification (n : Nat) [NeZero n] :
+    (∀ i j : Fin n, zElem n i.val = zElem n j.val → i = j) ∧
+    (∀ x : QuotientZeroN n, ∃ k : Fin n, x = zElem n k.val) := by
+  refine ⟨fun i j h => ?_, @Quotient.ind ZeroForm (zeroSetoid n) _ fun f => ⟨f.evalN n, @Quotient.sound ZeroForm (zeroSetoid n) f _ (zeroForm_nf_sound n f)⟩⟩
+  have hf := congrArg (QuotientZeroN.toFin n) h; rwa [zElem_toFin, zElem_toFin] at hf
 
-theorem quotientN_eq_iff (n : Nat) [NeZero n] (x y : QuotientN n) :
-    x = y ↔ x.toFin n = y.toFin n := by
-  constructor
-  · intro h; rw [h]
-  · intro hf
-    rcases (quotientN_classification n).2 x with ⟨kx, rfl⟩
-    rcases (quotientN_classification n).2 y with ⟨ky, rfl⟩
-    rw [qElem_toFin, qElem_toFin] at hf
-    rw [hf]
+theorem quotientZeroN_eq_iff (n : Nat) [NeZero n] (x y : QuotientZeroN n) : x = y ↔ x.toFin n = y.toFin n := by
+  refine ⟨fun h => h ▸ rfl, fun hf => ?_⟩
+  rcases (quotientZeroN_classification n).2 x with ⟨kx, rfl⟩
+  rcases (quotientZeroN_classification n).2 y with ⟨ky, rfl⟩
+  rw [zElem_toFin, zElem_toFin] at hf; rw [hf]
 
-instance (n : Nat) [NeZero n] : DecidableEq (QuotientN n) := fun x y =>
-  if h : x.toFin n = y.toFin n then
-    isTrue ((quotientN_eq_iff n x y).mpr h)
-  else
-    isFalse (fun heq => h ((quotientN_eq_iff n x y).mp heq))
+instance (n : Nat) [NeZero n] : DecidableEq (QuotientZeroN n) := fun x y =>
+  if h : x.toFin n = y.toFin n then isTrue ((quotientZeroN_eq_iff n x y).mpr h) else isFalse (fun heq => h ((quotientZeroN_eq_iff n x y).mp heq))
 
-theorem block01_master (n : Nat) [NeZero n] :
-    (∀ i j : Fin n, qElem n i.val = qElem n j.val → i = j) ∧
-    (∀ x : QuotientN n, ∃ k : Fin n, x = qElem n k.val) ∧
-    (∀ f g : FormN, FormEqN n f g ↔ f.evalN n = g.evalN n) := by
-  refine ⟨(quotientN_classification n).1, (quotientN_classification n).2, fun f g => ⟨formEqN_sound n, fun heval => ?_⟩⟩
-  have hq : (Quotient.mk (formNSetoid n) f : QuotientN n) = Quotient.mk (formNSetoid n) g :=
-    (quotientN_eq_iff n _ _).mpr heval
-  exact @Quotient.exact FormN (formNSetoid n) f g hq
+def qDist (n : Nat) : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
+  Quotient.lift₂ (fun f g => Quotient.mk (zeroSetoid n) (.dist f g))
+    (fun _ _ _ _ h1 h2 => @Quotient.sound ZeroForm (zeroSetoid n) _ _ (ZeroEqN.dist_cong h1 h2))
 
-def quotient2ToBool (x : QuotientN 2) : Bool :=
-  (x.toFin 2).val == 1
+theorem zero_generation_completeness (n : Nat) [NeZero n] :
+    (∀ x : QuotientZeroN n, ∃ k : Fin n, x = Quotient.mk (zeroSetoid n) (genZero k.val)) ∧
+    (∀ f g : ZeroForm, ZeroEqN n f g ↔ f.evalN n = g.evalN n) := by
+  refine ⟨(quotientZeroN_classification n).2, fun f g => ⟨zeroEqN_sound n, fun heval => ?_⟩⟩
+  have hq : (Quotient.mk (zeroSetoid n) f : QuotientZeroN n) = Quotient.mk (zeroSetoid n) g :=
+    (quotientZeroN_eq_iff n _ _).mpr heval
+  exact @Quotient.exact ZeroForm (zeroSetoid n) f g hq
 
-def boolToQuotient2 : Bool → QuotientN 2
-  | false => qElem 2 0
-  | true  => qElem 2 1
-
-theorem bool_limit_equiv :
-    (∀ b : Bool, quotient2ToBool (boolToQuotient2 b) = b) ∧
-    (∀ x : QuotientN 2, boolToQuotient2 (quotient2ToBool x) = x) := by
-  refine ⟨?_, ?_⟩
-  · intro b
-    cases b
-    · have h0 : (qElem 2 0).toFin 2 = ⟨0, by decide⟩ := qElem_toFin 2 ⟨0, by decide⟩
-      simp [boolToQuotient2, quotient2ToBool, h0]
-    · have h1 : (qElem 2 1).toFin 2 = ⟨1, by decide⟩ := qElem_toFin 2 ⟨1, by decide⟩
-      simp [boolToQuotient2, quotient2ToBool, h1]
-  · intro x
-    rcases (quotientN_classification 2).2 x with ⟨⟨k, hk⟩, rfl⟩
-    match k, hk with
-    | 0, _ =>
-      have h0 : (qElem 2 0).toFin 2 = ⟨0, by decide⟩ := qElem_toFin 2 ⟨0, by decide⟩
-      simp [quotient2ToBool, boolToQuotient2, h0]
-    | 1, _ =>
-      have h1 : (qElem 2 1).toFin 2 = ⟨1, by decide⟩ := qElem_toFin 2 ⟨1, by decide⟩
-      simp [quotient2ToBool, boolToQuotient2, h1]
-
-def isMarked (n : Nat) [NeZero n] (x : QuotientN n) : Bool :=
-  (x.toFin n).val != 0
-
-theorem isMarked_vacuum_dichotomy (n : Nat) [NeZero n] (x : QuotientN n) :
-    isMarked n x = false ↔ x = qElem n 0 := by
-  constructor
-  · intro h
-    have hv : (x.toFin n).val = 0 := by
-      simpa [isMarked] using h
-    apply (quotientN_eq_iff n x (qElem n 0)).mpr
-    apply Fin.ext
-    rw [hv]
-    have h0 : (qElem n 0).toFin n = ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ :=
-      qElem_toFin n ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩
-    exact congrArg Fin.val h0.symm
-  · intro hx
-    rw [hx]
-    have h0 : (qElem n 0).toFin n = ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ :=
-      qElem_toFin n ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩
-    simp [isMarked, h0]
+theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
+    haveI : NeZero n := ⟨by omega⟩
+    let d1 := qDist n (pureZero n) (pureZero n)
+    qDist n (qDist n d1 (pureZero n)) (pureZero n) ≠ qDist n d1 d1 := by
+  haveI : NeZero n := ⟨by omega⟩
+  intro heq
+  have hval := congrArg (fun x => (x.toFin n).val) heq
+  change ((ZeroForm.dist (.dist (.dist .zero .zero) .zero) .zero).evalN n).val =
+         ((ZeroForm.dist (.dist .zero .zero) (.dist .zero .zero)).evalN n).val at hval
+  have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
+  have h2 : 2 % n = 2 := Nat.mod_eq_of_lt (by omega)
+  simp [ZeroForm.evalN, h1, h2] at hval
 
 end ChronogenesisKernel.M01
