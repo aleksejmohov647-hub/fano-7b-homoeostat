@@ -50,10 +50,10 @@ theorem twin_shift_identity (p : Nat) (hp : p ≥ 2) :
     omega
   dsimp [obsMul]
   rw [hdiff]
-  have hmul : (p + 2) * (p - 2) + 8 = p * p + 4 := by
-    have h1 : (p + 2) * (p - 2) = p * (p - 2) + 2 * (p - 2) := Nat.add_mul p 2 (p - 2)
-    rw [h1, Nat.mul_sub_left_distrib]
-    omega
-  exact hmul
+  have h1 : (p + 2) * (p - 2) = p * (p - 2) + 2 * (p - 2) := Nat.add_mul p 2 (p - 2)
+  rw [h1, Nat.mul_sub_left_distrib, Nat.mul_comm p 2]
+  have hsq : p * p ≥ 2 * p := Nat.mul_le_mul_right p hp
+  generalize p * p = q at hsq ⊢
+  omega
 
 end ChronogenesisCoreV27_Block4
