@@ -117,15 +117,18 @@ def allNonAssocTriples : List (OctBasis × OctBasis × OctBasis) :=
   im.flatMap fun i => im.flatMap fun j => im.filterMap fun k =>
     if (octAssociator i j k).1 != 0 then some (i, j, k) else none
 
+def checkTamariOrientation (t : OctBasis × OctBasis × OctBasis) : Bool :=
+  let (i, j, k) := t
+  let asc := octAssociator i j k
+  let rev := octAssociator k j i
+  (asc.1 == 2 || asc.1 == -2) &&
+  (rev.1 == -asc.1) &&
+  (rev.2 == asc.2)
+
 theorem tamari_associator_orientation :
     (allNonAssocTriples.length = 168) ∧
     (allNonAssocTriples.length = psl27Elements.length) ∧
-    (∀ t ∈ allNonAssocTriples,
-      let (i, j, k) := t
-      let asc := octAssociator i j k
-      (asc.1 = 2 ∨ asc.1 = -2) ∧
-      (octAssociator k j i).1 = - asc.1 ∧
-      (octAssociator k j i).2 = asc.2) := by
+    (allNonAssocTriples.all checkTamariOrientation = true) := by
   rw [psl27_order_and_fano_symmetry.1]
   decide
 
@@ -165,18 +168,18 @@ theorem mulSym_shift_ge {eps a b : Nat} (hab : a ≥ b) (hae : a ≥ eps) :
   dsimp [mulSym]
   rw [absDiff_of_ge hab]
   have hL : eps * (a - b) = eps * a - eps * b := Nat.mul_sub_left_distrib eps a b
-  rw [hL]
-  simp only [Nat.mul_comm eps a]
-  have hR : (a - eps) * (b + eps) + eps * eps = a * b + (a * eps - eps * b) := by
-    have e1 : (a - eps) * (b + eps) = a * (b + eps) - eps * (b + eps) :=
-      Nat.sub_mul a eps (b + eps)
-    rw [e1, Nat.mul_add, Nat.mul_add]
-    have hge1 : eps * eps ≤ a * eps := Nat.mul_le_mul_right eps hae
-    have hge2 : eps * b ≤ a * eps := by
-      calc eps * b ≤ eps * a := Nat.mul_le_mul_left eps hab
-        _ = a * eps := Nat.mul_comm eps a
-    omega
-  rw [hR]
+  have e1 : (a - eps) * (b + eps) = a * (b + eps) - eps * (b + eps) :=
+    Nat.sub_mul a eps (b + eps)
+  have e2 : a * (b + eps) = a * b + a * eps := Nat.mul_add a b eps
+  have e3 : eps * (b + eps) = eps * b + eps * eps := Nat.mul_add eps b eps
+  have e4 : eps * a = a * eps := Nat.mul_comm eps a
+  have hge1 : eps * eps ≤ a * eps := Nat.mul_le_mul_right eps hae
+  have hge2 : eps * b ≤ a * eps := by
+    have h1 : eps * b ≤ eps * a := Nat.mul_le_mul_left eps hab
+    rw [e4] at h1
+    exact h1
+  rw [hL, e4, e1, e2, e3]
+  omega
 
 theorem unique_friction_quantum_threshold :
     (∀ eps : Nat, eps ≥ 1 → (mulSym eps eps eps = 4 ↔ eps = 2)) ∧
