@@ -6,12 +6,14 @@ inductive ZeroForm
   | dist (f g : ZeroForm)
   deriving DecidableEq, Repr
 
-/-- Канонический k-й правый гребень (нормальная форма). -/
+/-- Канонический k-й элемент, порождённый итеративным сдвигом на первичное различие `dist zero zero`. -/
 def genZero : Nat → ZeroForm
   | 0 => .zero
-  | k + 1 => .dist (genZero k) .zero
+  | 1 => .dist .zero .zero
+  | k + 2 => .dist (.dist .zero .zero) (genZero (k + 1))
 
-/-- Деформированное сложение на остатках `0 .. n - 1`. -/
+/-- Деформированное сложение на остатках `0 .. n - 1`:
+    `0 ⊕ 0 = 1`, `0 ⊕ y = y` (для `y ≠ 0`), `x ⊕ y = (x + y) % n` (для `x ≠ 0`). -/
 def opN (n x y : Nat) : Nat :=
   let x' := x % n
   let y' := y % n
@@ -48,61 +50,43 @@ theorem opN_comm (n x y : Nat) : opN n x y = opN n y x := by
   · simp only [hx, hy, ↓reduceIte, Nat.mod_mod]
   · simp only [hx, hy, ↓reduceIte, Nat.add_comm]
 
-theorem opN_zero_succ (n k : Nat) : opN n 0 (k + 1) = (k + 1) % n := by
+theorem opN_zero_left_succ (n k : Nat) : opN n 0 (k + 1) = (k + 1) % n := by
   simp only [opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
   by_cases hk : (k + 1) % n = 0
   · simp only [hk, ↓reduceIte]
   · simp only [hk, ↓reduceIte, Nat.mod_mod]
 
-theorem opN_succ_zero (n k : Nat) : opN n (k + 1) 0 = (k + 1) % n := by
-  rw [opN_comm, opN_zero_succ]
+theorem opN_zero_right_succ (n k : Nat) : opN n (k + 1) 0 = (k + 1) % n := by
+  rw [opN_comm, opN_zero_left_succ]
 
-theorem opN_right_step (n : Nat) [NeZero n] (a b : Nat) :
-    opN n a (b + 1) = opN n (opN n a b) 0 := by
-  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
-  by_cases hn1 : n = 1
-  · subst hn1
-    simp only [opN, Nat.mod_one]
-  · have h1n : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
-    simp only [opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
-    by_cases ha : a % n = 0
-    · simp only [ha, ↓reduceIte]
-      by_cases hb : b % n = 0
-      · have hb1 : (b + 1) % n = 1 := by
-          rw [Nat.add_mod, hb, Nat.zero_add, h1n, h1n]
-        simp only [hb, hb1, ↓reduceIte, h1n]
-      · have hb1 : (b + 1) % n = (b % n + 1) % n := by rw [Nat.add_mod, h1n]
-        by_cases hb1_zero : (b + 1) % n = 0
-        · simp only [hb, hb1_zero, ↓reduceIte, Nat.mod_mod]
-        · simp only [hb, hb1_zero, ↓reduceIte, Nat.mod_mod]
-    · simp only [ha, ↓reduceIte]
-      by_cases hb : b % n = 0
-      · have hb1 : (b + 1) % n = 1 := by
-          rw [Nat.add_mod, hb, Nat.zero_add, h1n, h1n]
-        simp only [hb, hb1, ↓reduceIte, h1n]
-        by_cases ha1 : (a % n + 1) % n = 0
-        · simp only [ha1, ↓reduceIte, h1n]
-        · simp only [ha1, ↓reduceIte, Nat.mod_mod]
-      · have hsum : (a % n + (b + 1) % n) % n = ((a % n + b % n) % n + 1) % n := by
-          rw [← Nat.add_mod, Nat.add_assoc, Nat.add_mod (a % n + b) 1 n, Nat.add_mod (a % n) b n, h1n]
-        by_cases hs0 : (a % n + b % n) % n = 0
-        · have hs1 : ((a % n + b % n) % n + 1) % n = 1 := by
-            rw [hs0, Nat.zero_add, h1n]
-          simp only [hb, hs0, ↓reduceIte, hsum, hs1, h1n]
-        · simp only [hb, hs0, ↓reduceIte, hsum, Nat.mod_mod]
+theorem opN_one_left_succ (n k : Nat) : opN n 1 (k + 1) = (k + 2) % n := by
+  by_cases hn0 : n = 0
+  · subst hn0
+    simp only [opN, Nat.mod_zero]
+    rfl
+  · simp only [opN, beq_iff_eq]
+    by_cases h1 : 1 % n = 0
+    · have hn1 : n = 1 := by
+        by_contra hn1
+        have : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
+        omega
+      subst hn1
+      simp only [Nat.mod_one, ↓reduceIte]
+    · simp only [h1, ↓reduceIte]
+      rw [Nat.add_mod 1 (k + 1) n, Nat.add_comm 1 (k + 1), ← Nat.add_assoc]
 
 theorem normN_genZero (n k : Nat) :
     (genZero k).normN n = k % n := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    change opN n ((genZero k).normN n) 0 = (k + 1) % n
-    rw [ih, opN_mod_left]
-    simp only [opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
-    by_cases hk : k % n = 0
-    · simp only [hk, ↓reduceIte]
-      rw [Nat.add_mod, hk, Nat.zero_add, Nat.mod_mod]
-    · simp only [hk, ↓reduceIte]
-      rw [← Nat.add_mod]
+    cases k with
+    | zero =>
+      simp only [genZero, ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
+    | succ k =>
+      change opN n ((genZero 1).normN n) ((genZero (k + 1)).normN n) = (k + 2) % n
+      have h1 : (genZero 1).normN n = 1 % n := by
+        simp only [genZero, ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
+      rw [h1, ih, opN_mod_left, opN_mod_right, opN_one_left_succ]
 
 end ChronogenesisKernel.M01.Syntax
