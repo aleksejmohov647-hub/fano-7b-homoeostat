@@ -103,15 +103,19 @@ theorem zeroEqN_norm_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n 
   | cycle => simp only [ZeroForm.normN, normN_genZero, Nat.mod_self]
   | @left_zero_of_lt k hk0 hkn =>
     simp only [ZeroForm.normN, normN_genZero]
+    rw [opN_mod_right]
     have hkne : k % n ≠ 0 := by rw [Nat.mod_eq_of_lt hkn]; omega
     rw [opN_zero_left_of_ne_zero n k hkne]
   | @right_zero_of_lt k hk0 hkn =>
     simp only [ZeroForm.normN, normN_genZero]
+    rw [opN_mod_left]
     have hkne : k % n ≠ 0 := by rw [Nat.mod_eq_of_lt hkn]; omega
     rw [opN_zero_right_of_ne_zero n k hkne]
   | @step_one_left a b ha0 han hb0 hbn =>
     simp only [ZeroForm.normN, normN_genZero]
-    rw [opN_mod_left, opN_mod_right, opN_mod_left, opN_of_lt n a b ha0 han hb0 hbn]
+    rw [opN_mod_left n (a + 1), opN_mod_right n (a + 1),
+        opN_mod_left n 1, opN_mod_left n a, opN_mod_right n a]
+    rw [opN_of_lt n a b ha0 han hb0 hbn]
     have h1n : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
     have h10 : (1 : Nat) ≠ 0 := by omega
     by_cases ha1 : a + 1 = n
@@ -122,9 +126,8 @@ theorem zeroEqN_norm_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n 
         rw [heq, Nat.add_mod, Nat.mod_self, Nat.zero_add, Nat.mod_mod]
         exact Nat.mod_eq_of_lt (by omega)
       rw [hab]
-      have hbm1 : (b - 1) % n = b - 1 := Nat.mod_eq_of_lt (by omega)
-      simp only [opN, beq_iff_eq, ha1m, hbne, h1n, h10, hbm1, ↓reduceIte]
-      rw [Nat.mod_eq_of_lt hbn]
+      simp only [opN, beq_iff_eq, ha1m, hbne, h1n, h10, ↓reduceIte]
+      rw [Nat.mod_eq_of_lt hbn, Nat.mod_eq_of_lt (show b - 1 < n by omega)]
       have h1b : 1 + (b - 1) = b := by omega
       rw [h1b]
     · rw [opN_of_lt n (a + 1) b (by omega) (by omega) hb0 hbn]
