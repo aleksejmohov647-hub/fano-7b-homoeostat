@@ -77,7 +77,6 @@ def quotMulShift (n : Nat) [NeZero n] (eps x y : QuotientZeroN n) : QuotientZero
   let b := (QuotientZeroN.toFin n y).val
   zElem n (mulShiftN n e a b)
 
-/-- Закон 1: Редукция к классическому умножению кольца `ℤ/nℤ` при `ε = pureZero n`. -/
 theorem quotMulShift_zero_eq_mul (n : Nat) [NeZero n] (x y : QuotientZeroN n) :
     quotMulShift n (pureZero n) x y =
       zElem n ((QuotientZeroN.toFin n x).val * (QuotientZeroN.toFin n y).val) := by
@@ -87,7 +86,6 @@ theorem quotMulShift_zero_eq_mul (n : Nat) [NeZero n] (x y : QuotientZeroN n) :
   rw [h0, normN_genZero, normN_genZero]
   dsimp only [mulShiftN]; simp only [Nat.zero_mul, Nat.add_zero, Nat.mod_mod]
 
-/-- Закон 2: Трансляционная ковариантность (инвариантность метрического дефекта при сдвиге). -/
 theorem mulShiftN_trans_cov (n eps a b c : Nat) :
     mulShiftN n eps (a + c) (b + c) =
       (mulShiftN n eps a b + c * (a + b + c)) % n := by
@@ -98,9 +96,8 @@ theorem mulShiftN_trans_cov (n eps a b c : Nat) :
     rw [Nat.mul_add (a + c) b c, Nat.add_mul a c b, Nat.add_mul a c c]
     rw [Nat.mul_add c (a + b) c, Nat.mul_add c a b, Nat.mul_comm a c]
     omega
-  rw [hmul, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+  rw [hmul, Nat.add_mod, Nat.add_mod_mod]
 
-/-- Закон 3а: Калибровочная инвариантность по модулю `n` (`ε + k*n ~ ε`). -/
 theorem mulShiftN_eps_gauge (n eps k a b : Nat) :
     mulShiftN n (eps + k * n) a b = mulShiftN n eps a b := by
   dsimp only [mulShiftN]
@@ -110,7 +107,6 @@ theorem mulShiftN_eps_gauge (n eps k a b : Nat) :
     omega
   rw [hlin, Nat.add_mod, Nat.mul_mod_left, Nat.add_zero, Nat.mod_mod]
 
-/-- Закон 3б: Линейное расщепление по кванту сдвига `ε₁ + ε₂`. -/
 theorem mulShiftN_eps_linear (n eps₁ eps₂ a b : Nat) :
     mulShiftN n (eps₁ + eps₂) a b =
       (mulShiftN n eps₁ a b + eps₂ * natAbsDiff a b) % n := by
@@ -118,6 +114,6 @@ theorem mulShiftN_eps_linear (n eps₁ eps₂ a b : Nat) :
   have hlin : a * b + (eps₁ + eps₂) * natAbsDiff a b =
               (a * b + eps₁ * natAbsDiff a b) + eps₂ * natAbsDiff a b := by
     rw [Nat.add_mul]; omega
-  rw [hlin, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+  rw [hlin, Nat.add_mod, Nat.add_mod_mod]
 
 end ChronogenesisKernel.M01.MultLaws
