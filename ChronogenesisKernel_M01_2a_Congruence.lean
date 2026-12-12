@@ -61,7 +61,7 @@ theorem opN_one_left_succ (n k : Nat) : opN n 1 (k + 1) = (k + 2) % n := by
       simp only [opN, beq_iff_eq, h1n, h10, ↓reduceIte]
       rw [Nat.add_mod_mod, Nat.add_comm 1 (k + 1)]
 
-theorem opN_of_lt (n a b : Nat) (ha0 : 0 < a) (han : a < n) (hb0 : 0 < b) (hbn : b < n) :
+theorem opN_of_lt (n a b : Nat) (ha0 : 0 < a) (han : a < n) (_hb0 : 0 < b) (hbn : b < n) :
     opN n a b = (a + b) % n := by
   have ham : a % n = a := Nat.mod_eq_of_lt han
   have hbm : b % n = b := Nat.mod_eq_of_lt hbn
@@ -85,11 +85,11 @@ inductive ZeroEqN (n : Nat) : ZeroForm → ZeroForm → Prop
   | symm {f g} : ZeroEqN n f g → ZeroEqN n g f
   | trans {f g h} : ZeroEqN n f g → ZeroEqN n g h → ZeroEqN n f h
   | cycle : ZeroEqN n (genZero n) .zero
-  | left_zero_of_lt {k : Nat} (hk0 : 0 < k) (hkn : k < n) :
+  | left_zero_of_lt {k : Nat} : 0 < k → k < n →
       ZeroEqN n (.dist .zero (genZero k)) (genZero k)
-  | right_zero_of_lt {k : Nat} (hk0 : 0 < k) (hkn : k < n) :
+  | right_zero_of_lt {k : Nat} : 0 < k → k < n →
       ZeroEqN n (.dist (genZero k) .zero) (genZero k)
-  | step_one_left {a b : Nat} (ha0 : 0 < a) (han : a < n) (hb0 : 0 < b) (hbn : b < n) :
+  | step_one_left {a b : Nat} : 0 < a → a < n → 0 < b → b < n →
       ZeroEqN n (.dist (genZero (a + 1)) (genZero b)) (.dist (genZero 1) (.dist (genZero a) (genZero b)))
   | dist_cong {f₁ f₂ g₁ g₂} :
       ZeroEqN n f₁ f₂ → ZeroEqN n g₁ g₂ → ZeroEqN n (.dist f₁ g₁) (.dist f₂ g₂)
@@ -101,15 +101,15 @@ theorem zeroEqN_norm_sound (n : Nat) [NeZero n] {f g : ZeroForm} (h : ZeroEqN n 
   | symm _ ih => exact ih.symm
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
   | cycle => simp only [ZeroForm.normN, normN_genZero, Nat.mod_self]
-  | left_zero_of_lt hk0 hkn =>
+  | @left_zero_of_lt k hk0 hkn =>
     simp only [ZeroForm.normN, normN_genZero]
     have hkne : k % n ≠ 0 := by rw [Nat.mod_eq_of_lt hkn]; omega
     rw [opN_zero_left_of_ne_zero n k hkne]
-  | right_zero_of_lt hk0 hkn =>
+  | @right_zero_of_lt k hk0 hkn =>
     simp only [ZeroForm.normN, normN_genZero]
     have hkne : k % n ≠ 0 := by rw [Nat.mod_eq_of_lt hkn]; omega
     rw [opN_zero_right_of_ne_zero n k hkne]
-  | step_one_left ha0 han hb0 hbn =>
+  | @step_one_left a b ha0 han hb0 hbn =>
     simp only [ZeroForm.normN, normN_genZero]
     rw [opN_mod_left, opN_mod_right, opN_mod_left, opN_of_lt n a b ha0 han hb0 hbn]
     have h1n : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
