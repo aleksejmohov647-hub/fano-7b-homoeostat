@@ -167,15 +167,17 @@ def qDist (n : Nat) : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
     (fun _ _ _ _ h1 h2 => @Quotient.sound ZeroForm (zeroSetoid n) _ _ (ZeroEqN.dist_cong h1 h2))
 
 theorem zero_tower_nonassociative (n : Nat) (hn : 3 ≤ n) :
-    haveI : NeZero n := ⟨by omega⟩
     qDist n (qDist n (qDist n (pureZero n) (pureZero n)) (pureZero n)) (pureZero n) ≠
     qDist n (qDist n (pureZero n) (pureZero n)) (qDist n (pureZero n) (pureZero n)) := by
+  haveI : NeZero n := ⟨by omega⟩
   intro heq
   have hval := congrArg (fun (x : QuotientZeroN n) => (x.toFin n).val) heq
   change ((ZeroForm.dist (.dist (.dist .zero .zero) .zero) .zero).evalN n).val =
          ((ZeroForm.dist (.dist .zero .zero) (.dist .zero .zero)).evalN n).val at hval
   have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
   have h2 : 2 % n = 2 := Nat.mod_eq_of_lt (by omega)
-  simp [ZeroForm.evalN, h1, h2] at hval
+  dsimp [ZeroForm.evalN] at hval
+  rw [h1] at hval
+  simp [h1, h2] at hval
 
 end ChronogenesisKernel.M01
