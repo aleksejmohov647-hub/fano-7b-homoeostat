@@ -41,7 +41,14 @@ def omegaIdx : ClBasis := ⟨15, by decide⟩
 
 /-- Generators e_1, e_2, e_3, e_4 (masks 1, 2, 4, 8). -/
 def genIdx (j : Fin 4) : ClBasis :=
-  ⟨1 <<< j.val, by fin_cases j <;> decide⟩
+  ⟨1 <<< j.val, by
+    rcases j with ⟨val, hlt⟩
+    rcases val with _ | _ | _ | _ | _
+    · decide
+    · decide
+    · decide
+    · decide
+    · omega⟩
 
 /-- Theorem 1.1: Associativity of basis multiplication in Cl(4,0) across all 4096 triples. -/
 theorem cl_mul_assoc :
@@ -65,3 +72,5 @@ theorem cl_gen_anticomm :
 theorem cl_omega_sq :
     mulSign omegaIdx omegaIdx = 1 ∧ (mulIdx omegaIdx omegaIdx).val = 0 := by
   decide
+
+end Cl40CompressedFanoV2
