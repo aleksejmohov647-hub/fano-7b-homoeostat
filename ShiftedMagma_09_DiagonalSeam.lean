@@ -107,7 +107,7 @@ theorem op_diagonal_translation (eps a b s : Nat) :
 /-! ### Блок 3–4. Секториальные замкнутые формы и дефект ассоциативности -/
 
 /-- Вспомогательная лемма: монотонность слева `a ≤ a ∘_ε b` при `ε ≤ a ≤ b`. -/
-theorem le_op_left_of_le (eps a b : Nat) (ha : eps ≤ a) (hab : a ≤ b) :
+theorem le_op_left_of_le (eps a b : Nat) (_ha : eps ≤ a) (hab : a ≤ b) :
     a ≤ op eps a b := by
   rcases Nat.eq_zero_or_pos b with rfl | hbpos
   · omega
@@ -119,9 +119,10 @@ theorem assocR_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a �
     assocR eps a b c = (a - eps) * ((b - eps) * (c + eps) + eps * eps + eps) + eps * eps := by
   dsimp only [assocR]
   have hb : eps ≤ b := Nat.le_trans ha hab
+  have hc : eps ≤ c := Nat.le_trans hb hbc
   have ha_le_bc : a ≤ op eps b c := Nat.le_trans hab (le_op_left_of_le eps b c hb hbc)
   rw [shifted_factor_le eps a (op eps b c) ha_le_bc (Nat.le_trans ha ha_le_bc),
-      shifted_factor_le eps b c hbc hb]
+      shifted_factor_le eps b c hbc hc]
 
 /-- 5. Замкнутая форма для левой ассоциации при `ε ≤ a ≤ b` в надкритическом режиме `c ≤ a ∘_ε b`. -/
 theorem assocL_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b)
@@ -157,11 +158,12 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
     · omega
     · exact Nat.le_trans (Nat.le_mul_of_pos_right eps hepos) (Nat.le_add_left _ _)
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hge_eps
-  rw [hm, Nat.add_sub_cancel_left]
+  have hm_rev : m + eps = u * (eps + u + v + eps) + eps * eps := by
+    rw [Nat.add_comm]; exact hm.symm
+  rw [hm_rev, Nat.add_sub_cancel_left]
   have hlin : (m + eps) * (eps + u + v + w + eps) =
               m * (eps + u + v + w + eps) + eps * (eps + u + v + w + eps) :=
     Nat.add_mul m eps _
-  have hm_exp : m + eps = u * (eps + u + v + eps) + eps * eps := hm.symm
   have hdiff_cancel :
       u * ((u + v) * (eps + u + v + w + eps) + eps * eps + eps) + eps * eps -
       (m * (eps + u + v + w + eps) + eps * eps) =
@@ -171,9 +173,9 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
         (m * (eps + u + v + w + eps) + eps * eps) + eps * (v + w) * (u + v + 1) := by
       have hmul_m : (m + eps) * (eps + u + v + w + eps) =
                     (u * (eps + u + v + eps) + eps * eps) * (eps + u + v + w + eps) := by
-        rw [hm_exp]
+        rw [hm_rev]
       rw [hlin] at hmul_m
-            simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one] at hmul_m ⊢
+      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one] at hmul_m ⊢
       have hc1 : u * (eps * eps) = eps * (u * eps) := by
         rw [← Nat.mul_assoc, Nat.mul_comm u eps, Nat.mul_assoc]
       have hc2 : u * (v * eps) = eps * (u * v) := by
@@ -216,4 +218,3 @@ theorem assocL_le_assocR_ordered (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤
     · omega
 
 end ShiftedMagma.DiagonalSeam
-
