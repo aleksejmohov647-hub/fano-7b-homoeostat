@@ -441,20 +441,22 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     have hL1 := hL ⟨1, by decide⟩ ⟨13, by decide⟩ ⟨2, by decide⟩
     have hR1_13 := hR1 ⟨13, by decide⟩ ⟨2, by decide⟩
     unfold commutesWithOp at hL1
-    have hR1_lhs :
+        have hR1_lhs :
         (match R_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
          | none => 0
          | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
         M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
       have h : R_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (1, ⟨0, by decide⟩) := by decide
-      rw [h]; omega
+      rw [h]; dsimp only; omega
     have hL1_lhs :
         (match L_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
          | none => 0
          | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
         - M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
       have h : L_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (-1, ⟨0, by decide⟩) := by decide
-      rw [h]; omega
+      rw [h]; dsimp only; omega
+
+
     have hR1_rhs :
         sum14 (fun k => (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ k * M k ⟨2, by decide⟩) =
         M ⟨11, by decide⟩ ⟨2, by decide⟩ := by
