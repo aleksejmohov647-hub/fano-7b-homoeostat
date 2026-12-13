@@ -19,18 +19,22 @@ def incident (p : FanoPt) (l : FanoLine) : Bool :=
 def allPts : List FanoPt := List.finRange 7
 def allLines : List FanoLine := List.finRange 7
 
-def triadSign (t : FanoPt × FanoPt × FanoPt) (p q : FanoPt) : Int :=
-  let (a, b, c) := t
-  if (p == a && q == b) || (p == b && q == c) || (p == c && q == a) then 1
-  else if (p == b && q == a) || (p == c && q == b) || (p == a && q == c) then -1
-  else 0
+/-- Direct O(1) Fano octonion multiplication `(sign, third_pt)` on `PG(2,2)`
+    matching the cyclic Singer triads `(1+k, 2+k, 4+k) mod 7`. -/
+def fanoMulO1 (p q : FanoPt) : Int × FanoPt :=
+  let d := (q.val + 7 - p.val) % 7
+  let shift (k : Nat) : FanoPt := ⟨(p.val + k) % 7, Nat.mod_lt _ (by decide)⟩
+  match d with
+  | 1 => (1, shift 3)
+  | 2 => (1, shift 6)
+  | 3 => (-1, shift 1)
+  | 4 => (1, shift 5)
+  | 5 => (-1, shift 4)
+  | 6 => (-1, shift 2)
+  | _ => (0, p)
 
-def octSign (p q : FanoPt) : Int :=
-  allLines.foldl (fun acc l => acc + triadSign (singerTriad l) p q) 0
-
-def fanoThirdPt (p q : FanoPt) : FanoPt :=
-  let line := (allLines.filter fun l => incident p l && incident q l).headD ⟨0, by decide⟩
-  (allPts.filter fun r => incident r line && !(r == p) && !(r == q)).headD ⟨0, by decide⟩
+def octSign (p q : FanoPt) : Int := (fanoMulO1 p q).1
+def fanoThirdPt (p q : FanoPt) : FanoPt := (fanoMulO1 p q).2
 
 def basisMul (i j : Fin 8) : Int × Fin 8 :=
   if i.val == 0 then (1, j)
@@ -39,8 +43,8 @@ def basisMul (i j : Fin 8) : Int × Fin 8 :=
   else
     let p : FanoPt := ⟨i.val - 1, by omega⟩
     let q : FanoPt := ⟨j.val - 1, by omega⟩
-    let r : FanoPt := fanoThirdPt p q
-    (octSign p q, ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
+    let (s, r) := fanoMulO1 p q
+    (s, ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
 
 def monomialMul (x y : Int × Fin 8) : Int × Fin 8 :=
   let (sx, ix) := x
@@ -71,6 +75,24 @@ def assocCoeffAt (p q r : FanoPt) (k : Fin 8) : Int :=
   monoCoeffAt (monomialMul (monomialMul ip iq) ir) k -
   monoCoeffAt (monomialMul ip (monomialMul iq ir)) k
 
+/-- Theorem 3d.1a_0: O(1) cyclic Fano table matches incidence geometry of `PG(2,2)`. -/
+theorem fano_o1_table_matches_incidence :
+    (allPts.all fun p => allPts.all fun q =>
+      if p == q then true
+      else
+        let (s, r) := fanoMulO1 p q
+        allLines.any fun l =>
+          incident p l && incident q l && incident r l &&
+          let (a, b, c) := singerTriad l
+          let cyc := (p == a && q == b && r == c) ||
+                     (p == b && q == c && r == a) ||
+                     (p == c && q == a && r == b)
+          if cyc then s == 1 else s == -1) = true := by
+  decide
+
+section
+set_option maxRecDepth 8192
+
 /-- Theorem 3d.1a_1 (Linearized Alternativity `[x,y,z] = -[y,x,z] = -[x,z,y]`
     and `168 = |GL(3,2)|` Non-Associative Triples out of `343`). -/
 theorem octonion_alternativity_and_168 :
@@ -80,6 +102,7 @@ theorem octonion_alternativity_and_168 :
         assocCoeffAt p q r k == -(assocCoeffAt q p r k) &&
         assocCoeffAt p q r k == -(assocCoeffAt p r q k)) = true := by
   decide
+end
 
 def commCoeffAt (x y : Int × Fin 8) (k : Fin 8) : Int :=
   monoCoeffAt (monomialMul x y) k - monoCoeffAt (monomialMul y x) k
@@ -109,12 +132,16 @@ def checkMalcevPointwise (p q r : FanoPt) : Bool :=
       else acc + jm * commCoeffAt (1, m) x k) 0
     lhs == rhs
 
+section
+set_option maxRecDepth 8192
+set_option maxHeartbeats 800000
+
 /-- Theorem 3d.1a_2 (Full Malcev Identity `J(x, y, [x, z]) = [J(x, y, z), x]`
     across all `343 = 7^3` imaginary triples). -/
 theorem octonion_malcev_identity_343 :
     (allPts.all fun p => allPts.all fun q => allPts.all fun r =>
       checkMalcevPointwise p q r) = true := by
   decide
+end
 
 end Kritov03d1a
-
