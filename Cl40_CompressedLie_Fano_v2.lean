@@ -266,16 +266,34 @@ theorem R_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
     (R_op j).comp (R_op j) col = if inGenPlane j col then none else some (1, col) := by
   decide
 
-/-- Explicit list of all 14 basis indices of `W` for kernel-transparent counting. -/
-def allWIdx : List WIdx :=
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+/-- Structural primitive-recursive counter over `0, 1, ..., n-1` in `WIdx` (100% kernel-transparent). -/
+def countWAux (p : WIdx → Bool) : Nat → Nat
+  | 0 => 0
+  | n + 1 =>
+    let rest := countWAux p n
+    if h : n < 14 then
+      if p ⟨n, h⟩ then rest + 1 else rest
+    else rest
+
+def countW (p : WIdx → Bool) : Nat :=
+  countWAux p 14
+
+/-- Direct constructor-level predicates (avoids `Option`/`Prod` `Decidable` instance overhead). -/
+def isIdAction (res : Option (Int × WIdx)) (col : WIdx) : Bool :=
+  match res with
+  | some (c, r) => c == 1 && r == col
+  | none => false
+
+def isZeroAction (res : Option (Int × WIdx)) : Bool :=
+  match res with
+  | none => true
+  | some _ => false
 
 /-- Theorem 2.5c: Rank-12 / nullity-2 count for both `L̂_j^2` and `R̂_j^2`. -/
 theorem L_R_sq_rank12_projector :
     ∀ (j : Fin 4),
-      (allWIdx.filter fun col => (L_op j).comp (L_op j) col = some (1, col)).length = 12 ∧
-      (allWIdx.filter fun col => (L_op j).comp (L_op j) col = none).length = 2 ∧
-      (allWIdx.filter fun col => (R_op j).comp (R_op j) col = some (1, col)).length = 12 ∧
-      (allWIdx.filter fun col => (R_op j).comp (R_op j) col = none).length = 2 := by
+      countW (fun col => isIdAction ((L_op j).comp (L_op j) col) col) = 12 ∧
+      countW (fun col => isZeroAction ((L_op j).comp (L_op j) col)) = 2 ∧
+      countW (fun col => isIdAction ((R_op j).comp (R_op j) col) col) = 12 ∧
+      countW (fun col => isZeroAction ((R_op j).comp (R_op j) col)) = 2 := by
   decide
-
