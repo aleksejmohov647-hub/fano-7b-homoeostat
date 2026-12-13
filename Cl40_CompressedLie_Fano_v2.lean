@@ -432,25 +432,27 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     rcases row with ⟨val, hlt⟩
     rcases val with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _
     all_goals
-      try omega
-      dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
-        popcountMod2, MonomialOp.entry, sum14] at hrow ⊢
-      omega
+      first
+      | omega
+      | (dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
+           popcountMod2, MonomialOp.entry, sum14] at hrow ⊢;
+         omega)
   · intro hL
-    have hL1 := hL ⟨1, by decide⟩ ⟨11, by decide⟩ ⟨0, by decide⟩
-    have hR1_11 := hR1 ⟨11, by decide⟩ ⟨0, by decide⟩
+    have hL1 := hL ⟨1, by decide⟩ ⟨13, by decide⟩ ⟨2, by decide⟩
+    have hR1_13 := hR1 ⟨13, by decide⟩ ⟨2, by decide⟩
     unfold commutesWithOp at hL1
     dsimp only [L_op, R_op, toCl, genIdx, mulIdx, fromCl, mulSign, popcountMod2,
-      MonomialOp.entry, sum14] at hL1 hR1_11
+      MonomialOp.entry, sum14] at hL1 hR1_13
     omega
 
 /-- Boolean checker for complete sign reconstruction of `(R̂_j, L̂_j)` on `W_+ ⊕ W_-`. -/
 def checkReconstruct (j : Fin 4) (col : WIdx) : Bool :=
   match R_op j col, L_op j col with
   | some (sR, rR), some (sL, rL) =>
+    let otherMask := (toCl col).val &&& (15 - (1 <<< j.val))
     rR == rL &&
     sR == octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col &&
-    sL == (if popcountMod2 (toCl col).val == 0 then 1 else -1) * sR
+    sL == (if popcountMod2 otherMask == 0 then 1 else -1) * sR
   | none, none => true
   | _, _ => false
 
@@ -459,12 +461,13 @@ def checkReconstruct (j : Fin 4) (col : WIdx) : Bool :=
     1. Right action `R̂_j` on every active blade `col` is reconstructed from the oriented
        octonion table `octSign` and the `ℤ₂`-cocycle `etaCocycle`: `s_R = octSign * η`.
     2. Left action `L̂_j` is reconstructed from `R̂_j` without any extra sign table via
-       the grade-parity sign `(-1)^(popcount(toCl col))`: `s_L = (-1)^|col| * s_R`. -/
+       the parity of orthogonal generators `(-1)^|I \ {j}|`: `s_L = (-1)^|I \ {j}| * s_R`. -/
 theorem reconstruct_both_compressed_actions :
     ∀ (j : Fin 4) (col : WIdx), checkReconstruct j col = true := by
   decide
 
 end Cl40CompressedFanoV2
+
 
 
 
