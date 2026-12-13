@@ -438,6 +438,29 @@ theorem friction_quantum_calibration_eps2 :
   rw [h2ca, h4_expand]
   simp only [Int.mul_sub, Int.mul_add]
   omega
+/-- Relative sign `(-1)^(|I \ {j}|)` between left and right Clifford multiplication:
+    `e_j e_I = (-1)^(|I \ {j}|) e_I e_j`. -/
+def leftRightParitySign (j : Fin 4) (col : WIdx) : Int :=
+  let b := (toCl col).val
+  let g := (genIdx j).val
+  let otherBits := b ^^^ (b &&& g)
+  if popcountMod2 otherBits == 0 then 1 else -1
+
+/-- Theorem 9.4 (Complete Reconstruction of Both Compressed Families `R̂_j` and `L̂_j`):
+    1. `R̂_j(col)` and `L̂_j(col)` vanish on the exact same 8 pairs (`2` per generator).
+    2. On every active transition (`R̂_j(col) = some (sR, r)`), the compressed right action sign
+       is recovered from the oriented octonion table and the `ℤ₂`-cocycle `η`:
+       `sR = octSign(j, col) * η(j, col)`.
+    3. The compressed left action `L̂_j(col)` maps to the exact same target blade `r` with sign
+       `leftRightParitySign(j, col) * octSign(j, col) * η(j, col)`. -/
+theorem reconstruct_both_compressed_families :
+    ∀ (j : Fin 4) (col : WIdx),
+      match R_op j col with
+      | none => L_op j col = none
+      | some (sR, r) =>
+        sR = octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col ∧
+        L_op j col = some (leftRightParitySign j col * octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col, r) := by
+  decide
 
 end Cl40CompressedFanoV2
 
