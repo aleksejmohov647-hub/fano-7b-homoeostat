@@ -276,4 +276,99 @@ theorem etaCocycle_sheet_duality :
         etaCocycle j col := by
   decide
 
+-- ============================================================================
+-- SECTION 9: OCTONION ASSOCIATOR SPLIT (343 = 168 + 175) & SHIFTED MAGMA BRIDGE
+-- ============================================================================
+
+/-- Incidence of point `p` on line `l` in `PG(2,2)` (`singerC l p = 1`). -/
+def fanoLineHasPt (l p : FanoPt) : Bool :=
+  singerC l p == 1
+
+/-- Octonionic associator obstruction predicate on `PG(2,2)`:
+    three imaginary octonion basis elements `a, b, c ∈ Fin 7` fail to associate iff
+    they are pairwise distinct and do NOT lie on a common Fano line. -/
+def octNonAssoc (a b c : FanoPt) : Bool :=
+  a != b && b != c && a != c &&
+  !((List.finRange 7).any fun l => fanoLineHasPt l a && fanoLineHasPt l b && fanoLineHasPt l c)
+
+/-- Theorem 9.1 (Exact `168 + 175 = 343` Octonion Associator Split):
+    Out of all `7³ = 343` basis triples of imaginary octonions on `PG(2,2)`,
+    exactly `168 = |PSL(2,7)|` are non-associative (all `7 × 6 × 4` non-collinear triples),
+    while `175` associate (`[e_a, e_b, e_c] = 0`). -/
+theorem octonion_associator_split_343 :
+    let allTriples := (List.finRange 7).flatMap fun a =>
+      (List.finRange 7).flatMap fun b =>
+        (List.finRange 7).map fun c => (a, b, c)
+    (allTriples.filter fun (a, b, c) => octNonAssoc a b c).length = 168 ∧
+    (allTriples.filter fun (a, b, c) => !octNonAssoc a b c).length = 175 := by
+  decide
+
+/-- Symmetric difference `|a - b|` on natural numbers. -/
+def natAbsDiff (a b : Nat) : Nat := (a - b) + (b - a)
+
+/-- Primary commutative shifted magma `a ∧_ε b = a * b + ε * |a - b|`. -/
+def shiftedOp (eps a b : Nat) : Nat := a * b + eps * natAbsDiff a b
+
+/-- Signed mirror magma `a *_ε b = a * b + ε * (a - b)` on `ℤ`. -/
+def mirrorOp (eps a b : Int) : Int := a * b + eps * (a - b)
+
+/-- Theorem 9.2 (Diagonal Seam, Transverse Laplacian `2ε`, and Mirror Blind Associator):
+    1. Along the diagonal `a = b`, `shiftedOp eps` vanishes (`a ∧_ε a = a²`) and is strictly
+       associative, with discrete transverse Laplacian `2 * ε`.
+    2. Off the diagonal seam (`eps ≥ 1`), `shiftedOp eps` breaks associativity strictly.
+    3. On `ℤ`, the mirror associator `Assoc_ε(a, b, c) = (a *_ε b) *_ε c - a *_ε (b *_ε c)`
+       is completely independent of the middle argument `b`. -/
+theorem shifted_and_mirror_magma_bridge :
+    (∀ eps a : Nat, 1 ≤ a →
+      shiftedOp eps (a + 1) a + shiftedOp eps (a - 1) a = 2 * shiftedOp eps a a + 2 * eps) ∧
+    (∀ eps : Nat, 1 ≤ eps →
+      shiftedOp eps (shiftedOp eps 1 2) 3 < shiftedOp eps 1 (shiftedOp eps 2 3)) ∧
+    (∀ eps a b c : Int,
+      mirrorOp eps (mirrorOp eps a b) c - mirrorOp eps a (mirrorOp eps b c) =
+        eps * (eps * (a - c) + 2 * a * c - a - c)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro eps a ha
+    unfold shiftedOp natAbsDiff
+    have h0 : a - a + (a - a) = 0 := by omega
+    have h1 : (a + 1 - a) + (a - (a + 1)) = 1 := by omega
+    have h2 : (a - 1 - a) + (a - (a - 1)) = 1 := by omega
+    rw [h0, h1, h2]
+    simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.add_mul, Nat.sub_mul, Nat.one_mul]
+    have ha2 : a ≤ a * a := Nat.le_mul_self a
+    omega
+  · intro eps heps
+    unfold shiftedOp natAbsDiff
+    have d12 : (1 - 2) + (2 - 1) = 1 := by omega
+    have d23 : (2 - 3) + (3 - 2) = 1 := by omega
+    rw [d12, d23, Nat.mul_one, Nat.one_mul]
+    have d_lhs : (2 + eps - 3) + (3 - (2 + eps)) = eps - 1 := by omega
+    have d_rhs : (1 - (6 + eps)) + ((6 + eps) - 1) = 5 + eps := by omega
+    rw [d_lhs, d_rhs, Nat.one_mul]
+    have h1 : (2 + eps) * 3 = 6 + 3 * eps := by omega
+    have h2 : eps * (eps - 1) + eps = eps * eps := by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le heps
+      simp only [Nat.add_sub_cancel_left, Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul]
+      omega
+    have h3 : eps * (5 + eps) = 5 * eps + eps * eps := by
+      rw [Nat.mul_add, Nat.mul_comm eps 5]
+    rw [h1, h3]
+    omega
+  · intro eps a b c
+    unfold mirrorOp
+    have hc1 : eps * (a * b) = a * (eps * b) := by
+      rw [← Int.mul_assoc, Int.mul_comm eps a, Int.mul_assoc]
+    have hc2 : eps * (a * c) = a * (eps * c) := by
+      rw [← Int.mul_assoc, Int.mul_comm eps a, Int.mul_assoc]
+    have hc3 : eps * (2 * a * c) = 2 * (a * (eps * c)) := by
+      calc eps * (2 * a * c)
+          = (eps * (2 * a)) * c := by rw [Int.mul_assoc]
+        _ = (2 * (a * eps)) * c := by
+            have h2 : eps * (2 * a) = 2 * (a * eps) := by
+              rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, Int.mul_comm eps a]
+            rw [h2]
+        _ = 2 * (a * (eps * c)) := by rw [Int.mul_assoc, Int.mul_assoc]
+    simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2, hc3]
+    omega
+
 end Cl40CompressedFanoV2
+
