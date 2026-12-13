@@ -213,6 +213,32 @@ def MonomialOp.neg (A : MonomialOp) : MonomialOp := fun col =>
 -- SECTION 8: HODGE DUALITY (16 = 2 + 7 + 7) & NON-TRIVIAL Z2-COCYCLE η(j, col)
 -- ============================================================================
 
+abbrev FanoPt := Fin 7
+
+/-- `7 × 7` Singer incidence circulant matrix `C_{ij} = 1` iff `(j - i) mod 7 ∈ {1, 2, 4}`. -/
+def singerC (i j : FanoPt) : Int :=
+  let d := (j.val + 7 - i.val) % 7
+  if d == 1 || d == 2 || d == 4 then 1 else 0
+
+/-- Oriented octonion sign `ε_oct(a, b) ∈ {+1, -1}` induced by cyclic Fano triples. -/
+def octSign (a b : FanoPt) : Int :=
+  if a = b then -1
+  else if singerC a b = 1 then 1
+  else -1
+
+/-- Bijection from the 4 Clifford generators `e_1..e_4` to the 4 outer points `{0, 3, 5, 6}`. -/
+def genToOuterPt : Fin 4 → FanoPt
+  | ⟨0, _⟩ => ⟨0, by decide⟩
+  | ⟨1, _⟩ => ⟨3, by decide⟩
+  | ⟨2, _⟩ => ⟨5, by decide⟩
+  | ⟨3, _⟩ => ⟨6, by decide⟩
+
+/-- Projection of all 14 basis blades `col : WIdx` onto the 7 Fano points (2 sheets `W_+ ⊕ W_-`). -/
+def wToFanoPt (col : WIdx) : FanoPt :=
+  let m := (toCl col).val
+  let paired := if m < 8 then m else 15 - m
+  ⟨paired - 1, by omega⟩
+
 /-- Theorem 8.1 (Exact Hodge Sector Split `16 = 2 + 7 + 7`):
     `Cl(4,0)` splits into the 2-dimensional volume-invariant sector `{1, ω}` (`m ∈ {0, 15}`)
     and the 14-dimensional space `W`, partitioned into two 7-element Hodge-dual sheets
@@ -234,20 +260,18 @@ def etaCocycle (j : Fin 4) (col : WIdx) : Int :=
   | none => 1
   | some (sR, _) => sR * octSign (genToOuterPt j) (wToFanoPt col)
 
-/-- Theorem 8.2 (Non-Trivial Sheet-Duality Law of `η` under `W_+ ↔ W_-`):
+/-- Theorem 8.2 (Exact Sheet-Duality Law of `η` under `W_+ ↔ W_-`):
     1. `η(j, col) ∈ {+1, -1}` on all active transitions (`R̂_j ≠ 0`).
-    2. Flipping sheets via `hodgeDualW` (`m ↔ 15 - m`) transforms `η` deterministically
-       by the pseudoscalar parity `- sgn(ω · e_col) · sgn(ω · e_{col*})`. -/
+    2. Flipping sheets via `hodgeDualW` (`m ↔ 15 - m`) transforms `η` via associativity
+       `(ω e_col) e_j = ω (e_col e_j)` as `sgn(ω · e_col) · sgn(ω · (e_col e_j)) · η(j, col)`. -/
 theorem etaCocycle_sheet_duality :
     ∀ (j : Fin 4) (col : WIdx),
       R_op j col ≠ none →
       (etaCocycle j col = 1 ∨ etaCocycle j col = -1) ∧
       etaCocycle j (hodgeDualW col) =
-        - (mulSign omegaIdx (toCl col) * mulSign omegaIdx (toCl (hodgeDualW col)) * etaCocycle j col) := by
+        mulSign omegaIdx (toCl col) *
+        mulSign omegaIdx (mulIdx (toCl col) (genIdx j)) *
+        etaCocycle j col := by
   decide
 
 end Cl40CompressedFanoV2
-
-
-
-
