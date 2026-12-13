@@ -376,7 +376,7 @@ theorem shifted_and_mirror_magma_bridge :
       rw [Nat.mul_add, Nat.mul_comm eps 5]
     rw [h1, h3]
     omega
-  · intro eps a b c
+    · intro eps a b c
     unfold mirrorOp
     have e1 : (a * b + eps * (a - b)) * c + eps * (a * b + eps * (a - b) - c) =
               a * b * c + eps * (a - b) * c + eps * (a * b) + eps * (eps * (a - b)) - eps * c := by
@@ -387,17 +387,25 @@ theorem shifted_and_mirror_magma_bridge :
       simp only [Int.mul_add, Int.mul_sub]
       omega
     rw [e1, e2]
-    have h_abc : a * b * c = a * (b * c) := mul_assoc a b c
+    have h_abc : a * b * c = a * (b * c) := Int.mul_assoc a b c
     have h_ab : eps * (a * b) = a * (eps * b) := by
-      calc eps * (a * b) = (eps * a) * b := (mul_assoc eps a b).symm
+      calc eps * (a * b) = (eps * a) * b := (Int.mul_assoc eps a b).symm
         _ = (a * eps) * b := by rw [Int.mul_comm eps a]
-        _ = a * (eps * b) := mul_assoc a eps b
-    have h_bc : eps * (b * c) = (eps * b) * c := (mul_assoc eps b c).symm
-    have h_ac : 2 * a * c = a * c + a * c := by
-      have : (2 : Int) = 1 + 1 := rfl
-      rw [this, Int.add_mul, Int.one_mul]
-    rw [h_abc, h_ab, h_bc, h_ac]
-    simp only [Int.mul_sub, Int.sub_mul, Int.mul_add]
+        _ = a * (eps * b) := Int.mul_assoc a eps b
+    have h_bc : eps * (b * c) = (eps * b) * c := (Int.mul_assoc eps b c).symm
+    have h_ac_ring : eps * (2 * a * c) = eps * a * c + a * (eps * c) := by
+      have h2 : (2 : Int) = 1 + 1 := rfl
+      have h_eps_ac : eps * (a * c) = a * (eps * c) := by
+        calc eps * (a * c) = (eps * a) * c := (Int.mul_assoc eps a c).symm
+          _ = (a * eps) * c := by rw [Int.mul_comm eps a]
+          _ = a * (eps * c) := Int.mul_assoc a eps c
+      calc eps * (2 * a * c)
+          = eps * ((1 + 1) * a * c) := by rw [h2]
+        _ = eps * (a * c + a * c) := by simp only [Int.add_mul, Int.one_mul]
+        _ = eps * (a * c) + eps * (a * c) := Int.mul_add eps (a * c) (a * c)
+        _ = (eps * a) * c + a * (eps * c) := by rw [← Int.mul_assoc eps a c, h_eps_ac]
+    rw [h_abc, h_ab, h_bc]
+    simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, h_ac_ring]
     omega
 
 end Cl40CompressedFanoV2
