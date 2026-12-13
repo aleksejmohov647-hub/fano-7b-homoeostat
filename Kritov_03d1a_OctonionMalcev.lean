@@ -61,78 +61,60 @@ def nonAssocFanoCount : Nat :=
     allPts.flatMap fun q =>
       allPts.map fun r => (p, q, r)).filter (fun (p, q, r) => !imagBasisAssoc p q r) |>.length
 
-abbrev OctVec := List Int
+def monoCoeffAt (m : Int × Fin 8) (k : Fin 8) : Int :=
+  if m.2 == k then m.1 else 0
 
-def octMonomialVec (m : Int × Fin 8) : OctVec :=
-  (List.finRange 8).map fun k => if k == m.2 then m.1 else 0
-
-def octImag (p : FanoPt) : OctVec := octMonomialVec (1, imagIdx p)
-def octAdd (u v : OctVec) : OctVec := List.zipWith (· + ·) u v
-def octSub (u v : OctVec) : OctVec := List.zipWith (· - ·) u v
-def octScale (c : Int) (u : OctVec) : OctVec := u.map (c * ·)
-
-def vecAddAt (v : OctVec) (idx : Nat) (delta : Int) : OctVec :=
-  v.mapIdx fun k val => if k == idx then val + delta else val
-
-def octMul (u v : OctVec) : OctVec :=
-  (List.finRange 8).foldl (fun accI i =>
-    let ui := u.getD i.val 0
-    if ui == 0 then accI
-    else
-      (List.finRange 8).foldl (fun accJ j =>
-        let vj := v.getD j.val 0
-        if vj == 0 then accJ
-        else
-          let (s, idx) := basisMul i j
-          vecAddAt accJ idx.val (s * ui * vj)
-      ) accI
-  ) (List.replicate 8 0)
-
-def monoAssocVec (p q r : FanoPt) : OctVec :=
+def assocCoeffAt (p q r : FanoPt) (k : Fin 8) : Int :=
   let ip := (1, imagIdx p)
   let iq := (1, imagIdx q)
   let ir := (1, imagIdx r)
-  octSub (octMonomialVec (monomialMul (monomialMul ip iq) ir))
-         (octMonomialVec (monomialMul ip (monomialMul iq ir)))
+  monoCoeffAt (monomialMul (monomialMul ip iq) ir) k -
+  monoCoeffAt (monomialMul ip (monomialMul iq ir)) k
 
-def monoCommTerms (x y : Int × Fin 8) : List (Int × Fin 8) :=
+/-- Theorem 3d.1a_1 (Linearized Alternativity `[x,y,z] = -[y,x,z] = -[x,z,y]`
+    and `168 = |GL(3,2)|` Non-Associative Triples out of `343`). -/
+theorem octonion_alternativity_and_168 :
+    nonAssocFanoCount = 168 ∧
+    (allPts.all fun p => allPts.all fun q => allPts.all fun r =>
+      (List.finRange 8).all fun k =>
+        assocCoeffAt p q r k == -(assocCoeffAt q p r k) &&
+        assocCoeffAt p q r k == -(assocCoeffAt p r q k)) = true := by
+  decide
+
+def commCoeffAt (x y : Int × Fin 8) (k : Fin 8) : Int :=
+  monoCoeffAt (monomialMul x y) k - monoCoeffAt (monomialMul y x) k
+
+def jacobiCoeffAt (x y z : Int × Fin 8) (k : Fin 8) : Int :=
   let xy := monomialMul x y
   let yx := monomialMul y x
-  if xy.2 == yx.2 then
-    let c := xy.1 - yx.1
-    if c == 0 then [] else [(c, xy.2)]
-  else [(xy.1, xy.2), (-yx.1, yx.2)]
+  let yz := monomialMul y z
+  let zy := monomialMul z y
+  let zx := monomialMul z x
+  let xz := monomialMul x z
+  (commCoeffAt xy z k - commCoeffAt yx z k) +
+  (commCoeffAt yz x k - commCoeffAt zy x k) +
+  (commCoeffAt zx y k - commCoeffAt xz y k)
 
-def evalTerms (ts : List (Int × Fin 8)) : OctVec :=
-  ts.foldl (fun acc (s, idx) => vecAddAt acc idx.val s) (List.replicate 8 0)
-
-def monoJacobi (x y z : Int × Fin 8) : OctVec :=
-  let t1 := (monoCommTerms x y).flatMap fun ab => monoCommTerms ab z
-  let t2 := (monoCommTerms y z).flatMap fun bc => monoCommTerms bc x
-  let t3 := (monoCommTerms z x).flatMap fun ca => monoCommTerms ca y
-  evalTerms (t1 ++ t2 ++ t3)
-
-def checkMalcevFast (p q r : FanoPt) : Bool :=
+def checkMalcevPointwise (p q r : FanoPt) : Bool :=
   let x := (1, imagIdx p)
   let y := (1, imagIdx q)
   let z := (1, imagIdx r)
-  let lhs := (monoCommTerms x z).foldl (fun acc xz =>
-    octAdd acc (octScale xz.1 (monoJacobi x y (1, xz.2)))) (List.replicate 8 0)
-  let jxyz := monoJacobi x y z
-  let rhs := octSub (octMul jxyz (octImag p)) (octMul (octImag p) jxyz)
-  lhs == rhs
+  let xz := monomialMul x z
+  let zx := monomialMul z x
+  (List.finRange 8).all fun k =>
+    let lhs := jacobiCoeffAt x y xz k - jacobiCoeffAt x y zx k
+    let rhs := (List.finRange 8).foldl (fun acc m =>
+      let jm := jacobiCoeffAt x y z m
+      if jm == 0 then acc
+      else acc + jm * commCoeffAt (1, m) x k) 0
+    lhs == rhs
 
-/-- Theorem 3d.1a (Linearized Alternativity `[x,y,z] = -[y,x,z] = -[x,z,y]`,
-    `168 = |GL(3,2)|` Non-Associative Triples, and Full Malcev Identity on `343` Triples). -/
-theorem fano_octonion_malcev_laws :
-    (allPts.all fun p => allPts.all fun q =>
-      octMul (octImag p) (octImag q) ==
-        octMonomialVec (monomialMul (1, imagIdx p) (1, imagIdx q))) = true ∧
+/-- Theorem 3d.1a_2 (Full Malcev Identity `J(x, y, [x, z]) = [J(x, y, z), x]`
+    across all `343 = 7^3` imaginary triples). -/
+theorem octonion_malcev_identity_343 :
     (allPts.all fun p => allPts.all fun q => allPts.all fun r =>
-      (monoAssocVec p q r == octScale (-1) (monoAssocVec q p r)) &&
-      (monoAssocVec p q r == octScale (-1) (monoAssocVec p r q))) = true ∧
-    nonAssocFanoCount = 168 ∧
-    (allPts.all fun p => allPts.all fun q => allPts.all fun r => checkMalcevFast p q r) = true := by
+      checkMalcevPointwise p q r) = true := by
   decide
 
 end Kritov03d1a
+
