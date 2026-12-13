@@ -235,9 +235,11 @@ def genToOuterPt : Fin 4 → FanoPt
 
 /-- Projection of all 14 basis blades `col : WIdx` onto the 7 Fano points (2 sheets `W_+ ⊕ W_-`). -/
 def wToFanoPt (col : WIdx) : FanoPt :=
-  let m := (toCl col).val
-  let paired := if m < 8 then m else 15 - m
-  ⟨paired - 1, by omega⟩
+  if h : (toCl col).val < 8 then
+    ⟨(toCl col).val - 1, by dsimp [toCl] at h ⊢; omega⟩
+  else
+    ⟨14 - (toCl col).val, by dsimp [toCl] at h ⊢; omega⟩
+
 
 /-- Theorem 8.1 (Exact Hodge Sector Split `16 = 2 + 7 + 7`):
     `Cl(4,0)` splits into the 2-dimensional volume-invariant sector `{1, ω}` (`m ∈ {0, 15}`)
