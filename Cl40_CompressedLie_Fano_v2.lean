@@ -368,19 +368,17 @@ theorem shifted_and_mirror_magma_bridge :
       rw [← Int.mul_assoc, Int.mul_comm eps a, Int.mul_assoc]
     have hc2 : eps * (a * c) = a * (eps * c) := by
       rw [← Int.mul_assoc, Int.mul_comm eps a, Int.mul_assoc]
-    have hc3 : eps * (2 * a * c) = 2 * (a * (eps * c)) := by
-      calc eps * (2 * a * c)
-          = (eps * (2 * a)) * c := (Int.mul_assoc eps (2 * a) c).symm
-        _ = (2 * (a * eps)) * c := by
-            have h2 : eps * (2 * a) = 2 * (a * eps) := by
-              rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, Int.mul_comm eps a]
-            rw [h2]
-        _ = 2 * (a * (eps * c)) := by rw [Int.mul_assoc, Int.mul_assoc]
-    rw [hc3]
-    simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2]
+    have hc3 : eps * (2 * (a * c)) = 2 * (a * (eps * c)) := by
+      calc eps * (2 * (a * c))
+          = (eps * 2) * (a * c) := (Int.mul_assoc eps 2 (a * c)).symm
+        _ = (2 * eps) * (a * c) := by rw [Int.mul_comm eps 2]
+        _ = 2 * (eps * (a * c)) := Int.mul_assoc 2 eps (a * c)
+        _ = 2 * (a * (eps * c)) := by rw [hc2]
+    simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2, hc3]
     omega
 
 end Cl40CompressedFanoV2
+
 
 
 
