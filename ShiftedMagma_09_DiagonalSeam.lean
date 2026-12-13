@@ -122,10 +122,7 @@ theorem sub_mul_add_symm (eps a b : Nat) (ha : eps ≤ a) (hab : a ≤ b) :
     rw [Nat.add_assoc, Nat.add_sub_cancel_left]
   rw [h1, Nat.add_sub_cancel_left]
   simp only [Nat.add_mul, Nat.mul_add]
-  have hc1 : u * v = v * u := Nat.mul_comm u v
-  have hc2 : v * eps = eps * v := Nat.mul_comm v eps
-  have hc3 : u * eps = eps * u := Nat.mul_comm u eps
-  rw [hc1, hc2, hc3]
+  rw [Nat.mul_comm u v, Nat.mul_comm v eps, Nat.mul_comm u eps]
   omega
 
 /-- 4. Секториальная формула для правой ассоциации в упорядоченной области `ε ≤ a ≤ b ≤ c`:
@@ -201,21 +198,15 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
                     (u * (eps + u + v + eps) + eps * eps) * (eps + u + v + w + eps) := by
         rw [hm_rev]
       rw [hlin] at hmul_m
-      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one] at hmul_m ⊢
-      have hc1 : u * (eps * eps) = eps * (u * eps) := by
-        rw [← Nat.mul_assoc, Nat.mul_comm u eps, Nat.mul_assoc]
-      have hc2 : u * (v * eps) = eps * (u * v) := by
-        rw [← Nat.mul_assoc, Nat.mul_comm u v, Nat.mul_assoc, Nat.mul_comm v eps, ← Nat.mul_assoc]
-      have hc3 : u * (w * eps) = eps * (u * w) := by
-        rw [← Nat.mul_assoc, Nat.mul_comm u w, Nat.mul_assoc, Nat.mul_comm w eps, ← Nat.mul_assoc]
-      have hc4 : u * (v * u) = u * (u * v) := by rw [Nat.mul_comm v u]
-      have hc5 : u * (w * u) = u * (u * w) := by rw [Nat.mul_comm w u]
-      have hc6 : eps * (v * u) = eps * (u * v) := by rw [Nat.mul_comm v u]
-      have hc7 : eps * (w * u) = eps * (u * w) := by rw [Nat.mul_comm w u]
-      have hc8 : eps * (v * eps) = eps * (eps * v) := by rw [Nat.mul_comm v eps]
-      have hc9 : eps * (w * eps) = eps * (eps * w) := by rw [Nat.mul_comm w eps]
-      rw [hc1, hc2, hc3, hc4, hc5]
-      rw [hc6, hc7, hc8, hc9] at hmul_m ⊢
+      -- Приводим все скобки умножения к единой правоассоциативной форме
+      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.mul_assoc] at hmul_m ⊢
+      -- Канонизируем порядок множителей: все eps влево, u перед v и w
+      have hc_ue : u * eps = eps * u := Nat.mul_comm u eps
+      have hc_ve : v * eps = eps * v := Nat.mul_comm v eps
+      have hc_we : w * eps = eps * w := Nat.mul_comm w eps
+      have hc_vu : v * u = u * v := Nat.mul_comm v u
+      have hc_wu : w * u = u * w := Nat.mul_comm w u
+      simp only [hc_ue, hc_ve, hc_we, hc_vu, hc_wu, Nat.mul_assoc] at hmul_m ⊢
       omega
     rw [h_identity, Nat.add_sub_cancel_left]
   rw [hlin, ← Nat.add_assoc]
@@ -233,8 +224,7 @@ theorem assocL_le_assocR_ordered (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤
     · rcases Nat.mul_eq_zero.mp h12 with heps | hca
       · subst heps
         dsimp only [assocL, assocR, op]
-        rw [Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero,
-            Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero]
+        simp only [Nat.zero_mul, Nat.add_zero]
         exact Nat.le_of_eq (Nat.mul_assoc a b c)
       · have hac : c = a := by omega
         have hab_eq : b = a := by omega
