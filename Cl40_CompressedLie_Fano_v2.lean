@@ -160,33 +160,26 @@ theorem MonomialOp.comp_entry (A B : MonomialOp) (row col : WIdx) :
       | none => 0
       | some (c1, mid) => c1 * A.entry row mid := by
   unfold MonomialOp.comp MonomialOp.entry
-  cases B col with
+  cases hB : B col with
   | none => rfl
   | some val =>
     rcases val with ⟨c1, mid⟩
     dsimp only
-    cases A mid with
+    cases hA : A mid with
     | none => exact (Int.mul_zero c1).symm
     | some val2 =>
       rcases val2 with ⟨c2, r⟩
       dsimp only
       by_cases hprod : c1 * c2 = 0
-      · rw [if_pos hprod]
+      · simp only [hprod, ite_true]
         by_cases hr : r = row
-        · rw [if_pos hr, hprod]
-        · rw [if_neg hr, Int.mul_zero]
-      · rw [if_neg hprod]
+        · simp only [hr, ite_true, hprod]
+        · simp only [hr, ite_false, Int.mul_zero]
+      · simp only [hprod, ite_false]
         by_cases hr : r = row
-        · simp only [hr, ↓reduceIte]
-        · simp only [hr, ↓reduceIte, Int.mul_zero]
+        · simp only [hr, ite_true]
+        · simp only [hr, ite_false, Int.mul_zero]
 
-/-- Compressed left multiplication `L̂_j(x) = π_W(e_j x)` on `W`. -/
-def L_op (j : Fin 4) : MonomialOp := fun col =>
-  let b := toCl col
-  let g := genIdx j
-  match fromCl (mulIdx g b) with
-  | none => none
-  | some r => some (mulSign g b, r)
 
 /-- Compressed right multiplication `R̂_j(x) = π_W(x e_j)` on `W`. -/
 def R_op (j : Fin 4) : MonomialOp := fun col =>
