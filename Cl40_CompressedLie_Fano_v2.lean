@@ -347,15 +347,12 @@ theorem shifted_and_mirror_magma_bridge :
     omega
   · intro eps heps
     unfold shiftedOp natAbsDiff
-    have d12 : (1 - 2) + (2 - 1) = 1 := by omega
-    have d23 : (2 - 3) + (3 - 2) = 1 := by omega
-    rw [d12]
-    rw [d23]
-    simp only [Nat.mul_one, Nat.one_mul]
+    have s12 : 1 * 2 + eps * ((1 - 2) + (2 - 1)) = 2 + eps := by omega
+    have s23 : 2 * 3 + eps * ((2 - 3) + (3 - 2)) = 6 + eps := by omega
+    rw [s12, s23]
     have d_lhs : (2 + eps - 3) + (3 - (2 + eps)) = eps - 1 := by omega
     have d_rhs : (1 - (6 + eps)) + ((6 + eps) - 1) = 5 + eps := by omega
-    rw [d_lhs]
-    rw [d_rhs]
+    rw [d_lhs, d_rhs]
     have h1 : (2 + eps) * 3 = 6 + 3 * eps := by omega
     have h2 : eps * (eps - 1) + eps = eps * eps := by
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le heps
@@ -379,9 +376,11 @@ theorem shifted_and_mirror_magma_bridge :
               rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, Int.mul_comm eps a]
             rw [h2]
         _ = 2 * (a * (eps * c)) := by rw [Int.mul_assoc, Int.mul_assoc]
-    simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2, hc3]
+    rw [hc3]
+    simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2]
     omega
 
 end Cl40CompressedFanoV2
+
 
 
