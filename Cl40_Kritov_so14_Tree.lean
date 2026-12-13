@@ -122,9 +122,9 @@ theorem generators_skew_symmetric :
 def opD (i j : Fin 4) : Mat14 := bracket (matA i) (matB j)
 
 def materialize (M : Mat14) : Mat14 :=
-  let table : List (List Int) :=
-    (List.finRange 14).map fun r => (List.finRange 14).map fun c => M r c
-  fun r c => (table.getD r.val []).getD c.val 0
+  let table : Array (Array Int) :=
+    ((List.finRange 14).map fun r => ((List.finRange 14).map fun c => M r c).toArray).toArray
+  fun r c => (table.getD r.val #[]).getD c.val 0
 
 def opD_mat (i j : Fin 4) : Mat14 := materialize (opD i j)
 def opC_mat (i j h : Fin 4) : Mat14 :=
@@ -154,7 +154,7 @@ theorem kritov_P_edges :
   decide
 
 /-- Theorem 3.1c: 4 Q-edges (`Q_{ijk} = -4 F(e_i, e_{ijk})`). -/
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1000000 in
 theorem kritov_Q_edges :
     ∀ r c : WIdx,
       opQ_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ r c = matScale (-4) (elemF ⟨0, by decide⟩ ⟨6, by decide⟩) r c ∧
@@ -170,15 +170,15 @@ theorem kritov_Q_edges :
 /-- Theorem 4.1 (Universal Lie Bracket Law `[F(u, v), F(v, w)] = F(u, w)`):
     For any three distinct basis elements `u, v, w ∈ Fin 14`, the commutator of
     adjacent elementary rotations closes strictly onto `F(u, w)`. -/
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1000000 in
 theorem elemF_bracket_closure :
     ∀ u v w r c : WIdx,
       u ≠ v → v ≠ w → u ≠ w →
       bracket (elemF u v) (elemF v w) r c = elemF u w r c := by
   intro u
   rcases u with ⟨u, hu⟩
-  rcases u with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ <;>
-    first | omega | decide
+  rcases u with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _
+  all_goals first | omega | (clear hu; decide)
 
 /-- The 13 spanning-tree edges extracted from `g(Cl(4,0))`. -/
 def treeEdges13 : List (WIdx × WIdx) :=
