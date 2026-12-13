@@ -54,7 +54,7 @@ def skewOp (ε a b : Int) : Int :=
 theorem skew_shift_factorization (ε a b : Int) :
     skewOp ε a b - ε * ε = (a - ε) * (b + ε) := by
   dsimp [skewOp]
-  rw [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_comm ε b]
+  rw [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_comm ε b, Int.mul_comm ε a]
   omega
 
 /-- Corollary 2.1a: At the canonical Cl(4,0) compression defect `ε = 2`,
@@ -97,7 +97,7 @@ theorem skew_associator_law (a b c : Int) :
   have hrhs : 2 * (2 * a * c + a - 3 * c) = 2 * (2 * a * c) + 2 * a - 6 * c := by
     simp only [Int.mul_add, Int.mul_sub]
     omega
-  rw [habc, hab, hbc, hac1, hrhs]
+  rw [hrhs, habc, hab, hbc, hac1]
   omega
 
 /-- Theorem 2.3 (Reversible Equilibrium Condition at `ε = 2`):
