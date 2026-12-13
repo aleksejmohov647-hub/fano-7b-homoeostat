@@ -154,6 +154,7 @@ theorem kritov_P_edges :
   decide
 
 /-- Theorem 3.1c: 4 Q-edges (`Q_{ijk} = -4 F(e_i, e_{ijk})`). -/
+set_option maxHeartbeats 800000 in
 theorem kritov_Q_edges :
     ∀ r c : WIdx,
       opQ_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ r c = matScale (-4) (elemF ⟨0, by decide⟩ ⟨6, by decide⟩) r c ∧
@@ -169,11 +170,15 @@ theorem kritov_Q_edges :
 /-- Theorem 4.1 (Universal Lie Bracket Law `[F(u, v), F(v, w)] = F(u, w)`):
     For any three distinct basis elements `u, v, w ∈ Fin 14`, the commutator of
     adjacent elementary rotations closes strictly onto `F(u, w)`. -/
+set_option maxHeartbeats 800000 in
 theorem elemF_bracket_closure :
     ∀ u v w r c : WIdx,
       u ≠ v → v ≠ w → u ≠ w →
       bracket (elemF u v) (elemF v w) r c = elemF u w r c := by
-  decide
+  intro u
+  rcases u with ⟨u, hu⟩
+  rcases u with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ <;>
+    first | omega | decide
 
 /-- The 13 spanning-tree edges extracted from `g(Cl(4,0))`. -/
 def treeEdges13 : List (WIdx × WIdx) :=
@@ -194,15 +199,15 @@ def treeEdges13 : List (WIdx × WIdx) :=
 def treeAdj (u v : WIdx) : Bool :=
   treeEdges13.any fun (a, b) => (a == u && b == v) || (a == v && b == u)
 
+def expandReach (S : List WIdx) : List WIdx :=
+  (List.finRange 14).filter fun x => S.any fun s => s == x || treeAdj s x
+
 def treePathLe4 (u v : WIdx) : Bool :=
-  treeAdj u v ||
-  (List.finRange 14).any fun w => treeAdj u w && treeAdj w v ||
-  (List.finRange 14).any fun w1 =>
-    (List.finRange 14).any fun w2 => treeAdj u w1 && treeAdj w1 w2 && treeAdj w2 v ||
-  (List.finRange 14).any fun w1 =>
-    (List.finRange 14).any fun w2 =>
-      (List.finRange 14).any fun w3 =>
-        treeAdj u w1 && treeAdj w1 w2 && treeAdj w2 w3 && treeAdj w3 v
+  let r1 := expandReach [u]
+  let r2 := expandReach r1
+  let r3 := expandReach r2
+  let r4 := expandReach r3
+  r4.any (· == v)
 
 /-- Theorem 4.2 (Spanning Tree Connectivity & Full 91-Basis Generation of `so(14)`):
     1. The tree has 13 edges on 14 vertices and diameter `4` (max path `5 - 1 - 0 - 3 - 11`).
