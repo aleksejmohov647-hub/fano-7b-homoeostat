@@ -113,6 +113,21 @@ theorem le_op_left_of_le (eps a b : Nat) (_ha : eps ≤ a) (hab : a ≤ b) :
   · omega
   · exact le_op_left_of_one_le eps a b hbpos
 
+/-- Вспомогательная симметрия: `(b - ε) * (a + ε) = (a - ε) * (b + ε)` при `ε ≤ a ≤ b`. -/
+theorem sub_mul_add_symm (eps a b : Nat) (ha : eps ≤ a) (hab : a ≤ b) :
+    (b - eps) * (a + eps) = (a - eps) * (b + eps) := by
+  obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le ha
+  obtain ⟨v, rfl⟩ := Nat.exists_eq_add_of_le hab
+  have h1 : eps + u + v - eps = u + v := by
+    rw [Nat.add_assoc, Nat.add_sub_cancel_left]
+  rw [h1, Nat.add_sub_cancel_left]
+  simp only [Nat.add_mul, Nat.mul_add]
+  have hc1 : u * v = v * u := Nat.mul_comm u v
+  have hc2 : v * eps = eps * v := Nat.mul_comm v eps
+  have hc3 : u * eps = eps * u := Nat.mul_comm u eps
+  rw [hc1, hc2, hc3]
+  omega
+
 /-- 4. Секториальная формула для правой ассоциации в упорядоченной области `ε ≤ a ≤ b ≤ c`:
     правая группировка не пересекает диагональный шов (`a ≤ b ∘_ε c`). -/
 theorem assocR_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b) (hbc : b ≤ c) :
@@ -121,34 +136,45 @@ theorem assocR_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a �
   have hb : eps ≤ b := Nat.le_trans ha hab
   have hc : eps ≤ c := Nat.le_trans hb hbc
   have ha_le_bc : a ≤ op eps b c := Nat.le_trans hab (le_op_left_of_le eps b c hb hbc)
+  have h_bc_eq : op eps b c = (b - eps) * (c + eps) + eps * eps := by
+    rw [shifted_factor_le eps b c hbc hc, sub_mul_add_symm eps b c hb hbc]
+  have ha_le_expr : a ≤ (b - eps) * (c + eps) + eps * eps := by
+    rwa [← h_bc_eq]
   rw [shifted_factor_le eps a (op eps b c) ha_le_bc (Nat.le_trans ha ha_le_bc),
-      shifted_factor_le eps b c hbc hc]
+      h_bc_eq,
+      sub_mul_add_symm eps a ((b - eps) * (c + eps) + eps * eps) ha ha_le_expr]
 
-/-- 5. Замкнутая форма для левой ассоциации при `ε ≤ a ≤ b` в надкритическом режиме `c ≤ a ∘_ε b`. -/
-theorem assocL_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b)
-    (hge : c ≤ op eps a b) :
+/-- 5. Глобальная замкнутая форма для левой ассоциации при `ε ≤ a ≤ b` и любом `c`:
+    справедлива как в надкритическом (`c ≤ a ∘_ε b`), так и в подкритическом (`a ∘_ε b ≤ c`) режиме. -/
+theorem assocL_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b) :
     assocL eps a b c = ((a - eps) * (b + eps) + eps * eps - eps) * (c + eps) + eps * eps := by
   dsimp only [assocL]
   have hb : eps ≤ b := Nat.le_trans ha hab
   have ha_le_ab : a ≤ op eps a b := le_op_left_of_le eps a b ha hab
-  rw [shifted_factor_ge eps (op eps a b) c hge (Nat.le_trans ha ha_le_ab),
-      shifted_factor_le eps a b hab hb]
+  have heps_ab : eps ≤ op eps a b := Nat.le_trans ha ha_le_ab
+  have h_ab_eq : op eps a b = (a - eps) * (b + eps) + eps * eps := by
+    rw [shifted_factor_le eps a b hab hb, sub_mul_add_symm eps a b ha hab]
+  rcases Nat.le_total c (op eps a b) with hge | hle
+  · rw [shifted_factor_ge eps (op eps a b) c hge heps_ab, h_ab_eq]
+  · have hc : eps ≤ c := Nat.le_trans heps_ab hle
+    rw [shifted_factor_le eps (op eps a b) c hle hc,
+        sub_mul_add_symm eps (op eps a b) c heps_ab hle,
+        h_ab_eq]
 
-/-- 6. Точная факторизованная формула дефекта ассоциативности в надкритическом секторе
-    (`ε ≤ a ≤ b ≤ c` и `c ≤ a ∘_ε b`):
+/-- 6. Точная факторизованная формула дефекта ассоциативности во всей упорядоченной области
+    `ε ≤ a ≤ b ≤ c`:
     `a ∘_ε (b ∘_ε c) - (a ∘_ε b) ∘_ε c = ε * (c - a) * (b - ε + 1)`. -/
 theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b)
-    (hbc : b ≤ c) (hge : c ≤ op eps a b) :
+    (hbc : b ≤ c) :
     assocR eps a b c - assocL eps a b c = eps * (c - a) * (b - eps + 1) := by
   rw [assocR_ordered_closed_form eps a b c ha hab hbc,
-      assocL_ordered_closed_form eps a b c ha hab hge]
+      assocL_ordered_closed_form eps a b c ha hab]
   obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le ha
   obtain ⟨v, rfl⟩ := Nat.exists_eq_add_of_le hab
   obtain ⟨w, rfl⟩ := Nat.exists_eq_add_of_le hbc
   have hsub1 : eps + u - eps = u := Nat.add_sub_cancel_left eps u
   have hsub2 : eps + u + v - eps = u + v := by
-    have : eps + u + v = eps + (u + v) := Nat.add_assoc eps u v
-    rw [this, Nat.add_sub_cancel_left]
+    rw [Nat.add_assoc, Nat.add_sub_cancel_left]
   have hsub3 : eps + u + v + w - (eps + u) = v + w := by
     have : eps + u + v + w = (eps + u) + (v + w) := by omega
     rw [this, Nat.add_sub_cancel_left]
@@ -160,7 +186,7 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hge_eps
   have hm_rev : m + eps = u * (eps + u + v + eps) + eps * eps := by
     rw [Nat.add_comm]; exact hm.symm
-  rw [hm_rev, Nat.add_sub_cancel_left]
+  rw [← hm_rev, Nat.add_sub_cancel]
   have hlin : (m + eps) * (eps + u + v + w + eps) =
               m * (eps + u + v + w + eps) + eps * (eps + u + v + w + eps) :=
     Nat.add_mul m eps _
@@ -195,13 +221,13 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
   rw [hlin, ← Nat.add_assoc]
   exact hdiff_cancel
 
-/-- 7. Монотонность ассоциации в надкритическом секторе: `assocL ≤ assocR`. -/
+/-- 7. Монотонность ассоциации во всей упорядоченной области `ε ≤ a ≤ b ≤ c`: `assocL ≤ assocR`. -/
 theorem assocL_le_assocR_ordered (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b)
-    (hbc : b ≤ c) (hge : c ≤ op eps a b) :
+    (hbc : b ≤ c) :
     assocL eps a b c ≤ assocR eps a b c := by
   rcases Nat.le_total (assocL eps a b c) (assocR eps a b c) with hle | hgt
   · exact hle
-  · have hdiff := associator_ordered_closed_form eps a b c ha hab hbc hge
+  · have hdiff := associator_ordered_closed_form eps a b c ha hab hbc
     have hzero : eps * (c - a) * (b - eps + 1) = 0 := by omega
     rcases Nat.mul_eq_zero.mp hzero with h12 | h3
     · rcases Nat.mul_eq_zero.mp h12 with heps | hca
