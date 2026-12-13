@@ -173,7 +173,7 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
                     (u * (eps + u + v + eps) + eps * eps) * (eps + u + v + w + eps) := by
         rw [hm_exp]
       rw [hlin] at hmul_m
-      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul] at hmul_m ⊢
+            simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one] at hmul_m ⊢
       have hc1 : u * (eps * eps) = eps * (u * eps) := by
         rw [← Nat.mul_assoc, Nat.mul_comm u eps, Nat.mul_assoc]
       have hc2 : u * (v * eps) = eps * (u * v) := by
@@ -197,6 +197,23 @@ theorem associator_ordered_closed_form (eps a b c : Nat) (ha : eps ≤ a) (hab :
 theorem assocL_le_assocR_ordered (eps a b c : Nat) (ha : eps ≤ a) (hab : a ≤ b)
     (hbc : b ≤ c) (hge : c ≤ op eps a b) :
     assocL eps a b c ≤ assocR eps a b c := by
-  have hdiff := associator_ordered_closed_form eps a b c ha hab hbc hge
-  omega
+  rcases Nat.le_total (assocL eps a b c) (assocR eps a b c) with hle | hgt
+  · exact hle
+  · have hdiff := associator_ordered_closed_form eps a b c ha hab hbc hge
+    have hzero : eps * (c - a) * (b - eps + 1) = 0 := by omega
+    rcases Nat.mul_eq_zero.mp hzero with h12 | h3
+    · rcases Nat.mul_eq_zero.mp h12 with heps | hca
+      · subst heps
+        dsimp only [assocL, assocR, op]
+        rw [Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero,
+            Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero]
+        exact Nat.le_of_eq (Nat.mul_assoc a b c)
+      · have hac : c = a := by omega
+        have hab_eq : b = a := by omega
+        rw [hac, hab_eq]
+        dsimp only [assocL, assocR]
+        exact Nat.le_of_eq (op_comm eps (op eps a a) a)
+    · omega
+
+end ShiftedMagma.DiagonalSeam
 
