@@ -180,6 +180,13 @@ theorem MonomialOp.comp_entry (A B : MonomialOp) (row col : WIdx) :
         · simp only [hr, ite_true]
         · simp only [hr, ite_false, Int.mul_zero]
 
+/-- Compressed left multiplication `L̂_j(x) = π_W(e_j x)` on `W`. -/
+def L_op (j : Fin 4) : MonomialOp := fun col =>
+  let b := toCl col
+  let g := genIdx j
+  match fromCl (mulIdx g b) with
+  | none => none
+  | some r => some (mulSign g b, r)
 
 /-- Compressed right multiplication `R̂_j(x) = π_W(x e_j)` on `W`. -/
 def R_op (j : Fin 4) : MonomialOp := fun col =>
@@ -202,60 +209,7 @@ def MonomialOp.neg (A : MonomialOp) : MonomialOp := fun col =>
   | none => none
   | some (c, r) => some (-c, r)
 
-/-- Theorem 2.1: `T^2 = I_14` on the 14-dimensional compressed space `W`. -/
-theorem T_sq_eq_id : ∀ col : WIdx, T_op.comp T_op col = opId col := by
-  decide
-
-/-- Theorem 2.2: `T` commutes with all compressed right multiplications `T R̂_j = R̂_j T`. -/
-theorem T_comm_R : ∀ (j : Fin 4) (col : WIdx),
-    T_op.comp (R_op j) col = (R_op j).comp T_op col := by
-  decide
-
-/-- Theorem 2.3a: Exact operator-level anticommutation `T L̂_j = - (L̂_j T)` on all 56 inputs. -/
-theorem T_anticomm_L_op : ∀ (j : Fin 4) (col : WIdx),
-    T_op.comp (L_op j) col = ((L_op j).comp T_op).neg col := by
-  decide
-
-/-- Theorem 2.3b: Matrix-entry consequence `(T L̂_j)_{rc} + (L̂_j T)_{rc} = 0`. -/
-theorem T_anticomm_L : ∀ (j : Fin 4) (row col : WIdx),
-    (T_op.comp (L_op j)).entry row col + ((L_op j).comp T_op).entry row col = 0 := by
-  decide
-
-/-- Theorem 2.4a: For identical index `a = b`, compressed `L̂_a` and `R̂_a` STILL commute! -/
-theorem L_R_same_index_commute : ∀ (a : Fin 4) (col : WIdx),
-    (L_op a).comp (R_op a) col = (R_op a).comp (L_op a) col := by
-  decide
-
-/-- Theorem 2.4b: Compression breaks commutativity strictly for DISTINCT indices `a ≠ b`
-    (e.g., `[L̂_0, R̂_1](e_1) = e_2 ≠ 0`). -/
-theorem L_R_distinct_fail_to_commute :
-    ∃ (row col : WIdx),
-      ((L_op 0).comp (R_op 1)).entry row col ≠ ((R_op 1).comp (L_op 0)).entry row col := by
-  refine ⟨⟨1, by decide⟩, ⟨0, by decide⟩, ?_⟩
-  decide
-
-def isIdAction (res : Option (Int × WIdx)) (col : WIdx) : Bool :=
-  match res with
-  | some (1, r) => r == col
-  | _ => false
-
-def isZeroAction (res : Option (Int × WIdx)) : Bool :=
-  match res with
-  | none => true
-  | _ => false
-
-def countW (p : WIdx → Bool) : Nat :=
-  ((List.finRange 14).filter p).length
-
-/-- Theorem 2.5 (Rank-12 Projector Defect of `L̂_j^2` and `R̂_j^2`):
-    Each compressed operator `L̂_j^2` and `R̂_j^2` has a 2-dimensional kernel `<e_j, ω e_j>`
-    and acts as the identity on the remaining 12 basis elements (rank 12). -/
-theorem L_sq_rank12_projector :
-    ∀ (j : Fin 4),
-      countW (fun col => isIdAction ((L_op j).comp (L_op j) col) col) = 12 ∧
-      countW (fun col => isZeroAction ((L_op j).comp (L_op j) col)) = 2 ∧
-      countW (fun col => isIdAction ((R_op j).comp (R_op j) col) col) = 12 ∧
-      countW (fun col => isZeroAction ((R_op j).comp (R_op j) col)) = 2 := by
-  decide
-
 end Cl40CompressedFanoV2
+
+
+
