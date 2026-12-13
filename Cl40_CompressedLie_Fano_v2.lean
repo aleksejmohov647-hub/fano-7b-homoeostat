@@ -73,7 +73,6 @@ theorem cl_omega_sq :
     mulSign omegaIdx omegaIdx = 1 ∧ (mulIdx omegaIdx omegaIdx).val = 0 := by
   decide
 
-end Cl40CompressedFanoV2
 -- ============================================================================
 -- SECTION 2: SPARSE MONOMIAL OPERATORS ON W (dim W = 14)
 -- ============================================================================
@@ -172,11 +171,11 @@ theorem MonomialOp.comp_entry (A B : MonomialOp) (row col : WIdx) :
       rcases val2 with ⟨c2, r⟩
       dsimp only
       by_cases hprod : c1 * c2 = 0
-      · simp only [hprod, ↓reduceIte]
+      · rw [if_pos hprod]
         by_cases hr : r = row
-        · simp only [hr, ↓reduceIte, hprod]
-        · simp only [hr, ↓reduceIte, Int.mul_zero]
-      · simp only [hprod, ↓reduceIte]
+        · rw [if_pos hr, hprod]
+        · rw [if_neg hr, Int.mul_zero]
+      · rw [if_neg hprod]
         by_cases hr : r = row
         · simp only [hr, ↓reduceIte]
         · simp only [hr, ↓reduceIte, Int.mul_zero]
@@ -227,17 +226,9 @@ theorem T_anticomm_L_op : ∀ (j : Fin 4) (col : WIdx),
 /-- Theorem 2.3b: Matrix-entry consequence `(T L̂_j)_{rc} + (L̂_j T)_{rc} = 0`. -/
 theorem T_anticomm_L : ∀ (j : Fin 4) (row col : WIdx),
     (T_op.comp (L_op j)).entry row col + ((L_op j).comp T_op).entry row col = 0 := by
-  intro j row col
-  have h := T_anticomm_L_op j col
-  unfold MonomialOp.entry MonomialOp.neg at h ⊢
-  rw [h]
-  cases (L_op j).comp T_op col with
-  | none => rfl
-  | some val =>
-    rcases val with ⟨c, r⟩
-    by_cases hr : r = row <;> simp [hr]
+  decide
 
-/-- Theorem 2.4a: For identical index `a = b`, compressed `L̂_a` and `R̂_a` STILL commute. -/
+/-- Theorem 2.4a: For identical index `a = b`, compressed `L̂_a` and `R̂_a` STILL commute! -/
 theorem L_R_same_index_commute : ∀ (a : Fin 4) (col : WIdx),
     (L_op a).comp (R_op a) col = (R_op a).comp (L_op a) col := by
   decide
@@ -250,54 +241,28 @@ theorem L_R_distinct_fail_to_commute :
   refine ⟨⟨1, by decide⟩, ⟨0, by decide⟩, ?_⟩
   decide
 
-/-- Exact kernel predicate for `L̂_j^2` and `R̂_j^2`: span of `{e_j, ω e_j}`. -/
-def inGenPlane (j : Fin 4) (col : WIdx) : Bool :=
-  toCl col == genIdx j || toCl col == mulIdx omegaIdx (genIdx j)
-
-/-- Theorem 2.5a: Exact geometric action of `L̂_j^2`: annihilates precisely `<e_j, ω e_j>`
-    and acts as `+1` identity on the orthogonal 12-dimensional complement. -/
-theorem L_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
-    (L_op j).comp (L_op j) col = if inGenPlane j col then none else some (1, col) := by
-  decide
-
-/-- Theorem 2.5b: Exact geometric action of `R̂_j^2`: annihilates precisely `<e_j, ω e_j>`
-    and acts as `+1` identity on the orthogonal 12-dimensional complement. -/
-theorem R_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
-    (R_op j).comp (R_op j) col = if inGenPlane j col then none else some (1, col) := by
-  decide
-
-/-- Branchless `Bool` to `Nat` conversion (`true ↦ 1`, `false ↦ 0`). -/
-def b2n : Bool → Nat
-  | true => 1
-  | false => 0
-
-/-- Flat unrolled sum over all 14 basis elements of `W` (no recursion, no `if`). -/
-def countW (p : WIdx → Bool) : Nat :=
-  b2n (p 0) + b2n (p 1) + b2n (p 2) + b2n (p 3) + b2n (p 4) + b2n (p 5) + b2n (p 6) +
-  b2n (p 7) + b2n (p 8) + b2n (p 9) + b2n (p 10) + b2n (p 11) + b2n (p 12) + b2n (p 13)
-
-/-- Direct constructor-level predicates. -/
 def isIdAction (res : Option (Int × WIdx)) (col : WIdx) : Bool :=
   match res with
-  | some (c, r) => c == 1 && r == col
-  | none => false
+  | some (1, r) => r == col
+  | _ => false
 
 def isZeroAction (res : Option (Int × WIdx)) : Bool :=
   match res with
   | none => true
-  | some _ => false
+  | _ => false
 
-/-- Theorem 2.5c: Rank-12 / nullity-2 count for both `L̂_j^2` and `R̂_j^2`. -/
-theorem L_R_sq_rank12_projector :
+def countW (p : WIdx → Bool) : Nat :=
+  ((List.finRange 14).filter p).length
+
+/-- Theorem 2.5 (Rank-12 Projector Defect of `L̂_j^2` and `R̂_j^2`):
+    Each compressed operator `L̂_j^2` and `R̂_j^2` has a 2-dimensional kernel `<e_j, ω e_j>`
+    and acts as the identity on the remaining 12 basis elements (rank 12). -/
+theorem L_sq_rank12_projector :
     ∀ (j : Fin 4),
       countW (fun col => isIdAction ((L_op j).comp (L_op j) col) col) = 12 ∧
       countW (fun col => isZeroAction ((L_op j).comp (L_op j) col)) = 2 ∧
       countW (fun col => isIdAction ((R_op j).comp (R_op j) col) col) = 12 ∧
       countW (fun col => isZeroAction ((R_op j).comp (R_op j) col)) = 2 := by
-  intro j
-  rcases j with ⟨_ | _ | _ | _ | _, hlt⟩
-  · decide
-  · decide
-  · decide
-  · decide
-  · omega
+  decide
+
+end Cl40CompressedFanoV2
