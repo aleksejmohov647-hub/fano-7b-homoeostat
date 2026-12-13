@@ -44,10 +44,10 @@ def genIdx (j : Fin 4) : ClBasis :=
   ⟨1 <<< j.val, by
     rcases j with ⟨val, hlt⟩
     rcases val with _ | _ | _ | _ | _
-    · decide
-    · decide
-    · decide
-    · decide
+    · simp
+    · simp
+    · simp
+    · simp
     · omega⟩
 
 /-- Theorem 1.1: Associativity of basis multiplication in Cl(4,0) across all 4096 triples. -/
