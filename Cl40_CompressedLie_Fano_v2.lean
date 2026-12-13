@@ -209,7 +209,45 @@ def MonomialOp.neg (A : MonomialOp) : MonomialOp := fun col =>
   | none => none
   | some (c, r) => some (-c, r)
 
+-- ============================================================================
+-- SECTION 8: HODGE DUALITY (16 = 2 + 7 + 7) & NON-TRIVIAL Z2-COCYCLE η(j, col)
+-- ============================================================================
+
+/-- Theorem 8.1 (Exact Hodge Sector Split `16 = 2 + 7 + 7`):
+    `Cl(4,0)` splits into the 2-dimensional volume-invariant sector `{1, ω}` (`m ∈ {0, 15}`)
+    and the 14-dimensional space `W`, partitioned into two 7-element Hodge-dual sheets
+    `W_+` (`m < 8`) and `W_-` (`m ≥ 8`). -/
+theorem cl40_hodge_sector_split :
+    ((List.finRange 16).filter fun b => b.val == 0 || b.val == 15).length = 2 ∧
+    ((List.finRange 14).filter fun col => (toCl col).val < 8).length = 7 ∧
+    ((List.finRange 14).filter fun col => 8 ≤ (toCl col).val).length = 7 := by
+  decide
+
+/-- Hodge duality involution `col ↦ 13 - col` swapping sheets `W_+ ↔ W_-` (`m ↔ 15 - m`). -/
+def hodgeDualW (col : WIdx) : WIdx :=
+  ⟨13 - col.val, by omega⟩
+
+/-- Explicit `ℤ₂`-cocycle `η(j, col) ∈ {+1, -1}` measuring the sign obstruction
+    between compressed Clifford right-action `R̂_j` and octonionic multiplication. -/
+def etaCocycle (j : Fin 4) (col : WIdx) : Int :=
+  match R_op j col with
+  | none => 1
+  | some (sR, _) => sR * octSign (genToOuterPt j) (wToFanoPt col)
+
+/-- Theorem 8.2 (Non-Trivial Sheet-Duality Law of `η` under `W_+ ↔ W_-`):
+    1. `η(j, col) ∈ {+1, -1}` on all active transitions (`R̂_j ≠ 0`).
+    2. Flipping sheets via `hodgeDualW` (`m ↔ 15 - m`) transforms `η` deterministically
+       by the pseudoscalar parity `- sgn(ω · e_col) · sgn(ω · e_{col*})`. -/
+theorem etaCocycle_sheet_duality :
+    ∀ (j : Fin 4) (col : WIdx),
+      R_op j col ≠ none →
+      (etaCocycle j col = 1 ∨ etaCocycle j col = -1) ∧
+      etaCocycle j (hodgeDualW col) =
+        - (mulSign omegaIdx (toCl col) * mulSign omegaIdx (toCl (hodgeDualW col)) * etaCocycle j col) := by
+  decide
+
 end Cl40CompressedFanoV2
+
 
 
 
