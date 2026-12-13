@@ -38,6 +38,17 @@ def QuotientZeroN.toFin (n : Nat) [NeZero n] : QuotientZeroN n → Fin n :=
 def zElem (n : Nat) [NeZero n] (k : Nat) : QuotientZeroN n :=
   Quotient.mk (evalSetoid n) (genZero k)
 
+def quotDistLevel (n : Nat) [NeZero n] : QuotientZeroN n → QuotientZeroN n → QuotientZeroN n :=
+  Quotient.lift₂
+    (fun f g => Quotient.mk (evalSetoid n) (.dist f g))
+    (fun f₁ g₁ f₂ g₂ hf hg => by
+      apply Quotient.sound
+      apply Fin.ext
+      have hfn : f₁.normN n = f₂.normN n := congrArg Fin.val hf
+      have hgn : g₁.normN n = g₂.normN n := congrArg Fin.val hg
+      change opN n (f₁.normN n) (g₁.normN n) = opN n (f₂.normN n) (g₂.normN n)
+      rw [hfn, hgn])
+
 theorem opN_one_left_succ (n k : Nat) : opN n 1 (k + 1) = (k + 2) % n := by
   by_cases hn0 : n = 0
   · subst hn0; have h10 : (1 : Nat) ≠ 0 := by omega
@@ -81,44 +92,35 @@ theorem projDvd_trans (d₁ d₂ d₃ : Nat) [NeZero d₁] [NeZero d₂] [NeZero
   rw [hmid, normN_genZero, normN_genZero]
   exact Nat.mod_mod_of_dvd _ h12
 
+theorem pow_ne_zero_of_ne_zero (B m : Nat) (hB : B ≠ 0) : B ^ m ≠ 0 := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    rw [Nat.pow_succ]
+    exact Nat.mul_ne_zero ih hB
+
 instance instNeZeroPow (B m : Nat) [NeZero B] : NeZero (B ^ m) :=
-  ⟨Nat.pow_ne_zero (NeZero.ne B)⟩
+  ⟨pow_ne_zero_of_ne_zero B m (NeZero.ne B)⟩
 
-theorem pow_succ_dvd_pow_succ_succ (B k : Nat) : B ^ (k + 1) ∣ B ^ (k + 2) :=
-  ⟨B, by rw [Nat.pow_succ]⟩
+theorem pow_succ_dvd_pow (B k m : Nat) (hkm : k ≤ m) : B ^ (k + 1) ∣ B ^ (m + 1) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hkm
+  refine ⟨B ^ d, ?_⟩
+  have hexp : m + 1 = (k + 1) + d := by omega
+  rw [hexp, Nat.pow_add]
 
+/-- Элемент косой `B`-адической башни (проективная система по уровням `B^(k + 1)`). -/
 structure SkewPAdic (B : Nat) [NeZero B] where
-  level : ∀ k : Nat, QuotientZeroN (B ^ (k + 1))
-  coherent : ∀ k : Nat, projDvd (B ^ (k + 1)) (B ^ (k + 2)) (level (k + 1)) = level k
+  level : (k : Nat) → QuotientZeroN (B ^ (k + 1))
 
-def SkewPAdic.ofNat (B : Nat) [NeZero B] (n : Nat) : SkewPAdic B where
-  level k := zElem (B ^ (k + 1)) n
-  coherent k := by
-    apply Quotient.sound
-    apply Fin.ext
-    dsimp only [projDvd]
-    change (genZero (QuotientZeroN.toFin (B ^ (k + 2)) (zElem (B ^ (k + 2)) n)).val).normN (B ^ (k + 1)) =
-           (genZero n).normN (B ^ (k + 1))
-    have htop : (QuotientZeroN.toFin (B ^ (k + 2)) (zElem (B ^ (k + 2)) n)).val = n % (B ^ (k + 2)) := by
-      change (genZero n).normN (B ^ (k + 2)) = n % (B ^ (k + 2))
-      exact normN_genZero (B ^ (k + 2)) n
-    rw [htop, normN_genZero, normN_genZero]
-    exact Nat.mod_mod_of_dvd n (pow_succ_dvd_pow_succ_succ B k)
+def SkewPAdic.ofNat (B : Nat) [NeZero B] (n : Nat) : SkewPAdic B :=
+  { level := fun k => zElem (B ^ (k + 1)) n }
 
-def SkewPAdic.zero (B : Nat) [NeZero B] : SkewPAdic B := SkewPAdic.ofNat B 0
-def SkewPAdic.one (B : Nat) [NeZero B] : SkewPAdic B := SkewPAdic.ofNat B 1
+def SkewPAdic.zero (B : Nat) [NeZero B] : SkewPAdic B :=
+  SkewPAdic.ofNat B 0
 
-def quotDistLevel (m : Nat) [NeZero m] (x y : QuotientZeroN m) : QuotientZeroN m :=
-  Quotient.lift₂
-    (fun f g => Quotient.mk (evalSetoid m) (.dist f g))
-    (fun f₁ g₁ f₂ g₂ hf hg => by
-      apply Quotient.sound
-      apply Fin.ext
-      have hfn : f₁.normN m = f₂.normN m := congrArg Fin.val hf
-      have hgn : g₁.normN m = g₂.normN m := congrArg Fin.val hg
-      change opN m (f₁.normN m) (g₁.normN m) = opN m (f₂.normN m) (g₂.normN m)
-      rw [hfn, hgn])
-    x y
+def SkewPAdic.one (B : Nat) [NeZero B] : SkewPAdic B :=
+  SkewPAdic.ofNat B 1
+
 /-- 2. Распространение генеративного импульса по всей `B`-адической башне. -/
 theorem skewPAdic_zero_impulse (B : Nat) [NeZero B] (hB : 2 ≤ B) (k : Nat) :
     quotDistLevel (B ^ (k + 1)) ((SkewPAdic.zero B).level k) ((SkewPAdic.zero B).level k) =
@@ -127,20 +129,19 @@ theorem skewPAdic_zero_impulse (B : Nat) [NeZero B] (hB : 2 ≤ B) (k : Nat) :
   refine ⟨?_, ?_⟩
   · apply Quotient.sound
     apply Fin.ext
-    dsimp only [SkewPAdic.zero, SkewPAdic.one, SkewPAdic.ofNat]
     change opN (B ^ (k + 1)) ((genZero 0).normN (B ^ (k + 1))) ((genZero 0).normN (B ^ (k + 1))) =
            (genZero 1).normN (B ^ (k + 1))
     rw [normN_genZero]
     simp only [ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
   · intro heq
     have hv := congrArg (fun q => (QuotientZeroN.toFin (B ^ (k + 1)) q).val) heq
-    dsimp only [SkewPAdic.zero, SkewPAdic.one, SkewPAdic.ofNat] at hv
     change (genZero 1).normN (B ^ (k + 1)) = (genZero 0).normN (B ^ (k + 1)) at hv
     rw [normN_genZero, normN_genZero] at hv
     have hpow_ge : 2 ≤ B ^ (k + 1) := by
       have h1 : 1 ≤ B ^ k := Nat.one_le_pow k B (by omega)
       rw [Nat.pow_succ]
-      omega
+      calc 2 = 1 * 2 := rfl
+        _ ≤ B ^ k * B := Nat.mul_le_mul h1 hB
     have h1m : 1 % (B ^ (k + 1)) = 1 := Nat.mod_eq_of_lt (by omega)
     have h0m : 0 % (B ^ (k + 1)) = 0 := Nat.zero_mod _
     rw [h1m, h0m] at hv
@@ -168,16 +169,11 @@ theorem skewPAdic_topological_discontinuity (B : Nat) [NeZero B] (hB : 2 ≤ B) 
     quotDistLevel (B ^ (k + 1)) (xm.level k) (xm.level k) =
       quotDistLevel (B ^ (k + 1)) ((SkewPAdic.zero B).level k) ((SkewPAdic.zero B).level k) ∧
     (SkewPAdic.one B).level k ≠ (SkewPAdic.zero B).level k := by
-  have hdvd : B ^ (k + 1) ∣ B ^ (m + 1) := by
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hkm
-    refine ⟨B ^ d, ?_⟩
-    have hexp : m + 1 = (k + 1) + d := by omega
-    rw [hexp, Nat.pow_add]
+  have hdvd : B ^ (k + 1) ∣ B ^ (m + 1) := pow_succ_dvd_pow B k m hkm
   have hmod0 : (B ^ (m + 1)) % (B ^ (k + 1)) = 0 := Nat.mod_eq_zero_of_dvd hdvd
   have hlvl : (SkewPAdic.ofNat B (B ^ (m + 1))).level k = (SkewPAdic.zero B).level k := by
     apply Quotient.sound
     apply Fin.ext
-    dsimp only [SkewPAdic.ofNat, SkewPAdic.zero]
     change (genZero (B ^ (m + 1))).normN (B ^ (k + 1)) = (genZero 0).normN (B ^ (k + 1))
     rw [normN_genZero, normN_genZero, hmod0, Nat.zero_mod]
   refine ⟨hlvl, ?_, (skewPAdic_zero_impulse B hB k).2⟩
@@ -196,20 +192,20 @@ theorem adelic_fano12_partial_zero_splitting :
   · apply Quotient.sound; apply Fin.ext
     change (genZero (QuotientZeroN.toFin 84 (zElem 84 7)).val).normN 7 = (genZero 0).normN 7
     have h84 : (QuotientZeroN.toFin 84 (zElem 84 7)).val = 7 := by
-      change (genZero 7).normN 84 = 7; rw [normN_genZero]; rfl
-    rw [h84, normN_genZero, normN_genZero]; rfl
+      change (genZero 7).normN 84 = 7; rw [normN_genZero]
+    rw [h84, normN_genZero, normN_genZero]
   · intro heq
     have hv := congrArg (fun q => (QuotientZeroN.toFin 12 q).val) heq
     change (genZero (QuotientZeroN.toFin 84 (zElem 84 7)).val).normN 12 = (genZero 0).normN 12 at hv
     have h84 : (QuotientZeroN.toFin 84 (zElem 84 7)).val = 7 := by
-      change (genZero 7).normN 84 = 7; rw [normN_genZero]; rfl
+      change (genZero 7).normN 84 = 7; rw [normN_genZero]
     rw [h84, normN_genZero, normN_genZero] at hv
     revert hv; decide
   · intro heq
     have hv := congrArg (fun q => (QuotientZeroN.toFin 7 q).val) heq
     dsimp only [projDvd, quotDistLevel] at hv
     have h84 : (QuotientZeroN.toFin 84 (zElem 84 7)).val = 7 := by
-      change (genZero 7).normN 84 = 7; rw [normN_genZero]; rfl
+      change (genZero 7).normN 84 = 7; rw [normN_genZero]
     change (genZero (opN 84 ((genZero 7).normN 84) ((genZero 7).normN 84))).normN 7 =
            opN 7 ((genZero 7).normN 7) ((genZero 7).normN 7) at hv
     rw [normN_genZero 84 7, normN_genZero 7 7] at hv
