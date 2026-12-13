@@ -94,7 +94,7 @@ theorem projDvd_trans (d₁ d₂ d₃ : Nat) [NeZero d₁] [NeZero d₂] [NeZero
 
 theorem pow_ne_zero_of_ne_zero (B m : Nat) (hB : B ≠ 0) : B ^ m ≠ 0 := by
   induction m with
-  | zero => decide
+  | zero => simp
   | succ m ih =>
     rw [Nat.pow_succ]
     exact Nat.mul_ne_zero ih hB
@@ -131,8 +131,8 @@ theorem skewPAdic_zero_impulse (B : Nat) [NeZero B] (hB : 2 ≤ B) (k : Nat) :
     apply Fin.ext
     change opN (B ^ (k + 1)) ((genZero 0).normN (B ^ (k + 1))) ((genZero 0).normN (B ^ (k + 1))) =
            (genZero 1).normN (B ^ (k + 1))
-    rw [normN_genZero]
-    simp only [ZeroForm.normN, opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
+    rw [normN_genZero, normN_genZero]
+    simp only [opN, Nat.zero_mod, beq_iff_eq, ↓reduceIte]
   · intro heq
     have hv := congrArg (fun q => (QuotientZeroN.toFin (B ^ (k + 1)) q).val) heq
     change (genZero 1).normN (B ^ (k + 1)) = (genZero 0).normN (B ^ (k + 1)) at hv
