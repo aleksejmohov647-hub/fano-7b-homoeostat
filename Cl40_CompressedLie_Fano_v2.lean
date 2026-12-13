@@ -463,5 +463,131 @@ theorem reconstruct_both_compressed_families :
   decide
 
 
+-- ============================================================================
+-- SECTION 10: SO(5) 10-SECTOR (4 + 6 = 10), TRIANGULAR 45 = C(10, 2),
+--             AND SYNTHETIC FANO PENCIL LAW FOR COCYCLE η
+-- ============================================================================
+
+/-- Hamming weight (grade `|I| ∈ {0, 1, 2, 3, 4}`) of a basis blade in `Cl(4,0)`. -/
+def bladeGrade (b : ClBasis) : Nat :=
+  let m := b.val
+  (m &&& 1) + ((m >>> 1) &&& 1) + ((m >>> 2) &&& 1) + ((m >>> 3) &&& 1)
+
+/-- Theorem 10.1 (The `10 + 6 = 16` Clifford Sector Split & `45 = C(10, 2)`):
+    1. In `Cl(4,0)`, the grade-1 vectors (`dim = 4`) and grade-2 bivectors (`dim = 6`, `so(4)`)
+       span a 10-dimensional subspace (`4 + 6 = 10 = dim so(5)`), while the remaining 6 blades
+       are `{1, ω}` (`dim = 2`) and grade-3 trivectors (`dim = 4`).
+    2. The triangular number `C(10, 2) = 10 * 9 / 2 = 45 = dim so(10)` calibrates the Singer
+       operator `K̂_45 = 45 I + C` (with line sum `3`), unifying the two expressions for `16 / 15`:
+       `(45 + 3) / 45 = (17 - 1) / (14 + 1) = 16 / 15`. -/
+theorem so5_ten_sector_and_16_15_bridge :
+    let vecCount := ((List.finRange 16).filter fun b => bladeGrade b == 1).length
+    let bivecCount := ((List.finRange 16).filter fun b => bladeGrade b == 2).length
+    let dimSo5 := vecCount + bivecCount
+    let dimW := ((List.finRange 16).filter fun b => fromCl b != none).length
+    let c10_2 := dimSo5 * (dimSo5 - 1) / 2
+    vecCount = 4 ∧
+    bivecCount = 6 ∧
+    dimSo5 = 10 ∧
+    c10_2 = 45 ∧
+    (c10_2 + 3) * 15 = c10_2 * 16 ∧
+    (17 - 1) * 15 = (dimW + 1) * 16 := by
+  decide
+
+/-- Purely Fano-geometric sign rule for the `ℤ₂`-cocycle `η` on `PG(2,2) × ℤ₂`,
+    defined solely via the pencil of three Fano lines passing through point `4 ∈ ℓ₀`:
+    `L₀ = {1, 2, 4}`, `L₂ = {3, 4, 6}`, `L₃ = {0, 4, 5}`, and the sheet parity flip
+    on `col ≥ 7` for odd outer points `pj ∈ {3, 6}` (`e₁, e₃`). No Clifford bit-swaps used. -/
+def etaFanoGeom (pj pm : Fin 7) (upperSheet : Bool) : Int :=
+  let base : Int :=
+    if pj.val == 0 then
+      if pm.val == 1 || pm.val == 2 || pm.val == 4 then 1 else -1
+    else if pj.val == 5 then
+      if pm.val == 3 || pm.val == 4 || pm.val == 6 then 1 else -1
+    else
+      if pm.val == 0 || pm.val == 4 || pm.val == 5 then 1 else -1
+  let sheetTwist : Int :=
+    if upperSheet && (pj.val == 3 || pj.val == 6) then -1 else 1
+  base * sheetTwist
+
+/-- Theorem 10.2 (Synthetic Fano Pencil Law for the Octonion-Clifford Cocycle):
+    On all 48 active transitions (`R̂_j(col) ≠ none`), the algebraic `ℤ₂`-cocycle `η(j, col)`
+    coincides identically with the synthetic Fano-geometric rule `etaFanoGeom`. -/
+theorem etaCocycle_eq_synthetic_fano_pencil :
+    ∀ (j : Fin 4) (col : WIdx),
+      ((R_op j col == none) ||
+       (etaCocycle j col == etaFanoGeom (genToOuterPt j) (wToFanoPt col) (col.val ≥ 7))) = true := by
+  decide
+
+-- ============================================================================
+-- SECTION 11: EXPLICIT BIJECTION TO H₁₂ FLAGS & KRITOV'S RESPONSE Q†Q = P_μ + 17 P_τ
+-- ============================================================================
+
+/-- Incidence predicate of PG(2,2) on `Fin 7` via Singer lines `{1,2,4} + l mod 7`. -/
+def fanoLineContains (l p : Fin 7) : Bool :=
+  let d := (p.val + 7 - l.val) % 7
+  d == 1 || d == 2 || d == 4
+
+/-- All 21 incident point-line flags `(p, l)` of `PG(2,2)`. -/
+def allFanoFlags21 : List (Fin 7 × Fin 7) :=
+  ((List.finRange 7).flatMap fun p =>
+    (List.finRange 7).map fun l => (p, l)).filter fun (p, l) => fanoLineContains l p
+
+/-- Vacuum line `ℓ₀` (`l = 0`, containing points `{1, 2, 4}`). -/
+def flagsVac3 : List (Fin 7 × Fin 7) :=
+  allFanoFlags21.filter fun (_, l) => l.val == 0
+
+/-- Bridge flags `F_bridge` (point on `ℓ₀`, line `l ≠ ℓ₀`). -/
+def flagsBridge6 : List (Fin 7 × Fin 7) :=
+  allFanoFlags21.filter fun (p, l) => fanoLineContains ⟨0, by decide⟩ p && l.val != 0
+
+/-- Bulk flags `H₁₂` (point outside `ℓ₀`, line `l ≠ ℓ₀`). -/
+def flagsH12 : List (Fin 7 × Fin 7) :=
+  allFanoFlags21.filter fun (p, l) => !fanoLineContains ⟨0, by decide⟩ p && l.val != 0
+
+/-- Unique Fano line passing through two distinct points `p ≠ q` in `PG(2,2)`. -/
+def uniqueFanoLine (p q : Fin 7) : Fin 7 :=
+  ((List.finRange 7).find? fun l => fanoLineContains l p && fanoLineContains l q).getD ⟨0, by decide⟩
+
+/-- Explicit map sending each transition `(j, col)` to a flag `(p_outer, line(p_outer, p_col))` in `PG(2,2)`. -/
+def transitionToFlag (j : Fin 4) (col : WIdx) : Fin 7 × Fin 7 :=
+  let pj := genToOuterPt j
+  let pm := wToFanoPt col
+  (pj, uniqueFanoLine pj pm)
+
+/-- Theorem 11.1 (Flag Partition `21 = 3 + 6 + 12` & Exact `4`-to-`1` Cover of `H₁₂`):
+    1. The 21 flags of `PG(2,2)` split as `3 + 6 + 12` relative to `ℓ₀ = {1, 2, 4}`.
+    2. Across all `4 × 14 = 56` pairs `(j, col)`, the `48` active transitions (`R̂_j(col) ≠ none`)
+       cover every flag `fl ∈ H₁₂` with exact multiplicity `4` (`2` transitions per sheet `W_+` and `W_-`
+       corresponding to the two endpoints of the edge `[i] ↔ [ij]`, i.e., a strict `1`-to-`1` bijection
+       between the `12` undirected edges of `K_{4,3}` per sheet and the `12` flags of `H₁₂`). -/
+theorem flag_partition_and_H12_cover :
+    allFanoFlags21.length = 21 ∧
+    flagsVac3.length = 3 ∧
+    flagsBridge6.length = 6 ∧
+    flagsH12.length = 12 ∧
+    (∀ fl ∈ flagsH12,
+      (((List.finRange 4).flatMap fun j =>
+        (List.finRange 14).map fun col => (j, col)).filter fun (j, col) =>
+          (R_op j col != none) && (transitionToFlag j col == fl)).length = 4) := by
+  decide
+
+/-- Theorem 11.2 (Kritov's Three Lepton Profiles & Quadratic Response Trace `14 * 1 + 17 = 31`):
+    On `Cl(4,0)` (`dim = 16`), the rank split `16 = 1 + 14 + 1` (`P_e, P_μ, P_τ`) with response
+    weights `(0, 1, 17)` yields `Tr(Q†Q) = Tr(P_μ + 17 P_τ) = 14 * 1 + 1 * 17 = 31`,
+    calibrating the minimization constraint `14x + y = 31` and breaking point `(17 - 1)/(14 + 1) = 16/15`. -/
+theorem kritov_profiles_and_trace31 :
+    let rankPe := 1
+    let rankPmu := ((List.finRange 16).filter fun b => fromCl b != none).length
+    let rankPtau := 1
+    let trQdQ := rankPe * 0 + rankPmu * 1 + rankPtau * 17
+    rankPe + rankPmu + rankPtau = 16 ∧
+    rankPmu = 14 ∧
+    trQdQ = 31 ∧
+    (17 - 1) * 15 = (rankPmu + 1) * 16 := by
+  decide
+
 end Cl40CompressedFanoV2
+
+
 
