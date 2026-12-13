@@ -266,19 +266,17 @@ theorem R_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
     (R_op j).comp (R_op j) col = if inGenPlane j col then none else some (1, col) := by
   decide
 
-/-- Structural primitive-recursive counter over `0, 1, ..., n-1` in `WIdx` (100% kernel-transparent). -/
-def countWAux (p : WIdx → Bool) : Nat → Nat
-  | 0 => 0
-  | n + 1 =>
-    let rest := countWAux p n
-    if h : n < 14 then
-      if p ⟨n, h⟩ then rest + 1 else rest
-    else rest
+/-- Branchless `Bool` to `Nat` conversion (`true ↦ 1`, `false ↦ 0`). -/
+def b2n : Bool → Nat
+  | true => 1
+  | false => 0
 
+/-- Flat unrolled sum over all 14 basis elements of `W` (no recursion, no `if`). -/
 def countW (p : WIdx → Bool) : Nat :=
-  countWAux p 14
+  b2n (p 0) + b2n (p 1) + b2n (p 2) + b2n (p 3) + b2n (p 4) + b2n (p 5) + b2n (p 6) +
+  b2n (p 7) + b2n (p 8) + b2n (p 9) + b2n (p 10) + b2n (p 11) + b2n (p 12) + b2n (p 13)
 
-/-- Direct constructor-level predicates (avoids `Option`/`Prod` `Decidable` instance overhead). -/
+/-- Direct constructor-level predicates. -/
 def isIdAction (res : Option (Int × WIdx)) (col : WIdx) : Bool :=
   match res with
   | some (c, r) => c == 1 && r == col
@@ -296,5 +294,10 @@ theorem L_R_sq_rank12_projector :
       countW (fun col => isZeroAction ((L_op j).comp (L_op j) col)) = 2 ∧
       countW (fun col => isIdAction ((R_op j).comp (R_op j) col) col) = 12 ∧
       countW (fun col => isZeroAction ((R_op j).comp (R_op j) col)) = 2 := by
-  simp only [countW, countWAux]
-  decide
+  intro j
+  rcases j with ⟨_ | _ | _ | _ | _, hlt⟩
+  · decide
+  · decide
+  · decide
+  · decide
+  · omega
