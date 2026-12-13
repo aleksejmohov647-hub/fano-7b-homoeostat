@@ -408,6 +408,37 @@ theorem shifted_and_mirror_magma_bridge :
     rw [h_abc, h_ab, h_bc]
     simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, h_ac_ring]
     omega
+/-- Theorem 9.3 (Canonical Friction Quantum `ε = dim ker π_W = 2` & Chronogenesis Asymmetry):
+    1. The dimensional defect of projecting `Cl(4,0)` (`dim = 16`) onto `W` (`dim = 14`) equals `2`
+       (matching the 2 null transitions per generator in `R̂_j`), calibrating `ε = 2`.
+    2. At `ε = 2`, the transverse diagonal Laplacian `2ε = 4` equals the minimal associator
+       defect `shiftedOp 2 1 (shiftedOp 2 2 3) - shiftedOp 2 (shiftedOp 2 1 2) 3`.
+    3. Swapping endpoints `(a, c) ↔ (c, a)` in the mirror associator `Assoc_2(a, b, c)`
+       cancels the linear drift `2(a - c)` and leaves `4 * (2ac - a - c)`. -/
+theorem friction_quantum_calibration_eps2 :
+    let kerDim := ((List.finRange 16).filter fun b => fromCl b == none).length
+    kerDim = 2 ∧
+    shiftedOp kerDim 1 (shiftedOp kerDim 2 3) - shiftedOp kerDim (shiftedOp kerDim 1 2) 3 =
+      2 * kerDim ∧
+    ∀ a b c : Int,
+      (mirrorOp 2 (mirrorOp 2 a b) c - mirrorOp 2 a (mirrorOp 2 b c)) +
+      (mirrorOp 2 (mirrorOp 2 c b) a - mirrorOp 2 c (mirrorOp 2 b a)) =
+        4 * (2 * a * c - a - c) := by
+  refine ⟨by decide, by decide, ?_⟩
+  intro a b c
+  have h1 := (shifted_and_mirror_magma_bridge).2.2 2 a b c
+  have h2 := (shifted_and_mirror_magma_bridge).2.2 2 c b a
+  rw [h1, h2]
+  have hca : c * a = a * c := Int.mul_comm c a
+  have h2ca : 2 * c * a = 2 * a * c := by
+    rw [Int.mul_assoc 2 c a, hca, ← Int.mul_assoc 2 a c]
+  have h4 : (4 : Int) = 2 + 2 := rfl
+  have h4_expand : 4 * (2 * a * c - a - c) =
+      2 * (2 * a * c - a - c) + 2 * (2 * a * c - a - c) := by
+    rw [h4, Int.add_mul 2 2]
+  rw [h2ca, h4_expand]
+  simp only [Int.mul_sub, Int.mul_add]
+  omega
 
 end Cl40CompressedFanoV2
 
