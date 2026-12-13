@@ -289,18 +289,27 @@ def fanoLineHasPt (l p : FanoPt) : Bool :=
     they are pairwise distinct and do NOT lie on a common Fano line. -/
 def octNonAssoc (a b c : FanoPt) : Bool :=
   a != b && b != c && a != c &&
-  !((List.finRange 7).any fun l => fanoLineHasPt l a && fanoLineHasPt l b && fanoLineHasPt l c)
+  !(fanoLineHasPt 0 a && fanoLineHasPt 0 b && fanoLineHasPt 0 c ||
+    fanoLineHasPt 1 a && fanoLineHasPt 1 b && fanoLineHasPt 1 c ||
+    fanoLineHasPt 2 a && fanoLineHasPt 2 b && fanoLineHasPt 2 c ||
+    fanoLineHasPt 3 a && fanoLineHasPt 3 b && fanoLineHasPt 3 c ||
+    fanoLineHasPt 4 a && fanoLineHasPt 4 b && fanoLineHasPt 4 c ||
+    fanoLineHasPt 5 a && fanoLineHasPt 5 b && fanoLineHasPt 5 c ||
+    fanoLineHasPt 6 a && fanoLineHasPt 6 b && fanoLineHasPt 6 c)
+
+/-- Count non-associative triples over `Fin 7 × Fin 7 × Fin 7` in O(1) stack depth. -/
+def countOctNonAssoc : Nat :=
+  (List.finRange 7).foldl (fun accA a =>
+    accA + (List.finRange 7).foldl (fun accB b =>
+      accB + (List.finRange 7).foldl (fun accC c =>
+        if octNonAssoc a b c then accC + 1 else accC) 0) 0) 0
 
 /-- Theorem 9.1 (Exact `168 + 175 = 343` Octonion Associator Split):
     Out of all `7³ = 343` basis triples of imaginary octonions on `PG(2,2)`,
     exactly `168 = |PSL(2,7)|` are non-associative (all `7 × 6 × 4` non-collinear triples),
     while `175` associate (`[e_a, e_b, e_c] = 0`). -/
 theorem octonion_associator_split_343 :
-    let allTriples := (List.finRange 7).flatMap fun a =>
-      (List.finRange 7).flatMap fun b =>
-        (List.finRange 7).map fun c => (a, b, c)
-    (allTriples.filter fun (a, b, c) => octNonAssoc a b c).length = 168 ∧
-    (allTriples.filter fun (a, b, c) => !octNonAssoc a b c).length = 175 := by
+    countOctNonAssoc = 168 ∧ 343 - countOctNonAssoc = 175 := by
   decide
 
 /-- Symmetric difference `|a - b|` on natural numbers. -/
@@ -340,10 +349,13 @@ theorem shifted_and_mirror_magma_bridge :
     unfold shiftedOp natAbsDiff
     have d12 : (1 - 2) + (2 - 1) = 1 := by omega
     have d23 : (2 - 3) + (3 - 2) = 1 := by omega
-    rw [d12, d23, Nat.mul_one, Nat.one_mul]
+    rw [d12]
+    rw [d23]
+    simp only [Nat.mul_one, Nat.one_mul]
     have d_lhs : (2 + eps - 3) + (3 - (2 + eps)) = eps - 1 := by omega
     have d_rhs : (1 - (6 + eps)) + ((6 + eps) - 1) = 5 + eps := by omega
-    rw [d_lhs, d_rhs, Nat.one_mul]
+    rw [d_lhs]
+    rw [d_rhs]
     have h1 : (2 + eps) * 3 = 6 + 3 * eps := by omega
     have h2 : eps * (eps - 1) + eps = eps * eps := by
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le heps
@@ -361,7 +373,7 @@ theorem shifted_and_mirror_magma_bridge :
       rw [← Int.mul_assoc, Int.mul_comm eps a, Int.mul_assoc]
     have hc3 : eps * (2 * a * c) = 2 * (a * (eps * c)) := by
       calc eps * (2 * a * c)
-          = (eps * (2 * a)) * c := by rw [Int.mul_assoc]
+          = (eps * (2 * a)) * c := (Int.mul_assoc eps (2 * a) c).symm
         _ = (2 * (a * eps)) * c := by
             have h2 : eps * (2 * a) = 2 * (a * eps) := by
               rw [← Int.mul_assoc, Int.mul_comm eps 2, Int.mul_assoc, Int.mul_comm eps a]
@@ -371,4 +383,5 @@ theorem shifted_and_mirror_magma_bridge :
     omega
 
 end Cl40CompressedFanoV2
+
 
