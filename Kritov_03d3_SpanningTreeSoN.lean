@@ -1,13 +1,6 @@
 /-!
   Kritov_03d3_SpanningTreeSoN.lean — General Spanning Tree Theorem for so(N)
   Pure Lean 4 (Init only, zero Mathlib, zero sorry, zero custom axioms)
-
-  Proves for ARBITRARY `N : Nat`:
-  1. `bivector_commutator_triangle`: `[B(i,j), B(j,k)] = B(i,k)` for distinct `i, j, k`.
-  2. `spanning_tree_generates_soN`: Any connected graph (e.g. a spanning tree of `N-1`
-     edges) generates every elementary rotation `B(u,v)` of `so(N)` via Lie brackets.
-  3. `bivector_eval_basis`: `B(i,j)_{u,v} = 1` iff `(u,v) = (i,j)` for `i < j, u < v`,
-     establishing linear independence of all `N*(N-1)/2` generators for arbitrary `N`.
 -/
 
 namespace Kritov03d3
@@ -101,7 +94,6 @@ theorem foldl_kron_unique {N : Nat} (f : Fin N → Int) (a : Fin N) :
       rw [ih hmem' hnd.2]
       simp [kron, hax]
 
-/-- Evaluation over `List.finRange N` via `List.ofFn` (zero external dependencies). -/
 theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
     (List.finRange N).foldl (fun acc m => acc + f m * kron a m) 0 = f a := by
   have hmem : a ∈ List.finRange N := List.mem_finRange a
@@ -157,13 +149,36 @@ theorem matMul_bivector_closed {N : Nat} (i j k u v : Fin N) :
   by_cases h7 : j = i <;> by_cases h8 : k = i <;>
   simp_all
 
+theorem matMul_neg_right {N : Nat} (A B : Fin N → Fin N → Int) (u v : Fin N) :
+    matMul A (fun x y => - B x y) u v = - matMul A B u v := by
+  unfold matMul
+  suffices ∀ (l : List (Fin N)) (init : Int),
+      l.foldl (fun acc m => acc + A u m * (- B m v)) init =
+      - l.foldl (fun acc m => acc + A u m * B m v) (- init) by
+    simpa using this (List.finRange N) 0
+  intro l
+  induction l with
+  | nil => intro init; simp
+  | cons x xs ih =>
+    intro init
+    simp only [List.foldl_cons]
+    rw [ih]
+    congr 1
+    have hmul : init + A u x * -B x v = -(-init + A u x * B x v) := by
+      rw [Int.mul_neg]
+      omega
+    rw [hmul]
+
 /-- Fundamental Triangle Commutator Identity: `[B(i,j), B(j,k)] = B(i,k)`
     for ANY `N : Nat` and ANY pairwise distinct `i, j, k : Fin N`. -/
 theorem bivector_commutator_triangle {N : Nat} (i j k : Fin N)
     (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) (u v : Fin N) :
     lieBracket (bivector i j) (bivector j k) u v = bivector i k u v := by
   unfold lieBracket
-  rw [matMul_bivector_closed i j k u v, matMul_bivector_closed j k i u v]
+  have hswap : bivector i j = fun x y => - bivector j i x y := by
+    funext x y; exact bivector_antisymm i j x y
+  rw [matMul_bivector_closed i j k u v, hswap, matMul_neg_right,
+      matMul_bivector_closed j k i u v]
   unfold bivector kron
   have hkj : ¬ (k = j) := fun h => hjk h.symm
   have hji : ¬ (j = i) := fun h => hij h.symm
@@ -192,11 +207,11 @@ theorem spanning_tree_generates_soN {N : Nat} (G : Fin N → Fin N → Prop)
     {u v : Fin N} (hconn : ConnectedIn G u v) (huv : u ≠ v) :
     LieGenerated G (bivector u v) := by
   induction hconn with
-  | step h =>
-    rcases h with hij | hji
-    · exact LieGenerated.edge hij
-    · have hneg := LieGenerated.neg (LieGenerated.edge hji)
-      have heq : (fun x y => - bivector _ _ x y) = bivector _ _ := by
+  | @step a b h =>
+    rcases h with hab | hba
+    · exact LieGenerated.edge hab
+    · have hneg := LieGenerated.neg (LieGenerated.edge hba)
+      have heq : (fun x y => - bivector b a x y) = bivector a b := by
         funext x y
         simp [bivector_antisymm]
       rwa [heq] at hneg
