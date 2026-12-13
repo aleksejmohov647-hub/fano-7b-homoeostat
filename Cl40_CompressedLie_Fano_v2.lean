@@ -606,7 +606,8 @@ theorem parametric_kritov_minimization_law (n : Nat) :
     subst hy
     have hx_ge : 1 ≤ x := by
       cases x with
-      | zero => simp at hcon; omega
+      | zero => simp at hcon
+
       | succ k => omega
     have hsub : n * (x - 1) + n = n * x := by
       calc n * (x - 1) + n
