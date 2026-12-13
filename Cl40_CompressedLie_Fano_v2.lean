@@ -377,7 +377,81 @@ theorem shifted_and_mirror_magma_bridge :
     simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul, Int.mul_assoc, hc1, hc2, hc3]
     omega
 
+-- ============================================================================
+-- SECTION 10: KRITOV'S Cl(4,0) THEOREMS & RECONSTRUCTION OF L̂_j, R̂_j ON W_+ ⊕ W_-
+-- ============================================================================
+
+/-- Theorem 10.1 (Kritov's Volume Operator Relations on W):
+    For `T(x) = ω x` restricted to `W` (`dim = 14`):
+    1. `T² = I_14` (involution splitting `W = W_+ ⊕ W_-`, `dim W_± = 7`).
+    2. `[T, R̂_j] = 0` for all `j ∈ Fin 4` (right multiplications preserve `W_+` and `W_-`).
+    3. `T L̂_j = - L̂_j T` for all `j ∈ Fin 4` (left multiplications swap `W_+ ↔ W_-`). -/
+theorem kritov_T_commutation_laws :
+    (∀ row col : WIdx, (T_op.comp T_op).entry row col = opId.entry row col) ∧
+    (∀ (j : Fin 4) (row col : WIdx),
+      (T_op.comp (R_op j)).entry row col = ((R_op j).comp T_op).entry row col) ∧
+    (∀ (j : Fin 4) (row col : WIdx),
+      (T_op.comp (L_op j)).entry row col = - ((L_op j).comp T_op).entry row col) := by
+  decide
+
+/-- Matrix commutation `(M * A)_{row, col} = (A * M)_{row, col}` for sparse `A : MonomialOp`. -/
+def commutesWithOp (M : WIdx → WIdx → Int) (A : MonomialOp) : Prop :=
+  ∀ row col : WIdx,
+    (match A col with
+     | none => 0
+     | some (c, mid) => M row mid * c) =
+    (List.finRange 14).foldl (fun acc k => acc + A.entry row k * M k col) 0
+
+/-- Theorem 10.2 (Kritov's Uniqueness Theorem on `W` — First Column & Scalar Reduction):
+    1. Any `14 × 14` matrix `M` commuting with all right multiplications `R̂_0..R̂_3`
+       has its entire first column (`col = 0`, blade `e_1`) restricted to `span(e_1, T e_1)`,
+       i.e., `M row 0 = M 0 0 * I_{row,0} + (M 13 0 * T_{13,0}) * T_{row,0}`.
+    2. If `M` also commutes with left multiplication `L̂_0`, then `M 13 0 = 0`, forcing `b = 0`. -/
+theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
+    (hR : ∀ j : Fin 4, commutesWithOp M (R_op j)) :
+    (∀ row : WIdx,
+      M row ⟨0, by decide⟩ =
+        M ⟨0, by decide⟩ ⟨0, by decide⟩ * opId.entry row ⟨0, by decide⟩ +
+        (M ⟨13, by decide⟩ ⟨0, by decide⟩ * T_op.entry ⟨13, by decide⟩ ⟨0, by decide⟩) *
+          T_op.entry row ⟨0, by decide⟩) ∧
+    ((∀ j : Fin 4, commutesWithOp M (L_op j)) →
+      M ⟨13, by decide⟩ ⟨0, by decide⟩ = 0) := by
+  have hR0 := hR ⟨0, by decide⟩
+  unfold commutesWithOp at hR0
+  refine ⟨?_, ?_⟩
+  · intro row
+    have hrow := hR0 row ⟨0, by decide⟩
+    fin_cases row <;>
+      (dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
+        popcountMod2, MonomialOp.entry, List.finRange, List.ofFn, List.foldl] at hrow ⊢;
+       omega)
+  · intro hL
+    have hL0 := hL ⟨0, by decide⟩ ⟨13, by decide⟩ ⟨0, by decide⟩
+    have hR0_13 := hR0 ⟨13, by decide⟩ ⟨0, by decide⟩
+    unfold commutesWithOp at hL0
+    dsimp only [L_op, R_op, toCl, genIdx, mulIdx, fromCl, mulSign, popcountMod2,
+      MonomialOp.entry, List.finRange, List.ofFn, List.foldl] at hL0 hR0_13
+    omega
+
+/-- Theorem 10.3 (Complete Sign Reconstruction of Both `(R̂_j, L̂_j)` on `W_+ ⊕ W_-`):
+    Answers Kritov's open question directly:
+    1. Right action `R̂_j` on every active blade `col` is reconstructed from the oriented
+       octonion table `octSign` and the `ℤ₂`-cocycle `etaCocycle`: `s_R = octSign * η`.
+    2. Left action `L̂_j` is reconstructed from `R̂_j` without any extra sign table via
+       the grade-parity sign `(-1)^(popcount(toCl col))`: `s_L = (-1)^|col| * s_R`. -/
+theorem reconstruct_both_compressed_actions :
+    ∀ (j : Fin 4) (col : WIdx),
+      match R_op j col, L_op j col with
+      | some (sR, rR), some (sL, rL) =>
+        rR = rL ∧
+        sR = octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col ∧
+        sL = (if popcountMod2 (toCl col).val == 0 then 1 else -1) * sR
+      | none, none => True
+      | _, _ => False := by
+  decide
+
 end Cl40CompressedFanoV2
+
 
 
 
