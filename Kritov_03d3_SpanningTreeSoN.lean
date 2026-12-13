@@ -143,31 +143,40 @@ theorem matMul_bivector_closed {N : Nat} (i j k u v : Fin N) :
       sum_kron_right (fun m => (kron j u * kron k v) * kron i m) j,
       sum_kron_right (fun m => (kron j u * kron j v) * kron i m) k]
   unfold kron
-  by_cases h1 : i = u <;> by_cases h2 : j = j <;>
-  by_cases h3 : k = v <;> by_cases h4 : k = j <;>
+  by_cases h1 : i = u <;> by_cases h3 : k = v <;> by_cases h4 : k = j <;>
   by_cases h5 : j = v <;> by_cases h6 : j = u <;>
   by_cases h7 : j = i <;> by_cases h8 : k = i <;>
-  simp_all
+  simp_all [eq_comm]
 
-theorem matMul_neg_right {N : Nat} (A B : Fin N → Fin N → Int) (u v : Fin N) :
-    matMul A (fun x y => - B x y) u v = - matMul A B u v := by
-  unfold matMul
-  suffices ∀ (l : List (Fin N)) (init : Int),
-      l.foldl (fun acc m => acc + A u m * (- B m v)) init =
-      - l.foldl (fun acc m => acc + A u m * B m v) (- init) by
-    simpa using this (List.finRange N) 0
-  intro l
-  induction l with
-  | nil => intro init; simp
-  | cons x xs ih =>
-    intro init
-    simp only [List.foldl_cons]
-    rw [ih]
-    congr 1
-    have hmul : init + A u x * -B x v = -(-init + A u x * B x v) := by
-      rw [Int.mul_neg]
-      omega
-    rw [hmul]
+/-- Product `B(j, k) * B(i, j)` vanishes identically when `i, j, k` are pairwise distinct. -/
+theorem matMul_bivector_reverse_zero {N : Nat} (i j k u v : Fin N)
+    (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :
+    matMul (bivector j k) (bivector i j) u v = 0 := by
+  unfold matMul bivector
+  have hzero : ∀ (l : List (Fin N)),
+      l.foldl (fun acc m => acc + (kron j u * kron k m - kron k u * kron j m) *
+        (kron i m * kron j v - kron j m * kron i v)) 0 = 0 := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons m ms ih =>
+      simp only [List.foldl_cons]
+      have hterm : (kron j u * kron k m - kron k u * kron j m) *
+          (kron i m * kron j v - kron j m * kron i v) = 0 := by
+        unfold kron
+        by_cases hkm : k = m
+        · subst hkm
+          have hjm : ¬ (j = k) := hjk
+          have him : ¬ (i = k) := hik
+          simp [hjm, him]
+        · by_cases hjm : j = m
+          · subst hjm
+            have hkm' : ¬ (k = j) := fun h => hjk h.symm
+            have him' : ¬ (i = j) := hij
+            simp [hkm', him']
+          · simp [hkm, hjm]
+      rw [hterm, Int.add_zero, ih]
+  exact hzero (List.finRange N)
 
 /-- Fundamental Triangle Commutator Identity: `[B(i,j), B(j,k)] = B(i,k)`
     for ANY `N : Nat` and ANY pairwise distinct `i, j, k : Fin N`. -/
@@ -175,10 +184,8 @@ theorem bivector_commutator_triangle {N : Nat} (i j k : Fin N)
     (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) (u v : Fin N) :
     lieBracket (bivector i j) (bivector j k) u v = bivector i k u v := by
   unfold lieBracket
-  have hswap : bivector i j = fun x y => - bivector j i x y := by
-    funext x y; exact bivector_antisymm i j x y
-  rw [matMul_bivector_closed i j k u v, hswap, matMul_neg_right,
-      matMul_bivector_closed j k i u v]
+  rw [matMul_bivector_closed i j k u v,
+      matMul_bivector_reverse_zero i j k u v hij hjk hik]
   unfold bivector kron
   have hkj : ¬ (k = j) := fun h => hjk h.symm
   have hji : ¬ (j = i) := fun h => hij h.symm
@@ -213,7 +220,8 @@ theorem spanning_tree_generates_soN {N : Nat} (G : Fin N → Fin N → Prop)
     · have hneg := LieGenerated.neg (LieGenerated.edge hba)
       have heq : (fun x y => - bivector b a x y) = bivector a b := by
         funext x y
-        simp [bivector_antisymm]
+        rw [bivector_antisymm b a]
+        simp
       rwa [heq] at hneg
   | @trans a b c hab hbc iha ihc =>
     by_cases hab_eq : a = b
