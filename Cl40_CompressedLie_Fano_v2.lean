@@ -376,7 +376,7 @@ theorem shifted_and_mirror_magma_bridge :
       rw [Nat.mul_add, Nat.mul_comm eps 5]
     rw [h1, h3]
     omega
-    · intro eps a b c
+  · intro eps a b c
     unfold mirrorOp
     have e1 : (a * b + eps * (a - b)) * c + eps * (a * b + eps * (a - b) - c) =
               a * b * c + eps * (a - b) * c + eps * (a * b) + eps * (eps * (a - b)) - eps * c := by
