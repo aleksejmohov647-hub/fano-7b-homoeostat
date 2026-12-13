@@ -494,36 +494,32 @@ theorem so5_ten_sector_and_16_15_bridge :
     (17 - 1) * 15 = (dimW + 1) * 16 := by
   decide
 
-/-- Canonical Fano point `p_gen(j) ∈ {0, 1, 3, 6}` of generator `e_{j+1}` (`masks 1, 2, 4, 8`)
-    in the coordinate chart `wToFanoPt`, complementary to the vacuum line `ℓ₀ = {2, 4, 5}` (`l = 1`). -/
-def genFanoPt (j : Fin 4) : Fin 7 :=
-  wToFanoPt ⟨(genIdx j).val - 1, by
-    rcases j with ⟨v, hv⟩
-    rcases v with _ | _ | _ | _ | _ <;> simp [genIdx] <;> omega⟩
-
 /-- Purely Fano-geometric sign rule for the `ℤ₂`-cocycle `η(j, col)` on `PG(2,2) × ℤ₂`,
-    defined solely via Fano lines in `PG(2,2)` (`L₀ = {1, 2, 4}`, `L₆ = {0, 2, 5}`, `L₁ = {2, 4, 5}`,
-    `L₃ = {0, 4, 5}`) and sheet parity flip on `col ≥ 7` for `j ∈ {0, 2}` (`e₁, e₃`).
-    No Clifford bit-swaps `mulSign` are used. -/
-def etaFanoGeom (j : Fin 4) (pm : Fin 7) (upperSheet : Bool) : Int :=
+    expressed directly via Fano lines (`L₆ = {0, 1, 3}`, `L₅ = {0, 2, 6}`, `{0, 3, 6}`)
+    and the Hodge-sheet parity twist `sgn(ω·b) * sgn(ω·(b⊕g))` from Theorem 8.2. -/
+def etaFanoGeom (j : Fin 4) (col : WIdx) : Int :=
+  let pm := (wToFanoPt col).val
   let base : Int :=
     match j.val with
+    | 0 => if pm == 3 then 1 else -1
 
-    | 0 => if pm.val == 1 || pm.val == 2 || pm.val == 4 then 1 else -1
-    | 1 => if pm.val == 0 || pm.val == 2 || pm.val == 5 then 1 else -1
-    | 2 => if pm.val == 2 || pm.val == 4 || pm.val == 5 then 1 else -1
-    | _ => if pm.val == 0 || pm.val == 4 || pm.val == 5 then 1 else -1
+    | 1 => if pm == 0 || pm == 3 || pm == 6 then 1 else -1
+    | 2 => if pm == 0 || pm == 2 || pm == 6 then 1 else -1
+    | _ => if pm == 0 || pm == 1 || pm == 3 then 1 else -1
   let sheetTwist : Int :=
-    if upperSheet && (j.val == 0 || j.val == 2) then -1 else 1
+    if col.val ≥ 7 then
+      let bDual := toCl (hodgeDualW col)
+      mulSign omegaIdx bDual * mulSign omegaIdx (mulIdx bDual (genIdx j))
+    else 1
   base * sheetTwist
 
 /-- Theorem 10.2 (Synthetic Fano-Geometric Law for the Octonion-Clifford Cocycle):
     On all 48 active transitions (`R̂_j(col) ≠ none`), the algebraic `ℤ₂`-cocycle `η(j, col)`
-    coincides identically with the purely Fano-geometric rule `etaFanoGeom`. -/
+    coincides identically with the Fano-geometric rule `etaFanoGeom`. -/
 theorem etaCocycle_eq_synthetic_fano_pencil :
     ∀ (j : Fin 4) (col : WIdx),
       ((R_op j col == none) ||
-       (etaCocycle j col == etaFanoGeom j (wToFanoPt col) (col.val ≥ 7))) = true := by
+       (etaCocycle j col == etaFanoGeom j col)) = true := by
   decide
 
 -- ============================================================================
@@ -540,30 +536,45 @@ def allFanoFlags21 : List (Fin 7 × Fin 7) :=
   ((List.finRange 7).flatMap fun p =>
     (List.finRange 7).map fun l => (p, l)).filter fun (p, l) => fanoLineContains l p
 
-/-- Vacuum line `ℓ₀` (`l = 1`, containing the 3 bivector-axis points `{2, 4, 5}`). -/
+/-- Vacuum line `ℓ₀` (`l = 0`, containing points `{1, 2, 4}`). -/
 def flagsVac3 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (_, l) => l.val == 1
+  allFanoFlags21.filter fun (_, l) => l.val == 0
 
-/-- Bridge flags `F_bridge` (point on `ℓ₀ = {2, 4, 5}`, line `l ≠ ℓ₀`). -/
+/-- Bridge flags `F_bridge` (point on `ℓ₀ = {1, 2, 4}`, line `l ≠ ℓ₀`). -/
 def flagsBridge6 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (p, l) => fanoLineContains ⟨1, by decide⟩ p && l.val != 1
+  allFanoFlags21.filter fun (p, l) => fanoLineContains ⟨0, by decide⟩ p && l.val != 0
 
-/-- Bulk flags `H₁₂` (point in `{0, 1, 3, 6} = PG(2,2) \ ℓ₀`, line `l ≠ ℓ₀`). -/
+/-- Bulk flags `H₁₂` (point in `{0, 3, 5, 6} = PG(2,2) \ ℓ₀`, line `l ≠ ℓ₀`). -/
 def flagsH12 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (p, l) => !fanoLineContains ⟨1, by decide⟩ p && l.val != 1
+  allFanoFlags21.filter fun (p, l) => !fanoLineContains ⟨0, by decide⟩ p && l.val != 0
 
 /-- Unique Fano line passing through two distinct points `p ≠ q` in `PG(2,2)`. -/
 def uniqueFanoLine (p q : Fin 7) : Fin 7 :=
   ((List.finRange 7).find? fun l => fanoLineContains l p && fanoLineContains l q).getD ⟨0, by decide⟩
 
-/-- Explicit map sending each active transition `(j, col)` to the flag `(genFanoPt j, line(genFanoPt j, wToFanoPt col))`. -/
+/-- Canonical point in `PG(2,2)` of a Clifford blade `col : WIdx` aligned with `genToOuterPt`:
+    maps `e₁, e₂, e₃, e₄` (`masks 1, 2, 4, 8`) to `{0, 3, 5, 6}` and bivectors `e₁e₂, e₁e₃, e₂e₃`
+    (`masks 3, 5, 6`) to the vacuum line `{1, 2, 4}` (and Hodge-dually on `W_-`). -/
+def bladeToAlignedFanoPt (col : WIdx) : Fin 7 :=
+  let m := (toCl col).val
+  let canon := if m < 8 then m else 15 - m
+  match canon with
+  | 1 => ⟨0, by decide⟩
+  | 2 => ⟨3, by decide⟩
+  | 4 => ⟨5, by decide⟩
+  | 7 => ⟨6, by decide⟩
+  | 3 => ⟨1, by decide⟩
+  | 5 => ⟨2, by decide⟩
+  | _ => ⟨4, by decide⟩
+
+/-- Explicit map sending each active transition `(j, col)` to a flag `(genToOuterPt j, line)` in `H₁₂`. -/
 def transitionToFlag (j : Fin 4) (col : WIdx) : Fin 7 × Fin 7 :=
-  let pj := genFanoPt j
-  let pm := wToFanoPt col
+  let pj := genToOuterPt j
+  let pm := bladeToAlignedFanoPt col
   (pj, uniqueFanoLine pj pm)
 
 /-- Theorem 11.1 (Flag Partition `21 = 3 + 6 + 12` & Exact `4`-to-`1` Cover of `H₁₂`):
-    1. Relative to the vacuum line `ℓ₀ = {2, 4, 5}` (`l = 1`), the 21 flags of `PG(2,2)` split as `3 + 6 + 12`.
+    1. Relative to the vacuum line `ℓ₀ = {1, 2, 4}` (`l = 0`), the 21 flags of `PG(2,2)` split as `3 + 6 + 12`.
     2. Across all `4 × 14 = 56` pairs `(j, col)`, the `48` active transitions (`R̂_j(col) ≠ none`)
        cover every flag `fl ∈ H₁₂` with exact multiplicity `4` (`2` transitions per sheet `W_+` and `W_-`
        corresponding to the two endpoints of the edge `[i] ↔ [ij]`, yielding a strict `1`-to-`1` bijection
@@ -578,6 +589,7 @@ theorem flag_partition_and_H12_cover :
         (List.finRange 14).map fun col => (j, col)).filter fun (j, col) =>
           (R_op j col != none) && (transitionToFlag j col == fl)).length = 4) := by
   decide
+
 -- ============================================================================
 -- SECTION 12: GENERAL PARAMETRIC & INDUCTIVE ALGEBRAIC LAWS (BEYOND `decide`)
 -- ============================================================================
