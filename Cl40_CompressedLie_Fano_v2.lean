@@ -441,9 +441,64 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     have hL1 := hL ⟨1, by decide⟩ ⟨13, by decide⟩ ⟨2, by decide⟩
     have hR1_13 := hR1 ⟨13, by decide⟩ ⟨2, by decide⟩
     unfold commutesWithOp at hL1
-    dsimp only [L_op, R_op, toCl, genIdx, mulIdx, fromCl, mulSign, popcountMod2,
-      MonomialOp.entry, sum14] at hL1 hR1_13
+    have hR1_lhs :
+        (match R_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
+         | none => 0
+         | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
+        M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
+      have h : R_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (1, ⟨0, by decide⟩) := by decide
+      rw [h]; omega
+    have hL1_lhs :
+        (match L_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
+         | none => 0
+         | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
+        - M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
+      have h : L_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (-1, ⟨0, by decide⟩) := by decide
+      rw [h]; omega
+    have hR1_rhs :
+        sum14 (fun k => (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ k * M k ⟨2, by decide⟩) =
+        M ⟨11, by decide⟩ ⟨2, by decide⟩ := by
+      dsimp only [sum14]
+      have e0 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨0, by decide⟩ = 0 := by decide
+      have e1 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨1, by decide⟩ = 0 := by decide
+      have e2 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨2, by decide⟩ = 0 := by decide
+      have e3 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨3, by decide⟩ = 0 := by decide
+      have e4 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨4, by decide⟩ = 0 := by decide
+      have e5 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨5, by decide⟩ = 0 := by decide
+      have e6 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨6, by decide⟩ = 0 := by decide
+      have e7 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨7, by decide⟩ = 0 := by decide
+      have e8 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨8, by decide⟩ = 0 := by decide
+      have e9 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨9, by decide⟩ = 0 := by decide
+      have e10 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨10, by decide⟩ = 0 := by decide
+      have e11 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨11, by decide⟩ = 1 := by decide
+      have e12 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨12, by decide⟩ = 0 := by decide
+      have e13 : (R_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨13, by decide⟩ = 0 := by decide
+      rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]
+      omega
+    have hL1_rhs :
+        sum14 (fun k => (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ k * M k ⟨2, by decide⟩) =
+        M ⟨11, by decide⟩ ⟨2, by decide⟩ := by
+      dsimp only [sum14]
+      have e0 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨0, by decide⟩ = 0 := by decide
+      have e1 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨1, by decide⟩ = 0 := by decide
+      have e2 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨2, by decide⟩ = 0 := by decide
+      have e3 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨3, by decide⟩ = 0 := by decide
+      have e4 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨4, by decide⟩ = 0 := by decide
+      have e5 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨5, by decide⟩ = 0 := by decide
+      have e6 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨6, by decide⟩ = 0 := by decide
+      have e7 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨7, by decide⟩ = 0 := by decide
+      have e8 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨8, by decide⟩ = 0 := by decide
+      have e9 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨9, by decide⟩ = 0 := by decide
+      have e10 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨10, by decide⟩ = 0 := by decide
+      have e11 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨11, by decide⟩ = 1 := by decide
+      have e12 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨12, by decide⟩ = 0 := by decide
+      have e13 : (L_op ⟨1, by decide⟩).entry ⟨13, by decide⟩ ⟨13, by decide⟩ = 0 := by decide
+      rw [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13]
+      omega
+    rw [hR1_lhs, hR1_rhs] at hR1_13
+    rw [hL1_lhs, hL1_rhs] at hL1
     omega
+
 
 /-- Boolean checker for complete sign reconstruction of `(R̂_j, L̂_j)` on `W_+ ⊕ W_-`. -/
 def checkReconstruct (j : Fin 4) (col : WIdx) : Bool :=
