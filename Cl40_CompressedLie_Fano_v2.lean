@@ -159,14 +159,14 @@ theorem MonomialOp.comp_entry (A B : MonomialOp) (row col : WIdx) :
       match B col with
       | none => 0
       | some (c1, mid) => c1 * A.entry row mid := by
-  unfold MonomialOp.comp MonomialOp.entry
-  cases hB : B col with
+  dsimp only [MonomialOp.comp, MonomialOp.entry]
+  cases B col with
   | none => rfl
   | some val =>
     rcases val with ⟨c1, mid⟩
     dsimp only
-    cases hA : A mid with
-    | none => exact (Int.mul_zero c1).symm
+    cases A mid with
+    | none => simp only [Int.mul_zero]
     | some val2 =>
       rcases val2 with ⟨c2, r⟩
       dsimp only
