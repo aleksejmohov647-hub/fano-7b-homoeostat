@@ -296,4 +296,5 @@ theorem L_R_sq_rank12_projector :
       countW (fun col => isZeroAction ((L_op j).comp (L_op j) col)) = 2 ∧
       countW (fun col => isIdAction ((R_op j).comp (R_op j) col) col) = 12 ∧
       countW (fun col => isZeroAction ((R_op j).comp (R_op j) col)) = 2 := by
+  simp only [countW, countWAux]
   decide
