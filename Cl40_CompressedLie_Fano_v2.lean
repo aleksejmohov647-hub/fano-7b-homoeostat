@@ -455,12 +455,13 @@ def leftRightParitySign (j : Fin 4) (col : WIdx) : Int :=
        `leftRightParitySign(j, col) * octSign(j, col) * η(j, col)`. -/
 theorem reconstruct_both_compressed_families :
     ∀ (j : Fin 4) (col : WIdx),
-      match R_op j col with
-      | none => L_op j col = none
-      | some (sR, r) =>
-        sR = octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col ∧
-        L_op j col = some (leftRightParitySign j col * octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col, r) := by
+      (R_op j col == none) = (L_op j col == none) ∧
+      (R_op j col).map (fun (sR, r) =>
+        (sR == octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col) &&
+        (L_op j col == some (leftRightParitySign j col * octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col, r)))
+      != some false := by
   decide
+
 
 end Cl40CompressedFanoV2
 
