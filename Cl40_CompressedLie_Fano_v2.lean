@@ -441,7 +441,7 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     have hL1 := hL ⟨1, by decide⟩ ⟨13, by decide⟩ ⟨2, by decide⟩
     have hR1_13 := hR1 ⟨13, by decide⟩ ⟨2, by decide⟩
     unfold commutesWithOp at hL1
-        have hR1_lhs :
+    have hR1_lhs :
         (match R_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
          | none => 0
          | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
