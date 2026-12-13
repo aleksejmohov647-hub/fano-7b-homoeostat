@@ -403,7 +403,8 @@ theorem shifted_and_mirror_magma_bridge :
           = eps * ((1 + 1) * a * c) := by rw [h2]
         _ = eps * (a * c + a * c) := by simp only [Int.add_mul, Int.one_mul]
         _ = eps * (a * c) + eps * (a * c) := Int.mul_add eps (a * c) (a * c)
-        _ = (eps * a) * c + a * (eps * c) := by rw [← Int.mul_assoc eps a c, h_eps_ac]
+        _ = eps * a * c + a * (eps * c) := by rw [Int.mul_assoc eps a c, h_eps_ac]
+ 
     rw [h_abc, h_ab, h_bc]
     simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, h_ac_ring]
     omega
