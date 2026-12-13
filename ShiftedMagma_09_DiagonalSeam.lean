@@ -34,16 +34,17 @@ theorem shifted_factor_ge (eps a b : Nat) (hge : b ≤ a) (ha : eps ≤ a) :
   rw [op_ge eps a b hge]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le ha
   simp only [Nat.add_sub_cancel_left]
-  have hdiff : eps + k - b + b = eps + k := Nat.sub_add_cancel hge
   have h1 : (eps + k) * b + eps * (eps + k - b) + eps * b =
             (eps + k) * b + eps * ((eps + k - b) + b) := by
     rw [Nat.mul_add, Nat.add_assoc]
-  rw [hdiff] at h1
-  have hrhs : k * (b + eps) + eps * eps + eps * b =
-              (eps + k) * b + eps * (eps + k) := by
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_comm eps b]
+  rw [Nat.sub_add_cancel hge] at h1
+  have h2 : (eps + k) * b + eps * (eps + k) =
+            k * (b + eps) + eps * eps + eps * b := by
+    rw [Nat.add_mul eps k b, Nat.mul_add eps eps k, Nat.mul_add k b eps,
+        Nat.mul_comm eps k]
     omega
-  omega
+  rw [h2] at h1
+  exact Nat.add_right_cancel h1
 
 theorem shifted_factor_le (eps a b : Nat) (hle : a ≤ b) (hb : eps ≤ b) :
     op eps a b = (b - eps) * (a + eps) + eps * eps := by
@@ -51,12 +52,12 @@ theorem shifted_factor_le (eps a b : Nat) (hle : a ≤ b) (hb : eps ≤ b) :
   exact shifted_factor_ge eps b a hle hb
 
 theorem op_min_max_factorization (eps a b : Nat) (ha : eps ≤ a) (hb : eps ≤ b) :
-    op eps a b = (min a b - eps) * (max a b + eps) + eps * eps := by
+    op eps a b = (max a b - eps) * (min a b + eps) + eps * eps := by
   by_cases h : a ≤ b
-  · rw [Nat.min_eq_left h, Nat.max_eq_right h]
+  · rw [Nat.max_eq_right h, Nat.min_eq_left h]
     exact shifted_factor_le eps a b h hb
   · have hge : b ≤ a := Nat.le_of_not_le h
-    rw [Nat.min_eq_right hge, Nat.max_eq_left hge]
+    rw [Nat.max_eq_left hge, Nat.min_eq_right hge]
     exact shifted_factor_ge eps a b hge ha
 
 theorem le_op_left_of_one_le (eps a b : Nat) (hb : 1 ≤ b) : a ≤ op eps a b := by
@@ -72,3 +73,35 @@ theorem lt_op_left_of_two_le (eps a b : Nat) (ha : 1 ≤ a) (hb : 2 ≤ b) : a <
   dsimp only [op]
   have hmul : a * 2 ≤ a * b := Nat.mul_le_mul_left a hb
   omega
+
+/-! ### Блок 1–2. Геометрия диагонального шва (`a = b`) -/
+
+/-- 1. Зануление деформации на диагонали: `a ∘_ε a = a²`. -/
+theorem op_diagonal_seam (eps a : Nat) : op eps a a = a * a := by
+  rw [op_ge eps a a (Nat.le_refl a), Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+
+/-- 2. Поперечная вторая разность поперёк диагонали равна строго `2 * ε`. -/
+theorem op_seam_second_difference (eps a : Nat) (ha : 1 ≤ a) :
+    op eps (a + 1) a + op eps (a - 1) a = 2 * op eps a a + 2 * eps := by
+  rw [op_ge eps (a + 1) a (by omega),
+      op_le eps (a - 1) a (by omega),
+      op_diagonal_seam eps a]
+  have hd1 : (a + 1) - a = 1 := by omega
+  have hd2 : a - (a - 1) = 1 := by omega
+  rw [hd1, hd2]
+  simp only [Nat.mul_one, Nat.add_mul, Nat.sub_mul, Nat.one_mul]
+  have ha2 : a ≤ a * a := Nat.le_mul_self a
+  omega
+
+/-- 3. Продольная трансляционная ковариантность вдоль диагонали: `(a + s) ∘_ε (b + s)`. -/
+theorem op_diagonal_translation (eps a b s : Nat) :
+    op eps (a + s) (b + s) = op eps a b + s * (a + b + s) := by
+  dsimp only [op]
+  rw [absDiff_add_right]
+  have hmul : (a + s) * (b + s) = a * b + s * (a + b + s) := by
+    rw [Nat.mul_add (a + s) b s, Nat.add_mul a s b, Nat.add_mul a s s]
+    rw [Nat.mul_add s (a + b) s, Nat.mul_add s a b, Nat.mul_comm a s]
+    omega
+  rw [hmul]
+  omega
+
