@@ -74,3 +74,203 @@ theorem cl_omega_sq :
   decide
 
 end Cl40CompressedFanoV2
+-- ============================================================================
+-- SECTION 2: SPARSE MONOMIAL OPERATORS ON W (dim W = 14)
+-- ============================================================================
+
+abbrev WIdx := Fin 14
+
+/-- Embed `Fin 14` into `Fin 16 \ {0, 15}` via `k ↦ k + 1`. -/
+def toCl (i : WIdx) : ClBasis :=
+  ⟨i.val + 1, by omega⟩
+
+/-- Project `Fin 16` onto `W` (returns `none` on scalar `0` and volume `15`). -/
+def fromCl (b : ClBasis) : Option WIdx :=
+  if h1 : b.val = 0 then none
+  else if h2 : b.val = 15 then none
+  else some ⟨b.val - 1, by omega⟩
+
+/-- Sparse monomial operator on `W`: maps each basis element `col` to `0` (`none`)
+    or `some (coeff, row)`. Eliminates O(14^3) dense loops in kernel reduction. -/
+abbrev MonomialOp := WIdx → Option (Int × WIdx)
+
+/-- Well-formedness predicate: no zero coefficients stored as `some (0, r)`. -/
+def MonomialOp.IsCanonical (A : MonomialOp) : Prop :=
+  ∀ col c r, A col = some (c, r) → c ≠ 0
+
+/-- Evaluate matrix entry `(row, col)` of a sparse monomial operator. -/
+def MonomialOp.entry (A : MonomialOp) (row col : WIdx) : Int :=
+  match A col with
+  | none => 0
+  | some (c, r) => if r = row then c else 0
+
+/-- Matrix faithfulness: two canonical monomial operators with identical
+    14×14 matrix entries are functionally identical. -/
+theorem MonomialOp.eq_of_entry_eq {A B : MonomialOp}
+    (hA : A.IsCanonical) (hB : B.IsCanonical)
+    (hent : ∀ row col, A.entry row col = B.entry row col) :
+    ∀ col, A col = B col := by
+  intro col
+  unfold MonomialOp.entry at hent
+  cases hAc : A col with
+  | none =>
+    cases hBc : B col with
+    | none => rfl
+    | some valB =>
+      rcases valB with ⟨cB, rB⟩
+      have h0 := hent rB col
+      rw [hAc, hBc] at h0
+      simp only [↓reduceIte] at h0
+      exact False.elim (hB col cB rB hBc h0.symm)
+  | some valA =>
+    rcases valA with ⟨cA, rA⟩
+    cases hBc : B col with
+    | none =>
+      have h0 := hent rA col
+      rw [hAc, hBc] at h0
+      simp only [↓reduceIte] at h0
+      exact False.elim (hA col cA rA hAc h0)
+    | some valB =>
+      rcases valB with ⟨cB, rB⟩
+      have h0 := hent rA col
+      rw [hAc, hBc] at h0
+      by_cases hr : rB = rA
+      · rw [hr] at h0 ⊢
+        simp only [↓reduceIte] at h0
+        rw [h0]
+      · simp only [hr, ↓reduceIte] at h0
+        exact False.elim (hA col cA rA hAc h0)
+
+/-- O(1) composition of two sparse monomial operators `(A ∘ B)(col) = A(B(col))`. -/
+def MonomialOp.comp (A B : MonomialOp) : MonomialOp := fun col =>
+  match B col with
+  | none => none
+  | some (c1, mid) =>
+    match A mid with
+    | none => none
+    | some (c2, row) =>
+      let prod := c1 * c2
+      if prod = 0 then none else some (prod, row)
+
+def opId : MonomialOp := fun col => some (1, col)
+
+/-- Entry of `A ∘ B` equals exact matrix product entry without any `foldl`. -/
+theorem MonomialOp.comp_entry (A B : MonomialOp) (row col : WIdx) :
+    (A.comp B).entry row col =
+      match B col with
+      | none => 0
+      | some (c1, mid) => c1 * A.entry row mid := by
+  unfold MonomialOp.comp MonomialOp.entry
+  cases B col with
+  | none => rfl
+  | some val =>
+    rcases val with ⟨c1, mid⟩
+    dsimp only
+    cases A mid with
+    | none => exact (Int.mul_zero c1).symm
+    | some val2 =>
+      rcases val2 with ⟨c2, r⟩
+      dsimp only
+      by_cases hprod : c1 * c2 = 0
+      · simp only [hprod, ↓reduceIte]
+        by_cases hr : r = row
+        · simp only [hr, ↓reduceIte, hprod]
+        · simp only [hr, ↓reduceIte, Int.mul_zero]
+      · simp only [hprod, ↓reduceIte]
+        by_cases hr : r = row
+        · simp only [hr, ↓reduceIte]
+        · simp only [hr, ↓reduceIte, Int.mul_zero]
+
+/-- Compressed left multiplication `L̂_j(x) = π_W(e_j x)` on `W`. -/
+def L_op (j : Fin 4) : MonomialOp := fun col =>
+  let b := toCl col
+  let g := genIdx j
+  match fromCl (mulIdx g b) with
+  | none => none
+  | some r => some (mulSign g b, r)
+
+/-- Compressed right multiplication `R̂_j(x) = π_W(x e_j)` on `W`. -/
+def R_op (j : Fin 4) : MonomialOp := fun col =>
+  let b := toCl col
+  let g := genIdx j
+  match fromCl (mulIdx b g) with
+  | none => none
+  | some r => some (mulSign b g, r)
+
+/-- Left volume operator `T(x) = ω x` restricted to `W`. -/
+def T_op : MonomialOp := fun col =>
+  let b := toCl col
+  match fromCl (mulIdx omegaIdx b) with
+  | none => none
+  | some r => some (mulSign omegaIdx b, r)
+
+/-- Pointwise negation of a sparse monomial operator. -/
+def MonomialOp.neg (A : MonomialOp) : MonomialOp := fun col =>
+  match A col with
+  | none => none
+  | some (c, r) => some (-c, r)
+
+/-- Theorem 2.1: `T^2 = I_14` on the 14-dimensional compressed space `W`. -/
+theorem T_sq_eq_id : ∀ col : WIdx, T_op.comp T_op col = opId col := by
+  decide
+
+/-- Theorem 2.2: `T` commutes with all compressed right multiplications `T R̂_j = R̂_j T`. -/
+theorem T_comm_R : ∀ (j : Fin 4) (col : WIdx),
+    T_op.comp (R_op j) col = (R_op j).comp T_op col := by
+  decide
+
+/-- Theorem 2.3a: Exact operator-level anticommutation `T L̂_j = - (L̂_j T)` on all 56 inputs. -/
+theorem T_anticomm_L_op : ∀ (j : Fin 4) (col : WIdx),
+    T_op.comp (L_op j) col = ((L_op j).comp T_op).neg col := by
+  decide
+
+/-- Theorem 2.3b: Matrix-entry consequence `(T L̂_j)_{rc} + (L̂_j T)_{rc} = 0`. -/
+theorem T_anticomm_L : ∀ (j : Fin 4) (row col : WIdx),
+    (T_op.comp (L_op j)).entry row col + ((L_op j).comp T_op).entry row col = 0 := by
+  intro j row col
+  have h := T_anticomm_L_op j col
+  unfold MonomialOp.entry MonomialOp.neg at h ⊢
+  rw [h]
+  cases (L_op j).comp T_op col with
+  | none => rfl
+  | some val =>
+    rcases val with ⟨c, r⟩
+    by_cases hr : r = row <;> simp [hr]
+
+/-- Theorem 2.4a: For identical index `a = b`, compressed `L̂_a` and `R̂_a` STILL commute. -/
+theorem L_R_same_index_commute : ∀ (a : Fin 4) (col : WIdx),
+    (L_op a).comp (R_op a) col = (R_op a).comp (L_op a) col := by
+  decide
+
+/-- Theorem 2.4b: Compression breaks commutativity strictly for DISTINCT indices `a ≠ b`
+    (e.g., `[L̂_0, R̂_1](e_1) = e_2 ≠ 0`). -/
+theorem L_R_distinct_fail_to_commute :
+    ∃ (row col : WIdx),
+      ((L_op 0).comp (R_op 1)).entry row col ≠ ((R_op 1).comp (L_op 0)).entry row col := by
+  refine ⟨⟨1, by decide⟩, ⟨0, by decide⟩, ?_⟩
+  decide
+
+/-- Exact kernel predicate for `L̂_j^2` and `R̂_j^2`: span of `{e_j, ω e_j}`. -/
+def inGenPlane (j : Fin 4) (col : WIdx) : Bool :=
+  toCl col == genIdx j || toCl col == mulIdx omegaIdx (genIdx j)
+
+/-- Theorem 2.5a: Exact geometric action of `L̂_j^2`: annihilates precisely `<e_j, ω e_j>`
+    and acts as `+1` identity on the orthogonal 12-dimensional complement. -/
+theorem L_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
+    (L_op j).comp (L_op j) col = if inGenPlane j col then none else some (1, col) := by
+  decide
+
+/-- Theorem 2.5b: Exact geometric action of `R̂_j^2`: annihilates precisely `<e_j, ω e_j>`
+    and acts as `+1` identity on the orthogonal 12-dimensional complement. -/
+theorem R_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
+    (R_op j).comp (R_op j) col = if inGenPlane j col then none else some (1, col) := by
+  decide
+
+/-- Theorem 2.5c: Rank-12 / nullity-2 count for both `L̂_j^2` and `R̂_j^2`. -/
+theorem L_R_sq_rank12_projector :
+    ∀ (j : Fin 4),
+      ((List.finRange 14).filter fun col => (L_op j).comp (L_op j) col = some (1, col)).length = 12 ∧
+      ((List.finRange 14).filter fun col => (L_op j).comp (L_op j) col = none).length = 2 ∧
+      ((List.finRange 14).filter fun col => (R_op j).comp (R_op j) col = some (1, col)).length = 12 ∧
+      ((List.finRange 14).filter fun col => (R_op j).comp (R_op j) col = none).length = 2 := by
+  decide
