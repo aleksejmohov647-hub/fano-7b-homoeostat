@@ -447,14 +447,15 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
          | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
         M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
       have h : R_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (1, ⟨0, by decide⟩) := by decide
-      rw [h]; dsimp only; omega
+      rw [h]; dsimp only; rw [Int.mul_comm]; omega
     have hL1_lhs :
         (match L_op ⟨1, by decide⟩ ⟨2, by decide⟩ with
          | none => 0
          | some (c, mid) => M ⟨13, by decide⟩ mid * c) =
         - M ⟨13, by decide⟩ ⟨0, by decide⟩ := by
       have h : L_op ⟨1, by decide⟩ ⟨2, by decide⟩ = some (-1, ⟨0, by decide⟩) := by decide
-      rw [h]; dsimp only; omega
+      rw [h]; dsimp only; rw [Int.mul_comm]; omega
+
 
 
     have hR1_rhs :
