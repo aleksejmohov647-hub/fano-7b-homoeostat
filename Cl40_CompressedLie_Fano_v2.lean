@@ -394,19 +394,26 @@ theorem kritov_T_commutation_laws :
       (T_op.comp (L_op j)).entry row col = - ((L_op j).comp T_op).entry row col) := by
   decide
 
+/-- Flat 14-term sum on `WIdx` (avoids `List.foldl` reduction overhead). -/
+def sum14 (f : WIdx → Int) : Int :=
+  f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩ + f ⟨3, by decide⟩ +
+  f ⟨4, by decide⟩ + f ⟨5, by decide⟩ + f ⟨6, by decide⟩ + f ⟨7, by decide⟩ +
+  f ⟨8, by decide⟩ + f ⟨9, by decide⟩ + f ⟨10, by decide⟩ + f ⟨11, by decide⟩ +
+  f ⟨12, by decide⟩ + f ⟨13, by decide⟩
+
 /-- Matrix commutation `(M * A)_{row, col} = (A * M)_{row, col}` for sparse `A : MonomialOp`. -/
 def commutesWithOp (M : WIdx → WIdx → Int) (A : MonomialOp) : Prop :=
   ∀ row col : WIdx,
     (match A col with
      | none => 0
      | some (c, mid) => M row mid * c) =
-    (List.finRange 14).foldl (fun acc k => acc + A.entry row k * M k col) 0
+    sum14 (fun k => A.entry row k * M k col)
 
 /-- Theorem 10.2 (Kritov's Uniqueness Theorem on `W` — First Column & Scalar Reduction):
     1. Any `14 × 14` matrix `M` commuting with all right multiplications `R̂_0..R̂_3`
        has its entire first column (`col = 0`, blade `e_1`) restricted to `span(e_1, T e_1)`,
        i.e., `M row 0 = M 0 0 * I_{row,0} + (M 13 0 * T_{13,0}) * T_{row,0}`.
-    2. If `M` also commutes with left multiplication `L̂_0`, then `M 13 0 = 0`, forcing `b = 0`. -/
+    2. If `M` also commutes with left multiplication `L̂_1`, then `M 13 0 = 0`, forcing `b = 0`. -/
 theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     (hR : ∀ j : Fin 4, commutesWithOp M (R_op j)) :
     (∀ row : WIdx,
@@ -417,21 +424,35 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     ((∀ j : Fin 4, commutesWithOp M (L_op j)) →
       M ⟨13, by decide⟩ ⟨0, by decide⟩ = 0) := by
   have hR0 := hR ⟨0, by decide⟩
-  unfold commutesWithOp at hR0
+  have hR1 := hR ⟨1, by decide⟩
+  unfold commutesWithOp at hR0 hR1
   refine ⟨?_, ?_⟩
   · intro row
     have hrow := hR0 row ⟨0, by decide⟩
-    fin_cases row <;>
-      (dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
-        popcountMod2, MonomialOp.entry, List.finRange, List.ofFn, List.foldl] at hrow ⊢;
-       omega)
+    rcases row with ⟨val, hlt⟩
+    rcases val with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _
+    all_goals
+      try omega
+      dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
+        popcountMod2, MonomialOp.entry, sum14] at hrow ⊢
+      omega
   · intro hL
-    have hL0 := hL ⟨0, by decide⟩ ⟨13, by decide⟩ ⟨0, by decide⟩
-    have hR0_13 := hR0 ⟨13, by decide⟩ ⟨0, by decide⟩
-    unfold commutesWithOp at hL0
+    have hL1 := hL ⟨1, by decide⟩ ⟨11, by decide⟩ ⟨0, by decide⟩
+    have hR1_11 := hR1 ⟨11, by decide⟩ ⟨0, by decide⟩
+    unfold commutesWithOp at hL1
     dsimp only [L_op, R_op, toCl, genIdx, mulIdx, fromCl, mulSign, popcountMod2,
-      MonomialOp.entry, List.finRange, List.ofFn, List.foldl] at hL0 hR0_13
+      MonomialOp.entry, sum14] at hL1 hR1_11
     omega
+
+/-- Boolean checker for complete sign reconstruction of `(R̂_j, L̂_j)` on `W_+ ⊕ W_-`. -/
+def checkReconstruct (j : Fin 4) (col : WIdx) : Bool :=
+  match R_op j col, L_op j col with
+  | some (sR, rR), some (sL, rL) =>
+    rR == rL &&
+    sR == octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col &&
+    sL == (if popcountMod2 (toCl col).val == 0 then 1 else -1) * sR
+  | none, none => true
+  | _, _ => false
 
 /-- Theorem 10.3 (Complete Sign Reconstruction of Both `(R̂_j, L̂_j)` on `W_+ ⊕ W_-`):
     Answers Kritov's open question directly:
@@ -440,18 +461,10 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
     2. Left action `L̂_j` is reconstructed from `R̂_j` without any extra sign table via
        the grade-parity sign `(-1)^(popcount(toCl col))`: `s_L = (-1)^|col| * s_R`. -/
 theorem reconstruct_both_compressed_actions :
-    ∀ (j : Fin 4) (col : WIdx),
-      match R_op j col, L_op j col with
-      | some (sR, rR), some (sL, rL) =>
-        rR = rL ∧
-        sR = octSign (genToOuterPt j) (wToFanoPt col) * etaCocycle j col ∧
-        sL = (if popcountMod2 (toCl col).val == 0 then 1 else -1) * sR
-      | none, none => True
-      | _, _ => False := by
+    ∀ (j : Fin 4) (col : WIdx), checkReconstruct j col = true := by
   decide
 
 end Cl40CompressedFanoV2
-
 
 
 
