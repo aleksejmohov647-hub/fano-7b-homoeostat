@@ -266,11 +266,16 @@ theorem R_sq_exact_action : ∀ (j : Fin 4) (col : WIdx),
     (R_op j).comp (R_op j) col = if inGenPlane j col then none else some (1, col) := by
   decide
 
+/-- Explicit list of all 14 basis indices of `W` for kernel-transparent counting. -/
+def allWIdx : List WIdx :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+
 /-- Theorem 2.5c: Rank-12 / nullity-2 count for both `L̂_j^2` and `R̂_j^2`. -/
 theorem L_R_sq_rank12_projector :
     ∀ (j : Fin 4),
-      ((List.finRange 14).filter fun col => (L_op j).comp (L_op j) col = some (1, col)).length = 12 ∧
-      ((List.finRange 14).filter fun col => (L_op j).comp (L_op j) col = none).length = 2 ∧
-      ((List.finRange 14).filter fun col => (R_op j).comp (R_op j) col = some (1, col)).length = 12 ∧
-      ((List.finRange 14).filter fun col => (R_op j).comp (R_op j) col = none).length = 2 := by
+      (allWIdx.filter fun col => (L_op j).comp (L_op j) col = some (1, col)).length = 12 ∧
+      (allWIdx.filter fun col => (L_op j).comp (L_op j) col = none).length = 2 ∧
+      (allWIdx.filter fun col => (R_op j).comp (R_op j) col = some (1, col)).length = 12 ∧
+      (allWIdx.filter fun col => (R_op j).comp (R_op j) col = none).length = 2 := by
   decide
+
