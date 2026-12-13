@@ -74,62 +74,45 @@ def R_op (j : Fin 4) : MonomialOp := fun col =>
 -- SECTION 2: REAL SKEW-SYMMETRIC GENERATORS A_j, B_j ∈ so(14)
 -- ============================================================================
 
-abbrev Mat14 := List (List Int)
+abbrev Mat14 := WIdx → WIdx → Int
 
-def matGet (M : Mat14) (r c : Nat) : Int :=
-  (M.getD r []).getD c 0
+def matSub (A B : Mat14) : Mat14 := fun r c => A r c - B r c
+def matAdd (A B : Mat14) : Mat14 := fun r c => A r c + B r c
+def matScale (k : Int) (A : Mat14) : Mat14 := fun r c => k * A r c
+def matTranspose (A : Mat14) : Mat14 := fun r c => A c r
 
-def matOfFn (f : Fin 14 → Fin 14 → Int) : Mat14 :=
-  (List.finRange 14).map fun r => (List.finRange 14).map fun c => f r c
-
-def matSub (A B : Mat14) : Mat14 :=
-  List.zipWith (List.zipWith (· - ·)) A B
-
-def matAdd (A B : Mat14) : Mat14 :=
-  List.zipWith (List.zipWith (· + ·)) A B
-
-def matScale (k : Int) (A : Mat14) : Mat14 :=
-  A.map fun row => row.map (k * ·)
-
-def matTranspose (A : Mat14) : Mat14 :=
-  (List.finRange 14).map fun c => (List.finRange 14).map fun r => matGet A r c
-
-def matMul (A B : Mat14) : Mat14 :=
-  let BT := matTranspose B
-  A.map fun rowA => BT.map fun colB => (List.zipWith (· * ·) rowA colB).foldl (· + ·) 0
+def matMul (A B : Mat14) : Mat14 := fun r c =>
+  (List.finRange 14).foldl (fun acc k => acc + A r k * B k c) 0
 
 def bracket (A B : Mat14) : Mat14 :=
   matSub (matMul A B) (matMul B A)
 
 /-- Elementary rotation `F(u, v) = u vᵀ - v uᵀ` in `so(14)`. -/
-def elemF (u v : WIdx) : Mat14 :=
-  matOfFn fun r c =>
-    if r == u && c == v then 1
-    else if r == v && c == u then -1
-    else 0
+def elemF (u v : WIdx) : Mat14 := fun r c =>
+  if r == u && c == v then 1
+  else if r == v && c == u then -1
+  else 0
 
 /-- Real skew-symmetric generator `A_j e_I = (-1)^(|I|+1) L̂_j e_I`. -/
-def matA (j : Fin 4) : Mat14 :=
-  matOfFn fun r c =>
-    let sgn : Int := if bladeGrade (toCl c) % 2 == 1 then 1 else -1
-    match L_op j c with
-    | some (sL, target) => if target == r then sgn * sL else 0
-    | none => 0
+def matA (j : Fin 4) : Mat14 := fun r c =>
+  let sgn : Int := if bladeGrade (toCl c) % 2 == 1 then 1 else -1
+  match L_op j c with
+  | some (sL, target) => if target == r then sgn * sL else 0
+  | none => 0
 
 /-- Real skew-symmetric generator `B_j e_I = (-1)^(|I|+1) R̂_j e_I`. -/
-def matB (j : Fin 4) : Mat14 :=
-  matOfFn fun r c =>
-    let sgn : Int := if bladeGrade (toCl c) % 2 == 1 then 1 else -1
-    match R_op j c with
-    | some (sR, target) => if target == r then sgn * sR else 0
-    | none => 0
+def matB (j : Fin 4) : Mat14 := fun r c =>
+  let sgn : Int := if bladeGrade (toCl c) % 2 == 1 then 1 else -1
+  match R_op j c with
+  | some (sR, target) => if target == r then sgn * sR else 0
+  | none => 0
 
 /-- Theorem 2.1 (Skew-Symmetry of All 8 Generators):
     Every `A_j` and `B_j` (`j ∈ Fin 4`) satisfies `Mᵀ = -M`, hence `g(Cl(4,0)) ⊆ so(14)`. -/
 theorem generators_skew_symmetric :
-    ∀ j : Fin 4,
-      matTranspose (matA j) = matScale (-1) (matA j) ∧
-      matTranspose (matB j) = matScale (-1) (matB j) := by
+    ∀ (j : Fin 4) (r c : WIdx),
+      matTranspose (matA j) r c = matScale (-1) (matA j) r c ∧
+      matTranspose (matB j) r c = matScale (-1) (matB j) r c := by
   decide
 
 -- ============================================================================
@@ -137,44 +120,51 @@ theorem generators_skew_symmetric :
 -- ============================================================================
 
 def opD (i j : Fin 4) : Mat14 := bracket (matA i) (matB j)
-def opC (i j h : Fin 4) : Mat14 := matAdd (opD i j) (bracket (opD i h) (opD h j))
-def opP (i j h : Fin 4) : Mat14 := bracket (matA i) (opC i j h)
-def opQ (i j k h : Fin 4) : Mat14 := bracket (matAdd (matA k) (matB k)) (opP i j h)
 
-/-- Theorem 3.1 (Exact Integer Extraction of 13 Spanning-Tree Rotations):
-    Nested commutators of `A_j, B_j` yield exact integer multiples (`2` and `-4`) of
-    13 elementary rotations `F(u, v)` forming a spanning tree on all 14 basis words of `W`:
-    - 3 `C`-edges: `C_{12}, C_{13}, C_{14}` (`= 2 F(e_1, e_j)`)
-    - 6 `P`-edges: `P_{12}, P_{13}, P_{14}, P_{23}, P_{24}, P_{34}` (`= 2 F(e_i, e_{ij})`)
-    - 4 `Q`-edges: `Q_{123}, Q_{124}, Q_{134}, Q_{234}` (`= -4 F(e_i, e_{ijk})`). -/
-theorem kritov_13_spanning_tree_rotations :
-    -- 3 C-edges (indices in Fin 14: e1=0, e2=1, e3=3, e4=7)
-    opC ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨1, by decide⟩) ∧
-    opC ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨1, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨3, by decide⟩) ∧
-    opC ⟨0, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨7, by decide⟩) ∧
-    -- 6 P-edges (e12=2, e13=4, e14=8, e23=5, e24=9, e34=11)
-    opP ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨2, by decide⟩) ∧
-    opP ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨1, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨4, by decide⟩) ∧
-    opP ⟨0, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ = matScale 2 (elemF ⟨0, by decide⟩ ⟨8, by decide⟩) ∧
-    opP ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨0, by decide⟩ = matScale 2 (elemF ⟨1, by decide⟩ ⟨5, by decide⟩) ∧
-    opP ⟨1, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ = matScale 2 (elemF ⟨1, by decide⟩ ⟨9, by decide⟩) ∧
-    opP ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ = matScale 2 (elemF ⟨3, by decide⟩ ⟨11, by decide⟩) ∧
-    -- 4 Q-edges (e123=6, e124=10, e134=12, e234=13)
-    opQ ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ = matScale (-4) (elemF ⟨0, by decide⟩ ⟨6, by decide⟩) ∧
-    opQ ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨3, by decide⟩ ⟨2, by decide⟩ = matScale (-4) (elemF ⟨0, by decide⟩ ⟨10, by decide⟩) ∧
-    opQ ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ = matScale (-4) (elemF ⟨0, by decide⟩ ⟨12, by decide⟩) ∧
-    opQ ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ = matScale (-4) (elemF ⟨1, by decide⟩ ⟨13, by decide⟩) := by
+def materialize (M : Mat14) : Mat14 :=
+  let table : List (List Int) :=
+    (List.finRange 14).map fun r => (List.finRange 14).map fun c => M r c
+  fun r c => (table.getD r.val []).getD c.val 0
+
+def opD_mat (i j : Fin 4) : Mat14 := materialize (opD i j)
+def opC_mat (i j h : Fin 4) : Mat14 :=
+  materialize (matAdd (opD_mat i j) (bracket (opD_mat i h) (opD_mat h j)))
+def opP_mat (i j h : Fin 4) : Mat14 :=
+  materialize (bracket (matA i) (opC_mat i j h))
+def opQ_mat (i j k h : Fin 4) : Mat14 :=
+  materialize (bracket (matAdd (matA k) (matB k)) (opP_mat i j h))
+
+/-- Theorem 3.1a: 3 C-edges (`C_{12}, C_{13}, C_{14} = 2 F(e_1, e_j)`). -/
+theorem kritov_C_edges :
+    ∀ r c : WIdx,
+      opC_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨1, by decide⟩) r c ∧
+      opC_mat ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨1, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨3, by decide⟩) r c ∧
+      opC_mat ⟨0, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨7, by decide⟩) r c := by
+  decide
+
+/-- Theorem 3.1b: 6 P-edges (`P_{ij} = 2 F(e_i, e_{ij})`). -/
+theorem kritov_P_edges :
+    ∀ r c : WIdx,
+      opP_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨2, by decide⟩) r c ∧
+      opP_mat ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨1, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨4, by decide⟩) r c ∧
+      opP_mat ⟨0, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ r c = matScale 2 (elemF ⟨0, by decide⟩ ⟨8, by decide⟩) r c ∧
+      opP_mat ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨0, by decide⟩ r c = matScale 2 (elemF ⟨1, by decide⟩ ⟨5, by decide⟩) r c ∧
+      opP_mat ⟨1, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ r c = matScale 2 (elemF ⟨1, by decide⟩ ⟨9, by decide⟩) r c ∧
+      opP_mat ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ r c = matScale 2 (elemF ⟨3, by decide⟩ ⟨11, by decide⟩) r c := by
+  decide
+
+/-- Theorem 3.1c: 4 Q-edges (`Q_{ijk} = -4 F(e_i, e_{ijk})`). -/
+theorem kritov_Q_edges :
+    ∀ r c : WIdx,
+      opQ_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ r c = matScale (-4) (elemF ⟨0, by decide⟩ ⟨6, by decide⟩) r c ∧
+      opQ_mat ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨3, by decide⟩ ⟨2, by decide⟩ r c = matScale (-4) (elemF ⟨0, by decide⟩ ⟨10, by decide⟩) r c ∧
+      opQ_mat ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨1, by decide⟩ r c = matScale (-4) (elemF ⟨0, by decide⟩ ⟨12, by decide⟩) r c ∧
+      opQ_mat ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨0, by decide⟩ r c = matScale (-4) (elemF ⟨1, by decide⟩ ⟨13, by decide⟩) r c := by
   decide
 
 -- ============================================================================
 -- SECTION 4: LIE BRACKET CLOSURE & FULL 91-BASIS OF so(14)
 -- ============================================================================
-
-/-- Entry `(r, c)` of `F(u, v) = u vᵀ - v uᵀ`. -/
-def elemFEntry (u v r c : WIdx) : Int :=
-  if r == u && c == v then 1
-  else if r == v && c == u then -1
-  else 0
 
 /-- Theorem 4.1 (Universal Lie Bracket Law `[F(u, v), F(v, w)] = F(u, w)`):
     For any three distinct basis elements `u, v, w ∈ Fin 14`, the commutator of
@@ -182,37 +172,48 @@ def elemFEntry (u v r c : WIdx) : Int :=
 theorem elemF_bracket_closure :
     ∀ u v w r c : WIdx,
       u ≠ v → v ≠ w → u ≠ w →
-      ((List.finRange 14).foldl (fun acc k =>
-        acc + elemFEntry u v r k * elemFEntry v w k c -
-              elemFEntry v w r k * elemFEntry u v k c) 0) =
-      elemFEntry u w r c := by
+      bracket (elemF u v) (elemF v w) r c = elemF u w r c := by
   decide
 
-/-- The 13 undirected edges of the spanning tree on `Fin 14`. -/
+/-- The 13 spanning-tree edges extracted from `g(Cl(4,0))`. -/
 def treeEdges13 : List (WIdx × WIdx) :=
-  [ (⟨0, by decide⟩, ⟨1, by decide⟩), (⟨0, by decide⟩, ⟨3, by decide⟩), (⟨0, by decide⟩, ⟨7, by decide⟩),
-    (⟨0, by decide⟩, ⟨2, by decide⟩), (⟨0, by decide⟩, ⟨4, by decide⟩), (⟨0, by decide⟩, ⟨8, by decide⟩),
-    (⟨1, by decide⟩, ⟨5, by decide⟩), (⟨1, by decide⟩, ⟨9, by decide⟩), (⟨3, by decide⟩, ⟨11, by decide⟩),
-    (⟨0, by decide⟩, ⟨6, by decide⟩), (⟨0, by decide⟩, ⟨10, by decide⟩), (⟨0, by decide⟩, ⟨12, by decide⟩),
-    (⟨1, by decide⟩, ⟨13, by decide⟩) ]
+  [ (⟨0, by decide⟩, ⟨1, by decide⟩),  -- C12: e1 -- e2
+    (⟨0, by decide⟩, ⟨3, by decide⟩),  -- C13: e1 -- e3
+    (⟨0, by decide⟩, ⟨7, by decide⟩),  -- C14: e1 -- e4
+    (⟨0, by decide⟩, ⟨2, by decide⟩),  -- P12: e1 -- e12
+    (⟨0, by decide⟩, ⟨4, by decide⟩),  -- P13: e1 -- e13
+    (⟨0, by decide⟩, ⟨8, by decide⟩),  -- P14: e1 -- e14
+    (⟨1, by decide⟩, ⟨5, by decide⟩),  -- P23: e2 -- e23
+    (⟨1, by decide⟩, ⟨9, by decide⟩),  -- P24: e2 -- e24
+    (⟨3, by decide⟩, ⟨11, by decide⟩), -- P34: e3 -- e34
+    (⟨0, by decide⟩, ⟨6, by decide⟩),  -- Q123: e1 -- e123
+    (⟨0, by decide⟩, ⟨10, by decide⟩), -- Q124: e1 -- e124
+    (⟨0, by decide⟩, ⟨12, by decide⟩), -- Q134: e1 -- e134
+    (⟨1, by decide⟩, ⟨13, by decide⟩) ] -- Q234: e2 -- e234
 
 def treeAdj (u v : WIdx) : Bool :=
   treeEdges13.any fun (a, b) => (a == u && b == v) || (a == v && b == u)
 
+def treePathLe4 (u v : WIdx) : Bool :=
+  treeAdj u v ||
+  (List.finRange 14).any fun w => treeAdj u w && treeAdj w v ||
+  (List.finRange 14).any fun w1 =>
+    (List.finRange 14).any fun w2 => treeAdj u w1 && treeAdj w1 w2 && treeAdj w2 v ||
+  (List.finRange 14).any fun w1 =>
+    (List.finRange 14).any fun w2 =>
+      (List.finRange 14).any fun w3 =>
+        treeAdj u w1 && treeAdj w1 w2 && treeAdj w2 w3 && treeAdj w3 v
+
 /-- Theorem 4.2 (Spanning Tree Connectivity & Full 91-Basis Generation of `so(14)`):
-    1. The tree has 13 edges on 14 vertices and diameter `≤ 3`.
-    2. All `C(14, 2) = 91` unordered pairs `u < v` are connected by a path of length `≤ 3`
-       in the tree, generating nonzero integer multiples of all 91 basis matrices `F(u, v)`
-       of `so(14)`. Together with skew-symmetry (Theorem 2.1), `g(Cl(4,0)) ≅ so(14)`. -/
+    1. The tree has 13 edges on 14 vertices and diameter `4` (max path `5 - 1 - 0 - 3 - 11`).
+    2. All `C(14, 2) = 91` unordered pairs `u < v` are connected in the 13-edge tree,
+       generating nonzero integer multiples of all 91 basis matrices `F(u, v)` of `so(14)`.
+    3. Together with skew-symmetry (Theorem 2.1), `g(Cl(4,0)) ≅ so(14)`. -/
 theorem kritov_so14_91_basis_complete :
     treeEdges13.length = 13 ∧
     (((List.finRange 14).flatMap fun u =>
       (List.finRange 14).map fun v => (u, v)).filter fun (u, v) => u.val < v.val).length = 91 ∧
-    (∀ u v : WIdx, u.val < v.val →
-      (treeAdj u v ||
-       (List.finRange 14).any fun w => treeAdj u w && treeAdj w v ||
-       (List.finRange 14).any fun w1 =>
-         (List.finRange 14).any fun w2 => treeAdj u w1 && treeAdj w1 w2 && treeAdj w2 v) = true) := by
+    (∀ u v : WIdx, u.val < v.val → treePathLe4 u v = true) := by
   decide
 
 end Cl40KritovSo14Tree
