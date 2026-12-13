@@ -429,14 +429,41 @@ theorem kritov_first_col_and_scalar_lock (M : WIdx → WIdx → Int)
   refine ⟨?_, ?_⟩
   · intro row
     have hrow := hR0 row ⟨0, by decide⟩
+    have hid : opId.entry row ⟨0, by decide⟩ = if row.val = 0 then 1 else 0 := by decide
+    have hT0 : T_op.entry row ⟨0, by decide⟩ = if row.val = 13 then 1 else 0 := by decide
+    have hT13 : T_op.entry ⟨13, by decide⟩ ⟨0, by decide⟩ = 1 := by decide
+    have hR0_lhs :
+        (match R_op ⟨0, by decide⟩ ⟨0, by decide⟩ with
+         | none => 0
+         | some (c, mid) => M row mid * c) = 0 := by
+      have h : R_op ⟨0, by decide⟩ ⟨0, by decide⟩ = none := by decide
+      rw [h]
+    have hR0_rhs :
+        sum14 (fun k => (R_op ⟨0, by decide⟩).entry row k * M k ⟨0, by decide⟩) =
+        if row.val = 0 ∨ row.val = 13 then 0
+        else if row.val = 2 then M ⟨1, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 1 then - M ⟨2, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 4 then M ⟨3, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 3 then - M ⟨4, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 6 then M ⟨5, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 5 then - M ⟨6, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 8 then M ⟨7, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 7 then - M ⟨8, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 10 then M ⟨9, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 9 then - M ⟨10, by decide⟩ ⟨0, by decide⟩
+        else if row.val = 12 then M ⟨11, by decide⟩ ⟨0, by decide⟩
+        else - M ⟨12, by decide⟩ ⟨0, by decide⟩ := by
+      revert row
+      decide
+    rw [hR0_lhs, hR0_rhs] at hrow
+    rw [hid, hT0, hT13]
     rcases row with ⟨val, hlt⟩
     rcases val with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _
     all_goals
       first
       | omega
-      | (dsimp only [R_op, T_op, opId, toCl, genIdx, omegaIdx, mulIdx, fromCl, mulSign,
-           popcountMod2, MonomialOp.entry, sum14] at hrow ⊢;
-         omega)
+      | (dsimp only at hrow ⊢; omega)
+
   · intro hL
     have hL1 := hL ⟨1, by decide⟩ ⟨13, by decide⟩ ⟨2, by decide⟩
     have hR1_13 := hR1 ⟨13, by decide⟩ ⟨2, by decide⟩
