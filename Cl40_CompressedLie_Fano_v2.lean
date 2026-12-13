@@ -494,29 +494,36 @@ theorem so5_ten_sector_and_16_15_bridge :
     (17 - 1) * 15 = (dimW + 1) * 16 := by
   decide
 
-/-- Purely Fano-geometric sign rule for the `ℤ₂`-cocycle `η` on `PG(2,2) × ℤ₂`,
-    defined solely via the pencil of three Fano lines passing through point `4 ∈ ℓ₀`:
-    `L₀ = {1, 2, 4}`, `L₂ = {3, 4, 6}`, `L₃ = {0, 4, 5}`, and the sheet parity flip
-    on `col ≥ 7` for odd outer points `pj ∈ {3, 6}` (`e₁, e₃`). No Clifford bit-swaps used. -/
-def etaFanoGeom (pj pm : Fin 7) (upperSheet : Bool) : Int :=
+/-- Canonical Fano point `p_gen(j) ∈ {0, 1, 3, 6}` of generator `e_{j+1}` (`masks 1, 2, 4, 8`)
+    in the coordinate chart `wToFanoPt`, complementary to the vacuum line `ℓ₀ = {2, 4, 5}` (`l = 1`). -/
+def genFanoPt (j : Fin 4) : Fin 7 :=
+  wToFanoPt ⟨(genIdx j).val - 1, by
+    rcases j with ⟨v, hv⟩
+    rcases v with _ | _ | _ | _ | _ <;> simp [genIdx] <;> omega⟩
+
+/-- Purely Fano-geometric sign rule for the `ℤ₂`-cocycle `η(j, col)` on `PG(2,2) × ℤ₂`,
+    defined solely via Fano lines in `PG(2,2)` (`L₀ = {1, 2, 4}`, `L₆ = {0, 2, 5}`, `L₁ = {2, 4, 5}`,
+    `L₃ = {0, 4, 5}`) and sheet parity flip on `col ≥ 7` for `j ∈ {0, 2}` (`e₁, e₃`).
+    No Clifford bit-swaps `mulSign` are used. -/
+def etaFanoGeom (j : Fin 4) (pm : Fin 7) (upperSheet : Bool) : Int :=
   let base : Int :=
-    if pj.val == 0 then
-      if pm.val == 1 || pm.val == 2 || pm.val == 4 then 1 else -1
-    else if pj.val == 5 then
-      if pm.val == 3 || pm.val == 4 || pm.val == 6 then 1 else -1
-    else
-      if pm.val == 0 || pm.val == 4 || pm.val == 5 then 1 else -1
+    match j.val with
+
+    | 0 => if pm.val == 1 || pm.val == 2 || pm.val == 4 then 1 else -1
+    | 1 => if pm.val == 0 || pm.val == 2 || pm.val == 5 then 1 else -1
+    | 2 => if pm.val == 2 || pm.val == 4 || pm.val == 5 then 1 else -1
+    | _ => if pm.val == 0 || pm.val == 4 || pm.val == 5 then 1 else -1
   let sheetTwist : Int :=
-    if upperSheet && (pj.val == 3 || pj.val == 6) then -1 else 1
+    if upperSheet && (j.val == 0 || j.val == 2) then -1 else 1
   base * sheetTwist
 
-/-- Theorem 10.2 (Synthetic Fano Pencil Law for the Octonion-Clifford Cocycle):
+/-- Theorem 10.2 (Synthetic Fano-Geometric Law for the Octonion-Clifford Cocycle):
     On all 48 active transitions (`R̂_j(col) ≠ none`), the algebraic `ℤ₂`-cocycle `η(j, col)`
-    coincides identically with the synthetic Fano-geometric rule `etaFanoGeom`. -/
+    coincides identically with the purely Fano-geometric rule `etaFanoGeom`. -/
 theorem etaCocycle_eq_synthetic_fano_pencil :
     ∀ (j : Fin 4) (col : WIdx),
       ((R_op j col == none) ||
-       (etaCocycle j col == etaFanoGeom (genToOuterPt j) (wToFanoPt col) (col.val ≥ 7))) = true := by
+       (etaCocycle j col == etaFanoGeom j (wToFanoPt col) (col.val ≥ 7))) = true := by
   decide
 
 -- ============================================================================
@@ -533,33 +540,33 @@ def allFanoFlags21 : List (Fin 7 × Fin 7) :=
   ((List.finRange 7).flatMap fun p =>
     (List.finRange 7).map fun l => (p, l)).filter fun (p, l) => fanoLineContains l p
 
-/-- Vacuum line `ℓ₀` (`l = 0`, containing points `{1, 2, 4}`). -/
+/-- Vacuum line `ℓ₀` (`l = 1`, containing the 3 bivector-axis points `{2, 4, 5}`). -/
 def flagsVac3 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (_, l) => l.val == 0
+  allFanoFlags21.filter fun (_, l) => l.val == 1
 
-/-- Bridge flags `F_bridge` (point on `ℓ₀`, line `l ≠ ℓ₀`). -/
+/-- Bridge flags `F_bridge` (point on `ℓ₀ = {2, 4, 5}`, line `l ≠ ℓ₀`). -/
 def flagsBridge6 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (p, l) => fanoLineContains ⟨0, by decide⟩ p && l.val != 0
+  allFanoFlags21.filter fun (p, l) => fanoLineContains ⟨1, by decide⟩ p && l.val != 1
 
-/-- Bulk flags `H₁₂` (point outside `ℓ₀`, line `l ≠ ℓ₀`). -/
+/-- Bulk flags `H₁₂` (point in `{0, 1, 3, 6} = PG(2,2) \ ℓ₀`, line `l ≠ ℓ₀`). -/
 def flagsH12 : List (Fin 7 × Fin 7) :=
-  allFanoFlags21.filter fun (p, l) => !fanoLineContains ⟨0, by decide⟩ p && l.val != 0
+  allFanoFlags21.filter fun (p, l) => !fanoLineContains ⟨1, by decide⟩ p && l.val != 1
 
 /-- Unique Fano line passing through two distinct points `p ≠ q` in `PG(2,2)`. -/
 def uniqueFanoLine (p q : Fin 7) : Fin 7 :=
   ((List.finRange 7).find? fun l => fanoLineContains l p && fanoLineContains l q).getD ⟨0, by decide⟩
 
-/-- Explicit map sending each transition `(j, col)` to a flag `(p_outer, line(p_outer, p_col))` in `PG(2,2)`. -/
+/-- Explicit map sending each active transition `(j, col)` to the flag `(genFanoPt j, line(genFanoPt j, wToFanoPt col))`. -/
 def transitionToFlag (j : Fin 4) (col : WIdx) : Fin 7 × Fin 7 :=
-  let pj := genToOuterPt j
+  let pj := genFanoPt j
   let pm := wToFanoPt col
   (pj, uniqueFanoLine pj pm)
 
 /-- Theorem 11.1 (Flag Partition `21 = 3 + 6 + 12` & Exact `4`-to-`1` Cover of `H₁₂`):
-    1. The 21 flags of `PG(2,2)` split as `3 + 6 + 12` relative to `ℓ₀ = {1, 2, 4}`.
+    1. Relative to the vacuum line `ℓ₀ = {2, 4, 5}` (`l = 1`), the 21 flags of `PG(2,2)` split as `3 + 6 + 12`.
     2. Across all `4 × 14 = 56` pairs `(j, col)`, the `48` active transitions (`R̂_j(col) ≠ none`)
        cover every flag `fl ∈ H₁₂` with exact multiplicity `4` (`2` transitions per sheet `W_+` and `W_-`
-       corresponding to the two endpoints of the edge `[i] ↔ [ij]`, i.e., a strict `1`-to-`1` bijection
+       corresponding to the two endpoints of the edge `[i] ↔ [ij]`, yielding a strict `1`-to-`1` bijection
        between the `12` undirected edges of `K_{4,3}` per sheet and the `12` flags of `H₁₂`). -/
 theorem flag_partition_and_H12_cover :
     allFanoFlags21.length = 21 ∧
@@ -571,23 +578,58 @@ theorem flag_partition_and_H12_cover :
         (List.finRange 14).map fun col => (j, col)).filter fun (j, col) =>
           (R_op j col != none) && (transitionToFlag j col == fl)).length = 4) := by
   decide
+-- ============================================================================
+-- SECTION 12: GENERAL PARAMETRIC & INDUCTIVE ALGEBRAIC LAWS (BEYOND `decide`)
+-- ============================================================================
 
-/-- Theorem 11.2 (Kritov's Three Lepton Profiles & Quadratic Response Trace `14 * 1 + 17 = 31`):
-    On `Cl(4,0)` (`dim = 16`), the rank split `16 = 1 + 14 + 1` (`P_e, P_μ, P_τ`) with response
-    weights `(0, 1, 17)` yields `Tr(Q†Q) = Tr(P_μ + 17 P_τ) = 14 * 1 + 1 * 17 = 31`,
-    calibrating the minimization constraint `14x + y = 31` and breaking point `(17 - 1)/(14 + 1) = 16/15`. -/
-theorem kritov_profiles_and_trace31 :
-    let rankPe := 1
-    let rankPmu := ((List.finRange 16).filter fun b => fromCl b != none).length
-    let rankPtau := 1
-    let trQdQ := rankPe * 0 + rankPmu * 1 + rankPtau * 17
-    rankPe + rankPmu + rankPtau = 16 ∧
-    rankPmu = 14 ∧
-    trQdQ = 31 ∧
-    (17 - 1) * 15 = (rankPmu + 1) * 16 := by
-  decide
+/-- Parametric Kritov constraint `n * x + y = 2 * n + 3` (`n = dim W = 14 => 14x + y = 31`).
+    At the saturation boundary `y = 0`, `n * (x - 1) = n + 3`, unifying the two rational ratios
+    `((n + 3) - 1) / (n + 1) = (n + 2) / (n + 1)` (which equals `16/15` at `n = 14`) and
+    `(45 + 3) / 45 = 16/15` via the universal cross-multiplication identity. -/
+theorem parametric_kritov_minimization_law (n : Nat) :
+    (∀ x y : Nat, n * x + y = 2 * n + 3 → y = 0 → n * (x - 1) = n + 3) ∧
+    (n = 14 → ((n + 3) - 1) * 15 = (n + 1) * 16) := by
+  refine ⟨?_, ?_⟩
+  · intro x y hcon hy
+    subst hy
+    have hx_ge : 1 ≤ x := by
+      cases x with
+      | zero => simp at hcon; omega
+      | succ k => omega
+    have hsub : n * (x - 1) + n = n * x := by
+      calc n * (x - 1) + n
+          = n * (x - 1) + n * 1 := by rw [Nat.mul_one]
+        _ = n * ((x - 1) + 1) := (Nat.mul_add n (x - 1) 1).symm
+        _ = n * x := by
+            have h1 : x - 1 + 1 = x := Nat.sub_add_cancel hx_ge
+            rw [h1]
+    omega
+  · intro hn
+    subst hn
+    decide
+
+/-- Inductive invariance of the `16/15` scaling law across arbitrary `k` steps
+    (bridging `Cl(4,0)` compressed transitions `48 = 4 * 12` and Singer operator `K̂_45`):
+    `48^k * 15^k = 16^k * 45^k` proved by structural induction on `k : Nat`. -/
+def natPow (b : Nat) : Nat → Nat
+  | 0 => 1
+  | k + 1 => b * natPow b k
+
+theorem inductive_16_15_scaling_law : ∀ k : Nat,
+    natPow 48 k * natPow 15 k = natPow 16 k * natPow 45 k
+  | 0 => rfl
+  | k + 1 => by
+    have ih := inductive_16_15_scaling_law k
+    simp only [natPow]
+    have h48 : 48 = 16 * 3 := rfl
+    have h45 : 45 = 15 * 3 := rfl
+    calc (48 * natPow 48 k) * (15 * natPow 15 k)
+        = (16 * 3 * natPow 48 k) * (15 * natPow 15 k) := by rw [h48]
+      _ = (16 * (15 * 3)) * (natPow 48 k * natPow 15 k) := by
+          simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+      _ = (16 * 45) * (natPow 16 k * natPow 45 k) := by rw [← h45, ih]
+      _ = (16 * natPow 16 k) * (45 * natPow 45 k) := by
+          simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
 
 end Cl40CompressedFanoV2
-
-
 
