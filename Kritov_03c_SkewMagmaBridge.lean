@@ -1,23 +1,11 @@
 /-!
 ================================================================================
-  Kritov_03c_CliffordFanoBridge.lean (Block 3c-1 — Bilateral Cl(4,0) -> PG(2,2))
-  1. Kernel Defect `ε = 2` (`14 - ε = 12 = |H_12|`): Exact proof that for each
-     generator `j ∈ Fin 4`, precisely `ε = 2` masks (`2^j` and `15 - 2^j`)
-     collapse onto `p_j`.
-  2. True Truncated Clifford Product `⊙_W` on the 14D Subspace `W`:
-     - Proves `(e_1 ⊙_W e_1) ⊙_W e_2 = 0 ≠ e_2 = e_1 ⊙_W (e_1 ⊙_W e_2)` and counts
-       all `48` non-associative generator-state-generator triples out of `224`.
-  3. Bilateral Functorial Projection Law (`Cl(4,0) ->> PG(2,2)`):
-     - Proves that for all `48` active transitions `(j, m)`, BOTH the right
-       action `e_m ⊙_W e_j` and the left action `e_j ⊙_W e_m` project under
-       `maskToFanoPt` to `fanoThirdPt p_j p(m)` with exact signs
-       `s_R = octSign(p_j, p(m)) * η(j, m)` and `s_L = (-1)^{|I \ {j}|} * s_R`.
-
+  Kritov_03c_d_SkewMagmaBridge.lean (Block 3c-d — Hardened Compression Magma)
   Pure Lean 4 (Init only, zero Mathlib, zero sorry, zero custom axioms)
 ================================================================================
 -/
 
-namespace Kritov03c
+namespace Kritov03cd
 
 abbrev FanoPt := Fin 7
 abbrev FanoLine := Fin 7
@@ -77,12 +65,12 @@ def cardIWithoutJ (j : Fin 4) (m : Nat) : Nat :=
 def kernelMasks (j : Fin 4) : List Nat :=
   ((List.range 14).map fun x => x + 1).filter fun m => maskToFanoPt m == genFanoPt j
 
-/-- Theorem 3c.1 (Exact Shift Defect `ε = 2` per Generator). -/
 theorem kernel_defect_epsilon_two :
     ((List.finRange 4).all fun j =>
       let km := kernelMasks j
       (km.length == 2) &&
-      (km == [1 <<< j.val, 15 - (1 <<< j.val)])) = true ∧
+      km.contains (1 <<< j.val) &&
+      km.contains (15 - (1 <<< j.val))) = true ∧
     14 - 2 = 12 := by
   decide
 
@@ -133,10 +121,6 @@ def allActiveProjectedOk : Bool :=
     (sR == expectedSignR) && (maskToFanoPt mR == expectedPt) &&
     (sL == expectedSignL) && (maskToFanoPt mL == expectedPt)
 
-/-- Theorem 3c.2 (Truncated Clifford Product `⊙_W` & Bilateral Bridge to `PG(2,2)`):
-    1. Non-associativity witness & exact count (`48` out of `224` triples).
-    2. Both right `e_m ⊙_W e_j` and left `e_j ⊙_W e_m` actions project to
-       `fanoThirdPt p_j p(m)` with exact signs `(s_R, s_L)` on all `48` transitions. -/
 theorem clifford_to_fano_projection_bridge :
     wMul (wMul (1, 1) (1, 1)) (1, 2) = (0, 0) ∧
     wMul (1, 1) (wMul (1, 1) (1, 2)) = (1, 2) ∧
@@ -144,4 +128,27 @@ theorem clifford_to_fano_projection_bridge :
     allActiveProjectedOk = true := by
   decide
 
-end Kritov03c
+def pg42Points : List Nat := (List.range 31).map fun x => x + 1
+def sheetPlus : List Nat := (List.range 14).map fun x => x + 1
+def sheetMinus : List Nat := sheetPlus.map fun m => m ^^^ 16
+def axisCore3 : List Nat := [15, 16, 15 ^^^ 16]
+
+theorem pg42_closure_and_section12 :
+    pg42Points.length = 31 ∧
+    sheetPlus.length = 14 ∧
+    sheetMinus.length = 14 ∧
+    axisCore3.length = 3 ∧
+    (axisCore3.all fun x => axisCore3.all fun y =>
+      x == y || axisCore3.contains (x ^^^ y)) = true ∧
+    (sheetPlus.all fun x => !(sheetMinus.contains x) && !(axisCore3.contains x)) = true ∧
+    (sheetMinus.all fun x => !(axisCore3.contains x)) = true ∧
+    (pg42Points.all fun x => sheetPlus.contains x || sheetMinus.contains x || axisCore3.contains x) = true ∧
+    (∀ x y : Nat, ¬ (14 * x + y = 31 ∧ y = 0)) ∧
+    (∀ X Y : Nat, 14 * X + Y = 434 ∧ Y = 0 → X = 31) := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ?_, ?_⟩
+  · intro x y ⟨h1, h2⟩
+    omega
+  · intro X Y ⟨h1, h2⟩
+    omega
+
+end Kritov03cd
