@@ -94,24 +94,24 @@ theorem inv9_of_checkInv9 {X : Mat14} (h : checkInv9 X = true) : Invariant9 X :=
 
 theorem mul_mod2_zero (c x : Int) (hx : x % 2 = 0) : (c * x) % 2 = 0 := by
   have hk : x = 2 * (x / 2) := by omega
-  have hmul : c * x = 2 * (c * (x / 2)) := by
-    calc c * x = c * (2 * (x / 2)) := by rw [hk]
-      _ = 2 * (c * (x / 2)) := by rw [Int.mul_left_comm]
-  omega
+  apply (Int.dvd_iff_emod_eq_zero (a := 2) (b := c * x)).mp
+  refine ⟨c * (x / 2), ?_⟩
+  calc c * x = c * (2 * (x / 2)) := by rw [hk]
+    _ = 2 * (c * (x / 2)) := by rw [Int.mul_left_comm]
 
 theorem mul_mod4_zero (c x : Int) (hx : x % 4 = 0) : (c * x) % 4 = 0 := by
   have hk : x = 4 * (x / 4) := by omega
-  have hmul : c * x = 4 * (c * (x / 4)) := by
-    calc c * x = c * (4 * (x / 4)) := by rw [hk]
-      _ = 4 * (c * (x / 4)) := by rw [Int.mul_left_comm]
-  omega
+  apply (Int.dvd_iff_emod_eq_zero (a := 4) (b := c * x)).mp
+  refine ⟨c * (x / 4), ?_⟩
+  calc c * x = c * (4 * (x / 4)) := by rw [hk]
+    _ = 4 * (c * (x / 4)) := by rw [Int.mul_left_comm]
 
 theorem inv9_add {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
     Invariant9 (matAdd X Y) := by
   rcases hX with ⟨hX1, hX2, hX3, hX4⟩
   rcases hY with ⟨hY1, hY2, hY3, hY4⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i j; simp [matAdd, hX1 i j, hY1 i j]; omega
+  · intro i j; simp only [matAdd, hX1 i j, hY1 i j]; omega
   · intro u v
     have a := hX2 u v; have b := hY2 u v
     simp only [matAdd]; omega
@@ -119,7 +119,7 @@ theorem inv9_add {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
     have a := hX3 u; have b := hY3 u
     simp only [matAdd]; omega
   · have a := hX4; have b := hY4
-    have htau : tau (matAdd X Y) = tau X + tau Y := by simp [tau, matAdd]; omega
+    have htau : tau (matAdd X Y) = tau X + tau Y := by simp only [tau, matAdd]; omega
     omega
 
 theorem inv9_sub {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
@@ -127,7 +127,7 @@ theorem inv9_sub {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
   rcases hX with ⟨hX1, hX2, hX3, hX4⟩
   rcases hY with ⟨hY1, hY2, hY3, hY4⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i j; simp [matSub, hX1 i j, hY1 i j]; omega
+  · intro i j; simp only [matSub, hX1 i j, hY1 i j]; omega
   · intro u v
     have a := hX2 u v; have b := hY2 u v
     simp only [matSub]; omega
@@ -135,14 +135,14 @@ theorem inv9_sub {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
     have a := hX3 u; have b := hY3 u
     simp only [matSub]; omega
   · have a := hX4; have b := hY4
-    have htau : tau (matSub X Y) = tau X - tau Y := by simp [tau, matSub]; omega
+    have htau : tau (matSub X Y) = tau X - tau Y := by simp only [tau, matSub]; omega
     omega
 
 theorem inv9_smul (c : Int) {X : Mat14} (hX : Invariant9 X) :
     Invariant9 (matSmul c X) := by
   rcases hX with ⟨hX1, hX2, hX3, hX4⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i j; simp [matSmul, hX1 i j]
+  · intro i j; simp only [matSmul, hX1 i j, Int.mul_neg]
   · intro u v
     simp only [matSmul, ← Int.mul_sub]
     exact mul_mod2_zero c _ (hX2 u v)
@@ -161,7 +161,7 @@ theorem inv9_congr {X Y : Mat14} (heq : ∀ i j, X i j = Y i j) (hX : Invariant9
   · intro i j; rw [← heq i j, ← heq j i]; exact h1 i j
   · intro u v; rw [← heq u v, ← heq (compIdx u) (compIdx v)]; exact h2 u v
   · intro u; rw [← heq u (compIdx u)]; exact h3 u
-  · have htau : tau Y = tau X := by simp [tau, heq]
+  · have htau : tau Y = tau X := by simp only [tau, heq]
     rw [htau]; exact h4
 
 /-! ### Cl(4,0) Generators & Verification -/
