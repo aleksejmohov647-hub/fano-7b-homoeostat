@@ -1,7 +1,6 @@
 /-
-  Kritov_11_IntegralLatticeCl40.lean — Stage 1 / 3
-  Base matrices on Fin 14, Cl(4, 0) generators A_j, B_j,
-  and Upper Bound proof: 4 * F_{0, 13} ∈ L_4.
+  Kritov_11_IntegralLatticeCl40.lean — Step 1.1
+  Base matrices on Fin 14, O(1) Grid14 cache, and Cl(4, 0) generators A_j, B_j.
 -/
 
 namespace IntegralLatticeCl40
@@ -9,14 +8,15 @@ namespace IntegralLatticeCl40
 abbrev Idx := Fin 14
 abbrev Mat14 := Idx → Idx → Int
 
-/-! ### 1. Matrix Operations on Fin 14 -/
-
 def matAdd (X Y : Mat14) : Mat14 := fun i j => X i j + Y i j
 def matSub (X Y : Mat14) : Mat14 := fun i j => X i j - Y i j
 def matSmul (c : Int) (X : Mat14) : Mat14 := fun i j => c * X i j
 
 def sum14 (f : Idx → Int) : Int :=
-  (List.finRange 14).foldl (fun acc k => acc + f k) 0
+  f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩ + f ⟨3, by decide⟩ +
+  f ⟨4, by decide⟩ + f ⟨5, by decide⟩ + f ⟨6, by decide⟩ + f ⟨7, by decide⟩ +
+  f ⟨8, by decide⟩ + f ⟨9, by decide⟩ + f ⟨10, by decide⟩ + f ⟨11, by decide⟩ +
+  f ⟨12, by decide⟩ + f ⟨13, by decide⟩
 
 def matMul (X Y : Mat14) : Mat14 := fun i j =>
   sum14 (fun k => X i k * Y k j)
@@ -30,22 +30,42 @@ def F (u v : Idx) : Mat14 := fun i j =>
   else if i = v && j = u then -1
   else 0
 
-/-! ### 2. Fast Table Lookup -/
+structure Row14 where
+  c0 : Int; c1 : Int; c2 : Int; c3 : Int; c4 : Int; c5 : Int; c6 : Int
+  c7 : Int; c8 : Int; c9 : Int; c10 : Int; c11 : Int; c12 : Int; c13 : Int
 
-def tabulate (M : Mat14) : Array Int :=
-  (List.finRange 14).foldl (fun acc i =>
-    (List.finRange 14).foldl (fun acc2 j => acc2.push (M i j)) acc
-  ) #[]
+def Row14.get (r : Row14) (j : Idx) : Int :=
+  match j.val with
 
-def lookup (arr : Array Int) (i j : Idx) : Int :=
-  arr.getD (i.val * 14 + j.val) 0
+  | 0 => r.c0 | 1 => r.c1 | 2 => r.c2 | 3 => r.c3 | 4 => r.c4 | 5 => r.c5 | 6 => r.c6
+  | 7 => r.c7 | 8 => r.c8 | 9 => r.c9 | 10 => r.c10 | 11 => r.c11 | 12 => r.c12 | _ => r.c13
 
-theorem lookup_tabulate (M : Mat14) (i j : Idx) :
-    lookup (tabulate M) i j = M i j := by
-  revert i j
-  decide
+structure Grid14 where
+  r0 : Row14; r1 : Row14; r2 : Row14; r3 : Row14; r4 : Row14; r5 : Row14; r6 : Row14
+  r7 : Row14; r8 : Row14; r9 : Row14; r10 : Row14; r11 : Row14; r12 : Row14; r13 : Row14
 
-/-! ### 3. Cl(4, 0) Compressed Generators A_j, B_j -/
+def Grid14.get (g : Grid14) (i j : Idx) : Int :=
+  let row := match i.val with
+
+    | 0 => g.r0 | 1 => g.r1 | 2 => g.r2 | 3 => g.r3 | 4 => g.r4 | 5 => g.r5 | 6 => g.r6
+    | 7 => g.r7 | 8 => g.r8 | 9 => g.r9 | 10 => g.r10 | 11 => g.r11 | 12 => g.r12 | _ => g.r13
+  row.get j
+
+def packRow (M : Mat14) (i : Idx) : Row14 :=
+  { c0 := M i ⟨0, by decide⟩, c1 := M i ⟨1, by decide⟩, c2 := M i ⟨2, by decide⟩,
+    c3 := M i ⟨3, by decide⟩, c4 := M i ⟨4, by decide⟩, c5 := M i ⟨5, by decide⟩,
+    c6 := M i ⟨6, by decide⟩, c7 := M i ⟨7, by decide⟩, c8 := M i ⟨8, by decide⟩,
+    c9 := M i ⟨9, by decide⟩, c10 := M i ⟨10, by decide⟩, c11 := M i ⟨11, by decide⟩,
+    c12 := M i ⟨12, by decide⟩, c13 := M i ⟨13, by decide⟩ }
+
+def packGrid (M : Mat14) : Grid14 :=
+  { r0 := packRow M ⟨0, by decide⟩, r1 := packRow M ⟨1, by decide⟩,
+    r2 := packRow M ⟨2, by decide⟩, r3 := packRow M ⟨3, by decide⟩,
+    r4 := packRow M ⟨4, by decide⟩, r5 := packRow M ⟨5, by decide⟩,
+    r6 := packRow M ⟨6, by decide⟩, r7 := packRow M ⟨7, by decide⟩,
+    r8 := packRow M ⟨8, by decide⟩, r9 := packRow M ⟨9, by decide⟩,
+    r10 := packRow M ⟨10, by decide⟩, r11 := packRow M ⟨11, by decide⟩,
+    r12 := packRow M ⟨12, by decide⟩, r13 := packRow M ⟨13, by decide⟩ }
 
 def popcount4 (m : Nat) : Nat :=
   (m &&& 1) + ((m >>> 1) &&& 1) + ((m >>> 2) &&& 1) + ((m >>> 3) &&& 1)
@@ -65,100 +85,33 @@ def genA_raw (j : Fin 4) : Mat14 := fun row col =>
   let bRow := row.val + 1
   let bitJ := 1 <<< j.val
   let bProd := bitJ ^^^ bCol
-  if bProd == bRow then
-    phaseFactor bCol * clSign bitJ bCol
-  else 0
+  if bProd == bRow then phaseFactor bCol * clSign bitJ bCol else 0
 
 def genB_raw (j : Fin 4) : Mat14 := fun row col =>
   let bCol := col.val + 1
   let bRow := row.val + 1
   let bitJ := 1 <<< j.val
   let bProd := bCol ^^^ bitJ
-  if bProd == bRow then
-    phaseFactor bCol * clSign bCol bitJ
-  else 0
+  if bProd == bRow then phaseFactor bCol * clSign bCol bitJ else 0
 
-def A0 : Mat14 := lookup (tabulate (genA_raw ⟨0, by decide⟩))
-def A1 : Mat14 := lookup (tabulate (genA_raw ⟨1, by decide⟩))
-def A2 : Mat14 := lookup (tabulate (genA_raw ⟨2, by decide⟩))
-def A3 : Mat14 := lookup (tabulate (genA_raw ⟨3, by decide⟩))
+def A0_grid : Grid14 := packGrid (genA_raw ⟨0, by decide⟩)
+def A1_grid : Grid14 := packGrid (genA_raw ⟨1, by decide⟩)
+def A2_grid : Grid14 := packGrid (genA_raw ⟨2, by decide⟩)
+def A3_grid : Grid14 := packGrid (genA_raw ⟨3, by decide⟩)
 
-def B0 : Mat14 := lookup (tabulate (genB_raw ⟨0, by decide⟩))
-def B1 : Mat14 := lookup (tabulate (genB_raw ⟨1, by decide⟩))
-def B2 : Mat14 := lookup (tabulate (genB_raw ⟨2, by decide⟩))
-def B3 : Mat14 := lookup (tabulate (genB_raw ⟨3, by decide⟩))
+def B0_grid : Grid14 := packGrid (genB_raw ⟨0, by decide⟩)
+def B1_grid : Grid14 := packGrid (genB_raw ⟨1, by decide⟩)
+def B2_grid : Grid14 := packGrid (genB_raw ⟨2, by decide⟩)
+def B3_grid : Grid14 := packGrid (genB_raw ⟨3, by decide⟩)
 
-/-! ### 4. Inductive Lie Lattice L_4 -/
+def A0 : Mat14 := A0_grid.get
+def A1 : Mat14 := A1_grid.get
+def A2 : Mat14 := A2_grid.get
+def A3 : Mat14 := A3_grid.get
 
-inductive InLieSpan : Mat14 → Prop where
-  | genA (j : Fin 4) : InLieSpan (genA_raw j)
-  | genB (j : Fin 4) : InLieSpan (genB_raw j)
-  | add {X Y : Mat14} : InLieSpan X → InLieSpan Y → InLieSpan (matAdd X Y)
-  | sub {X Y : Mat14} : InLieSpan X → InLieSpan Y → InLieSpan (matSub X Y)
-  | smul (c : Int) {X : Mat14} : InLieSpan X → InLieSpan (matSmul c X)
-  | comm {X Y : Mat14} : InLieSpan X → InLieSpan Y → InLieSpan (matComm X Y)
-  | congr {X Y : Mat14} : (∀ i j, X i j = Y i j) → InLieSpan X → InLieSpan Y
-
-theorem A0_in : InLieSpan A0 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genA ⟨0, by decide⟩)
-theorem A1_in : InLieSpan A1 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genA ⟨1, by decide⟩)
-theorem A2_in : InLieSpan A2 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genA ⟨2, by decide⟩)
-theorem A3_in : InLieSpan A3 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genA ⟨3, by decide⟩)
-
-theorem B0_in : InLieSpan B0 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genB ⟨0, by decide⟩)
-theorem B1_in : InLieSpan B1 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genB ⟨1, by decide⟩)
-theorem B2_in : InLieSpan B2 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genB ⟨2, by decide⟩)
-theorem B3_in : InLieSpan B3 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.genB ⟨3, by decide⟩)
-
-/-! ### 5. Stage 1 Target: Upper Bound 4 * F_{0, 13} ∈ L_4 -/
-
-def D12 : Mat14 := lookup (tabulate (matComm A0 B1))
-def D13 : Mat14 := lookup (tabulate (matComm A0 B2))
-def D32 : Mat14 := lookup (tabulate (matComm A2 B1))
-def D34 : Mat14 := lookup (tabulate (matComm A2 B3))
-def D31 : Mat14 := lookup (tabulate (matComm A2 B0))
-def D14 : Mat14 := lookup (tabulate (matComm A0 B3))
-
-def Mm12 : Mat14 := lookup (tabulate (matComm D13 D32))
-def Mm34 : Mat14 := lookup (tabulate (matComm D31 D14))
-
-def Xp : Mat14 := lookup (tabulate (matComm A0 D12))
-def Xm : Mat14 := lookup (tabulate (matComm A0 Mm12))
-
-def Yp_inner : Mat14 := lookup (tabulate (matComm A2 D34))
-def Ym_inner : Mat14 := lookup (tabulate (matComm A2 Mm34))
-
-def Yp : Mat14 := lookup (tabulate (matComm D13 Yp_inner))
-def Ym : Mat14 := lookup (tabulate (matComm D13 Ym_inner))
-
-def comm_pm : Mat14 := lookup (tabulate (matComm Xp Ym))
-def comm_mp : Mat14 := lookup (tabulate (matComm Xm Yp))
-def lhs_F013 : Mat14 := lookup (tabulate (matSub comm_pm comm_mp))
-
-theorem lhs_F013_in_L4 : InLieSpan lhs_F013 := by
-  have hD12 : InLieSpan D12 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A0_in B1_in)
-  have hD13 : InLieSpan D13 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A0_in B2_in)
-  have hD32 : InLieSpan D32 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A2_in B1_in)
-  have hD34 : InLieSpan D34 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A2_in B3_in)
-  have hD31 : InLieSpan D31 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A2_in B0_in)
-  have hD14 : InLieSpan D14 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A0_in B3_in)
-  have hMm12 : InLieSpan Mm12 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hD13 hD32)
-  have hMm34 : InLieSpan Mm34 := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hD31 hD14)
-  have hXp : InLieSpan Xp := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A0_in hD12)
-  have hXm : InLieSpan Xm := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A0_in hMm12)
-  have hYpi : InLieSpan Yp_inner := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A2_in hD34)
-  have hYmi : InLieSpan Ym_inner := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm A2_in hMm34)
-  have hYp : InLieSpan Yp := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hD13 hYpi)
-  have hYm : InLieSpan Ym := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hD13 hYmi)
-  have hcpm : InLieSpan comm_pm := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hXp hYm)
-  have hcmp : InLieSpan comm_mp := InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.comm hXm hYp)
-  exact InLieSpan.congr (fun i j => lookup_tabulate _ i j) (InLieSpan.sub hcpm hcmp)
-
-theorem lhs_eq_four_F013 :
-    ∀ i j : Idx, lhs_F013 i j = matSmul 4 (F ⟨0, by decide⟩ ⟨13, by decide⟩) i j := by
-  decide
-
-theorem four_F013_in_L4 :
-    InLieSpan (matSmul 4 (F ⟨0, by decide⟩ ⟨13, by decide⟩)) :=
-  InLieSpan.congr lhs_eq_four_F013 lhs_F013_in_L4
+def B0 : Mat14 := B0_grid.get
+def B1 : Mat14 := B1_grid.get
+def B2 : Mat14 := B2_grid.get
+def B3 : Mat14 := B3_grid.get
 
 end IntegralLatticeCl40
