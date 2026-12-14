@@ -261,6 +261,40 @@ theorem B2_in_L5 : InLieSpan5 B2 := by
       (InLieSpan5.congr A3D2_eq (InLieSpan5.comm InLieSpan5.genA3 hD2)))))
   exact InLieSpan5.congr B2_from_5gen (InLieSpan5.add hB0D2 (InLieSpan5.add h12 h32))
 
+def A1D3_g : Grid14 := packGrid (matComm A1 D3)
+def A1D3 : Mat14 := A1D3_g.get
+def B0A1D3_g : Grid14 := packGrid (matComm B0 A1D3)
+def B0A1D3 : Mat14 := B0A1D3_g.get
+def N13_g : Grid14 := packGrid (matComm A1 B0A1D3)
+def N13 : Mat14 := N13_g.get
+
+def A2D3_g : Grid14 := packGrid (matComm A2 D3)
+def A2D3 : Mat14 := A2D3_g.get
+def B0A2D3_g : Grid14 := packGrid (matComm B0 A2D3)
+def B0A2D3 : Mat14 := B0A2D3_g.get
+def N23_g : Grid14 := packGrid (matComm A2 B0A2D3)
+def N23 : Mat14 := N23_g.get
+
+theorem D3_eq : ∀ i j : Idx, matComm A3 A0 i j = D3 i j := by decide
+theorem B0D3_eq : ∀ i j : Idx, matComm B0 D3 i j = B0D3 i j := by decide
+theorem A1D3_eq : ∀ i j : Idx, matComm A1 D3 i j = A1D3 i j := by decide
+theorem B0A1D3_eq : ∀ i j : Idx, matComm B0 A1D3 i j = B0A1D3 i j := by decide
+theorem N13_eq : ∀ i j : Idx, matComm A1 B0A1D3 i j = N13 i j := by decide
+theorem A2D3_eq : ∀ i j : Idx, matComm A2 D3 i j = A2D3 i j := by decide
+theorem B0A2D3_eq : ∀ i j : Idx, matComm B0 A2D3 i j = B0A2D3 i j := by decide
+theorem N23_eq : ∀ i j : Idx, matComm A2 B0A2D3 i j = N23 i j := by decide
+theorem B3_from_5gen : ∀ i j : Idx, matAdd B0D3 (matAdd N13 N23) i j = B3 i j := by decide
+
+theorem B3_in_L5 : InLieSpan5 B3 := by
+  have hD3 : InLieSpan5 D3 := InLieSpan5.congr D3_eq (InLieSpan5.comm InLieSpan5.genA3 InLieSpan5.genA0)
+  have hB0D3 : InLieSpan5 B0D3 := InLieSpan5.congr B0D3_eq (InLieSpan5.comm InLieSpan5.genB0 hD3)
+  have h13 : InLieSpan5 N13 := InLieSpan5.congr N13_eq (InLieSpan5.comm InLieSpan5.genA1
+    (InLieSpan5.congr B0A1D3_eq (InLieSpan5.comm InLieSpan5.genB0
+      (InLieSpan5.congr A1D3_eq (InLieSpan5.comm InLieSpan5.genA1 hD3)))))
+  have h23 : InLieSpan5 N23 := InLieSpan5.congr N23_eq (InLieSpan5.comm InLieSpan5.genA2
+    (InLieSpan5.congr B0A2D3_eq (InLieSpan5.comm InLieSpan5.genB0
+      (InLieSpan5.congr A2D3_eq (InLieSpan5.comm InLieSpan5.genA2 hD3)))))
+  exact InLieSpan5.congr B3_from_5gen (InLieSpan5.add hB0D3 (InLieSpan5.add h13 h23))
 
 end IntegralLatticeCl40
 
