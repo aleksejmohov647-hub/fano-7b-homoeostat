@@ -19,6 +19,13 @@ def bivector {N : Nat} (a b u v : Fin N) : Int :=
 def matMul {N : Nat} (A B : Fin N → Fin N → Int) (u v : Fin N) : Int :=
   (List.finRange N).foldl (fun acc m => acc + A u m * B m v) 0
 
+theorem kron_symm {N : Nat} (a b : Fin N) : kron a b = kron b a := by
+  unfold kron
+  by_cases hab : a = b
+  · subst hab; simp
+  · have hba : b ≠ a := Ne.symm hab
+    simp [hab, hba]
+
 theorem sum_kron_left {N : Nat} (c : Fin N) (g : Fin N → Int) :
     (List.finRange N).foldl (fun acc m => acc + kron c m * g m) 0 = g c := by
   have hN : 0 < N := Nat.lt_of_le_of_lt (Nat.zero_le _) c.isLt
@@ -111,9 +118,8 @@ theorem unitMat_mul {N : Nat} (a b c d u v : Fin N) :
     simp only [Int.mul_assoc]
     rw [← Int.mul_assoc (kron b m), Int.mul_comm (kron b m * kron c m) (kron d v)]
   simp only [hterm]
-  rw [foldl_const_mul, sum_kron_left b (kron c)]
-  simp only [Int.mul_assoc]
-  rw [Int.mul_comm (kron d v) (kron b c)]
+  rw [foldl_const_mul, sum_kron_left b (kron c), kron_symm c b]
+  exact Int.mul_comm (kron a u * kron d v) (kron b c)
 
 /-- 3. Clean 4-Line Corollary for Bivector Multiplication `B(a, b) * B(c, d)`. -/
 theorem bivector_matMul {N : Nat} (a b c d u v : Fin N) :
