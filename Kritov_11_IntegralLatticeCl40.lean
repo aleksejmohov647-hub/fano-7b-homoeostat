@@ -159,5 +159,122 @@ def B0 : Mat14 := B0_grid.get
 def B1 : Mat14 := B1_grid.get
 def B2 : Mat14 := B2_grid.get
 def B3 : Mat14 := B3_grid.get
+/-! ### Step 1.2: 5-Generator Reduction & Short 4*F(0,13) in InLieSpan5 -/
+
+inductive InLieSpan5 : Mat14 → Prop where
+  | genA0 : InLieSpan5 A0
+  | genA1 : InLieSpan5 A1
+  | genA2 : InLieSpan5 A2
+  | genA3 : InLieSpan5 A3
+  | genB0 : InLieSpan5 B0
+  | add {X Y : Mat14} : InLieSpan5 X → InLieSpan5 Y → InLieSpan5 (matAdd X Y)
+  | sub {X Y : Mat14} : InLieSpan5 X → InLieSpan5 Y → InLieSpan5 (matSub X Y)
+  | smul (c : Int) {X : Mat14} : InLieSpan5 X → InLieSpan5 (matSmul c X)
+  | comm {X Y : Mat14} : InLieSpan5 X → InLieSpan5 Y → InLieSpan5 (matComm X Y)
+  | congr {X Y : Mat14} : (∀ i j, X i j = Y i j) → InLieSpan5 X → InLieSpan5 Y
+
+def D1_g : Grid14 := packGrid (matComm A1 A0)
+def D2_g : Grid14 := packGrid (matComm A2 A0)
+def D3_g : Grid14 := packGrid (matComm A3 A0)
+def D1 : Mat14 := D1_g.get
+def D2 : Mat14 := D2_g.get
+def D3 : Mat14 := D3_g.get
+
+def B0D1_g : Grid14 := packGrid (matComm B0 D1)
+def B0D2_g : Grid14 := packGrid (matComm B0 D2)
+def B0D3_g : Grid14 := packGrid (matComm B0 D3)
+def B0D1 : Mat14 := B0D1_g.get
+def B0D2 : Mat14 := B0D2_g.get
+def B0D3 : Mat14 := B0D3_g.get
+
+def nested (Ak Dj : Mat14) : Mat14 :=
+  matComm Ak (matComm B0 (matComm Ak Dj))
+
+def rhs_B1_g : Grid14 := packGrid (matAdd B0D1 (matAdd (nested A2 D1) (nested A3 D1)))
+def rhs_B2_g : Grid14 := packGrid (matAdd B0D2 (matAdd (nested A1 D2) (nested A3 D2)))
+def rhs_B3_g : Grid14 := packGrid (matAdd B0D3 (matAdd (nested A1 D3) (nested A2 D3)))
+
+def rhs_B1 : Mat14 := rhs_B1_g.get
+def rhs_B2 : Mat14 := rhs_B2_g.get
+def rhs_B3 : Mat14 := rhs_B3_g.get
+
+theorem D1_eq : ∀ i j : Idx, matComm A1 A0 i j = D1 i j := by decide
+theorem D2_eq : ∀ i j : Idx, matComm A2 A0 i j = D2 i j := by decide
+theorem D3_eq : ∀ i j : Idx, matComm A3 A0 i j = D3 i j := by decide
+
+theorem B0D1_eq : ∀ i j : Idx, matComm B0 D1 i j = B0D1 i j := by decide
+theorem B0D2_eq : ∀ i j : Idx, matComm B0 D2 i j = B0D2 i j := by decide
+theorem B0D3_eq : ∀ i j : Idx, matComm B0 D3 i j = B0D3 i j := by decide
+
+theorem rhs_B1_eq_def : ∀ i j : Idx, matAdd B0D1 (matAdd (nested A2 D1) (nested A3 D1)) i j = rhs_B1 i j := by decide
+theorem rhs_B2_eq_def : ∀ i j : Idx, matAdd B0D2 (matAdd (nested A1 D2) (nested A3 D2)) i j = rhs_B2 i j := by decide
+theorem rhs_B3_eq_def : ∀ i j : Idx, matAdd B0D3 (matAdd (nested A1 D3) (nested A2 D3)) i j = rhs_B3 i j := by decide
+
+theorem B1_from_5gen : ∀ i j : Idx, rhs_B1 i j = B1 i j := by decide
+theorem B2_from_5gen : ∀ i j : Idx, rhs_B2 i j = B2 i j := by decide
+theorem B3_from_5gen : ∀ i j : Idx, rhs_B3 i j = B3 i j := by decide
+
+theorem B1_in_L5 : InLieSpan5 B1 := by
+  have hD1 : InLieSpan5 D1 := InLieSpan5.congr D1_eq (InLieSpan5.comm InLieSpan5.genA1 InLieSpan5.genA0)
+  have hB0D1 : InLieSpan5 B0D1 := InLieSpan5.congr B0D1_eq (InLieSpan5.comm InLieSpan5.genB0 hD1)
+  have hN2 : InLieSpan5 (nested A2 D1) := InLieSpan5.comm InLieSpan5.genA2 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA2 hD1))
+  have hN3 : InLieSpan5 (nested A3 D1) := InLieSpan5.comm InLieSpan5.genA3 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA3 hD1))
+  have hRhs : InLieSpan5 rhs_B1 := InLieSpan5.congr rhs_B1_eq_def (InLieSpan5.add hB0D1 (InLieSpan5.add hN2 hN3))
+  exact InLieSpan5.congr B1_from_5gen hRhs
+
+theorem B2_in_L5 : InLieSpan5 B2 := by
+  have hD2 : InLieSpan5 D2 := InLieSpan5.congr D2_eq (InLieSpan5.comm InLieSpan5.genA2 InLieSpan5.genA0)
+  have hB0D2 : InLieSpan5 B0D2 := InLieSpan5.congr B0D2_eq (InLieSpan5.comm InLieSpan5.genB0 hD2)
+  have hN1 : InLieSpan5 (nested A1 D2) := InLieSpan5.comm InLieSpan5.genA1 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA1 hD2))
+  have hN3 : InLieSpan5 (nested A3 D2) := InLieSpan5.comm InLieSpan5.genA3 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA3 hD2))
+  have hRhs : InLieSpan5 rhs_B2 := InLieSpan5.congr rhs_B2_eq_def (InLieSpan5.add hB0D2 (InLieSpan5.add hN1 hN3))
+  exact InLieSpan5.congr B2_from_5gen hRhs
+
+theorem B3_in_L5 : InLieSpan5 B3 := by
+  have hD3 : InLieSpan5 D3 := InLieSpan5.congr D3_eq (InLieSpan5.comm InLieSpan5.genA3 InLieSpan5.genA0)
+  have hB0D3 : InLieSpan5 B0D3 := InLieSpan5.congr B0D3_eq (InLieSpan5.comm InLieSpan5.genB0 hD3)
+  have hN1 : InLieSpan5 (nested A1 D3) := InLieSpan5.comm InLieSpan5.genA1 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA1 hD3))
+  have hN2 : InLieSpan5 (nested A2 D3) := InLieSpan5.comm InLieSpan5.genA2 (InLieSpan5.comm InLieSpan5.genB0 (InLieSpan5.comm InLieSpan5.genA2 hD3))
+  have hRhs : InLieSpan5 rhs_B3 := InLieSpan5.congr rhs_B3_eq_def (InLieSpan5.add hB0D3 (InLieSpan5.add hN1 hN2))
+  exact InLieSpan5.congr B3_from_5gen hRhs
+
+-- Short 4 * F(0, 13) construction: X = [B1, [A3, [A2, A1]]]
+def X_21_g : Grid14 := packGrid (matComm A2 A1)
+def X_21 : Mat14 := X_21_g.get
+
+def X_321_g : Grid14 := packGrid (matComm A3 X_21)
+def X_321 : Mat14 := X_321_g.get
+
+def X_ctrl_g : Grid14 := packGrid (matComm B1 X_321)
+def X_ctrl : Mat14 := X_ctrl_g.get
+
+def termA_g : Grid14 := packGrid (matComm A1 (matComm A0 X_ctrl))
+def termB_g : Grid14 := packGrid (matComm B1 (matComm B0 X_ctrl))
+def termA : Mat14 := termA_g.get
+def termB : Mat14 := termB_g.get
+
+def lhs_short_g : Grid14 := packGrid (matSub (matSmul (-1) termA) termB)
+def lhs_short : Mat14 := lhs_short_g.get
+
+theorem X_21_eq : ∀ i j : Idx, matComm A2 A1 i j = X_21 i j := by decide
+theorem X_321_eq : ∀ i j : Idx, matComm A3 X_21 i j = X_321 i j := by decide
+theorem X_ctrl_eq : ∀ i j : Idx, matComm B1 X_321 i j = X_ctrl i j := by decide
+theorem termA_eq : ∀ i j : Idx, matComm A1 (matComm A0 X_ctrl) i j = termA i j := by decide
+theorem termB_eq : ∀ i j : Idx, matComm B1 (matComm B0 X_ctrl) i j = termB i j := by decide
+theorem lhs_short_eq : ∀ i j : Idx, matSub (matSmul (-1) termA) termB i j = lhs_short i j := by decide
+
+theorem short_formula_F013 :
+    ∀ i j : Idx, lhs_short i j = matSmul 4 (F ⟨0, by decide⟩ ⟨13, by decide⟩) i j := by
+  decide
+
+theorem four_F013_in_L5 :
+    InLieSpan5 (matSmul 4 (F ⟨0, by decide⟩ ⟨13, by decide⟩)) := by
+  have hX21 : InLieSpan5 X_21 := InLieSpan5.congr X_21_eq (InLieSpan5.comm InLieSpan5.genA2 InLieSpan5.genA1)
+  have hX321 : InLieSpan5 X_321 := InLieSpan5.congr X_321_eq (InLieSpan5.comm InLieSpan5.genA3 hX21)
+  have hX : InLieSpan5 X_ctrl := InLieSpan5.congr X_ctrl_eq (InLieSpan5.comm B1_in_L5 hX321)
+  have hA : InLieSpan5 termA := InLieSpan5.congr termA_eq (InLieSpan5.comm InLieSpan5.genA1 (InLieSpan5.comm InLieSpan5.genA0 hX))
+  have hB : InLieSpan5 termB := InLieSpan5.congr termB_eq (InLieSpan5.comm B1_in_L5 (InLieSpan5.comm InLieSpan5.genB0 hX))
+  have hLhs : InLieSpan5 lhs_short := InLieSpan5.congr lhs_short_eq (InLieSpan5.sub (InLieSpan5.smul (-1) hA) hB)
+  exact InLieSpan5.congr short_formula_F013 hLhs
 
 end IntegralLatticeCl40
