@@ -1,5 +1,5 @@
 /-
-  Kritov_12d_Cl40Generators.lean
+  Kritov_12d_TwoF013NotInL5.lean
   Micro-module 4a (Pure Lean 4):
   Exact 14D compressed Cl(4,0) generator squares (with 2 truncated boundary channels 0 and 15)
   and Invariant9 verification for all 8 generators A0..A3, B0..B3.
@@ -17,13 +17,20 @@ def compressedNegId (j : Fin 4) : Mat14 := fun i k =>
     if bc == bj || bc == (15 ^^^ bj) then 0 else -1
   else 0
 
-def i0 : Idx := ⟨0, by decide⟩; def i1 : Idx := ⟨1, by decide⟩
-def i2 : Idx := ⟨2, by decide⟩; def i3 : Idx := ⟨3, by decide⟩
-def i4 : Idx := ⟨4, by decide⟩; def i5 : Idx := ⟨5, by decide⟩
-def i6 : Idx := ⟨6, by decide⟩; def i7 : Idx := ⟨7, by decide⟩
-def i8 : Idx := ⟨8, by decide⟩; def i9 : Idx := ⟨9, by decide⟩
-def i10 : Idx := ⟨10, by decide⟩; def i11 : Idx := ⟨11, by decide⟩
-def i12 : Idx := ⟨12, by decide⟩; def i13 : Idx := ⟨13, by decide⟩
+def i0 : Idx := ⟨0, by decide⟩
+def i1 : Idx := ⟨1, by decide⟩
+def i2 : Idx := ⟨2, by decide⟩
+def i3 : Idx := ⟨3, by decide⟩
+def i4 : Idx := ⟨4, by decide⟩
+def i5 : Idx := ⟨5, by decide⟩
+def i6 : Idx := ⟨6, by decide⟩
+def i7 : Idx := ⟨7, by decide⟩
+def i8 : Idx := ⟨8, by decide⟩
+def i9 : Idx := ⟨9, by decide⟩
+def i10 : Idx := ⟨10, by decide⟩
+def i11 : Idx := ⟨11, by decide⟩
+def i12 : Idx := ⟨12, by decide⟩
+def i13 : Idx := ⟨13, by decide⟩
 
 def sum14 (f : Idx → Int) : Int :=
   f i0 + f i1 + f i2 + f i3 + f i4 + f i5 + f i6 +
@@ -48,7 +55,7 @@ def all14 (p : Idx → Bool) : Bool :=
 theorem forall_fin14 {p : Idx → Bool} (h : all14 p = true) : ∀ i : Idx, p i = true := by
   simp only [all14, Bool.and_eq_true] at h
   rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
-  intro ⟨k, hk⟩
+  intro ⟨k, _⟩
   match k with
   | 0 => exact h0
   | 1 => exact h1
@@ -96,18 +103,30 @@ def clSign (a b : Nat) : Int :=
 def phaseFactor (mc : Nat) : Int := if popcount4 mc % 2 == 1 then 1 else -1
 
 def genA (j : Fin 4) : Mat14 := fun r c =>
-  let bc := c.val + 1; let br := r.val + 1; let bj := 1 <<< j.val
+  let bc := c.val + 1
+  let br := r.val + 1
+  let bj := 1 <<< j.val
   if (bj ^^^ bc) == br then phaseFactor bc * clSign bj bc else 0
 
 def genB (j : Fin 4) : Mat14 := fun r c =>
-  let bc := c.val + 1; let br := r.val + 1; let bj := 1 <<< j.val
+  let bc := c.val + 1
+  let br := r.val + 1
+  let bj := 1 <<< j.val
   if (bc ^^^ bj) == br then phaseFactor bc * clSign bc bj else 0
 
-def j0 : Fin 4 := ⟨0, by decide⟩; def j1 : Fin 4 := ⟨1, by decide⟩
-def j2 : Fin 4 := ⟨2, by decide⟩; def j3 : Fin 4 := ⟨3, by decide⟩
+def j0 : Fin 4 := ⟨0, by decide⟩
+def j1 : Fin 4 := ⟨1, by decide⟩
+def j2 : Fin 4 := ⟨2, by decide⟩
+def j3 : Fin 4 := ⟨3, by decide⟩
 
-def A0 := genA j0; def A1 := genA j1; def A2 := genA j2; def A3 := genA j3
-def B0 := genB j0; def B1 := genB j1; def B2 := genB j2; def B3 := genB j3
+def A0 := genA j0
+def A1 := genA j1
+def A2 := genA j2
+def A3 := genA j3
+def B0 := genB j0
+def B1 := genB j1
+def B2 := genB j2
+def B3 := genB j3
 
 theorem cl_A_sq :
     (∀ i j, matMul A0 A0 i j = compressedNegId j0 i j) ∧
