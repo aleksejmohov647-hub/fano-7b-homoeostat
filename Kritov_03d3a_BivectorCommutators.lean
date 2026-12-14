@@ -55,7 +55,7 @@ theorem bivector_upper_dual {N : Nat} (i j u v : Fin N)
         have h1 : j.val = u.val := congrArg Fin.val hju
         have h2 : i.val = v.val := congrArg Fin.val h
         omega
-      simp [hiu, hjv, hju, hiv]
+      simp [hiu, hju, hiv]
     · simp [hiu, hjv, hju]
 
 def upperPairs (N : Nat) : List (Fin N × Fin N) :=
@@ -141,10 +141,8 @@ theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
       ((List.range k).map mkFin).foldl (fun acc m => acc + f m * kron a m) 0 =
       if a.val < k then f a else 0 by
     have hfull := this N (Nat.le_refl N)
-    have hfa : (if a.val < N then f a else 0) = f a :=
-      ite_eq_left (fun h => absurd a.isLt h)
-    rw [hlist, hfa] at hfull
-    exact hfull
+    rw [hlist] at hfull
+    simpa [a.isLt] using hfull
   intro k
   induction k with
   | zero => intro _; simp
@@ -157,34 +155,16 @@ theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
     rw [hmod]
     by_cases hak : a.val = k
     · subst hak
-      have h1 : (if a.val < a.val then f a else 0) = 0 :=
-        ite_eq_right (fun h => absurd h (Nat.lt_irrefl _))
-      have h2 : (if a.val = a.val then (1 : Int) else 0) = 1 :=
-        ite_eq_left (fun h => absurd rfl h)
-      have h3 : (if a.val < a.val + 1 then f a else 0) = f a :=
-        ite_eq_left (fun h => absurd (Nat.lt_succ_self _) h)
-      rw [h1, h2, h3]
-      simp only [Int.zero_add, Int.mul_one]
+      have hnot : ¬ (a.val < a.val) := Nat.lt_irrefl _
+      have hsucc : a.val < a.val + 1 := Nat.lt_succ_self _
+      simp only [hnot, hsucc, ↓reduceIte, Int.zero_add, Int.mul_one]
       congr 1
       exact Fin.ext hmod
     · have hiff : a.val < k + 1 ↔ a.val < k := ⟨fun h => by omega, fun h => by omega⟩
       by_cases hlt : a.val < k
-      · have h1 : (if a.val < k then f a else 0) = f a :=
-          ite_eq_left (fun h => absurd hlt h)
-        have h2 : (if a.val = k then (1 : Int) else 0) = 0 :=
-          ite_eq_right (fun h => absurd h hak)
-        have h3 : (if a.val < k + 1 then f a else 0) = f a :=
-          ite_eq_left (fun h => absurd (hiff.mpr hlt) h)
-        rw [h1, h2, h3]
-        simp
+      · have hlt1 : a.val < k + 1 := hiff.mpr hlt
+        simp [hlt, hak, hlt1]
       · have hlt1 : ¬ (a.val < k + 1) := fun h => hlt (hiff.mp h)
-        have h1 : (if a.val < k then f a else 0) = 0 :=
-          ite_eq_right (fun h => absurd h hlt)
-        have h2 : (if a.val = k then (1 : Int) else 0) = 0 :=
-          ite_eq_right (fun h => absurd h hak)
-        have h3 : (if a.val < k + 1 then f a else 0) = 0 :=
-          ite_eq_right (fun h => absurd h hlt1)
-        rw [h1, h2, h3]
-        simp
+        simp [hlt, hak, hlt1]
 
 end Kritov03d3
