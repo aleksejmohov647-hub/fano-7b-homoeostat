@@ -1,10 +1,8 @@
 /-
-  Kritov_12c_Invariant9Bridge.lean
-  Micro-module 3: Soundness bridge checkInv9 X = true -> Invariant9 X,
-  O(1) Grid14 cached generators from Kritov_11, and exclusion of 2 * F(0,13).
+  Kritov_12c_Invariant9Bridge.lean (Part 1: Soundness Bridge & 2*F(0,13) Exclusion)
 -/
 
-namespace IntegralLatticeCl40Inv9Bridge
+namespace IntegralLatticeCl40Inv9Def
 
 abbrev Idx := Fin 14
 abbrev Mat14 := Idx → Idx → Int
@@ -83,86 +81,10 @@ theorem inv9_of_checkInv9 {X : Mat14} (h : checkInv9 X = true) : Invariant9 X :=
     exact of_decide_eq_true (forall_fin14 hanti u)
   · exact of_decide_eq_true htau
 
-structure Row14 where
-  c0 : Int; c1 : Int; c2 : Int; c3 : Int; c4 : Int; c5 : Int; c6 : Int
-  c7 : Int; c8 : Int; c9 : Int; c10 : Int; c11 : Int; c12 : Int; c13 : Int
-
-def Row14.get (r : Row14) (j : Idx) : Int :=
-  match j.val with
-
-  | 0 => r.c0 | 1 => r.c1 | 2 => r.c2 | 3 => r.c3 | 4 => r.c4 | 5 => r.c5 | 6 => r.c6
-  | 7 => r.c7 | 8 => r.c8 | 9 => r.c9 | 10 => r.c10 | 11 => r.c11 | 12 => r.c12 | _ => r.c13
-
-structure Grid14 where
-  r0 : Row14; r1 : Row14; r2 : Row14; r3 : Row14; r4 : Row14; r5 : Row14; r6 : Row14
-  r7 : Row14; r8 : Row14; r9 : Row14; r10 : Row14; r11 : Row14; r12 : Row14; r13 : Row14
-
-def Grid14.get (g : Grid14) (i j : Idx) : Int :=
-  let row := match i.val with
-
-    | 0 => g.r0 | 1 => g.r1 | 2 => g.r2 | 3 => g.r3 | 4 => g.r4 | 5 => g.r5 | 6 => g.r6
-    | 7 => g.r7 | 8 => g.r8 | 9 => g.r9 | 10 => g.r10 | 11 => g.r11 | 12 => g.r12 | _ => g.r13
-  row.get j
-
-def packRow (M : Mat14) (i : Idx) : Row14 :=
-  { c0 := M i i0, c1 := M i i1, c2 := M i i2, c3 := M i i3, c4 := M i i4, c5 := M i i5, c6 := M i i6,
-    c7 := M i i7, c8 := M i i8, c9 := M i i9, c10 := M i i10, c11 := M i i11, c12 := M i i12, c13 := M i i13 }
-
-def packGrid (M : Mat14) : Grid14 :=
-  { r0 := packRow M i0, r1 := packRow M i1, r2 := packRow M i2, r3 := packRow M i3,
-    r4 := packRow M i4, r5 := packRow M i5, r6 := packRow M i6, r7 := packRow M i7,
-    r8 := packRow M i8, r9 := packRow M i9, r10 := packRow M i10, r11 := packRow M i11,
-    r12 := packRow M i12, r13 := packRow M i13 }
-
-def popcount4 (m : Nat) : Nat :=
-  (m &&& 1) + ((m >>> 1) &&& 1) + ((m >>> 2) &&& 1) + ((m >>> 3) &&& 1)
-
-def clSign (a b : Nat) : Int :=
-  let swaps :=
-    ((b &&& 1) * popcount4 (a >>> 1)) +
-    (((b >>> 1) &&& 1) * popcount4 (a >>> 2)) +
-    (((b >>> 2) &&& 1) * popcount4 (a >>> 3))
-  if swaps % 2 == 0 then 1 else -1
-
-def phaseFactor (mc : Nat) : Int :=
-  if popcount4 mc % 2 == 1 then 1 else -1
-
-def genA_raw (j : Fin 4) : Mat14 := fun row col =>
-  let bCol := col.val + 1
-  let bRow := row.val + 1
-  let bitJ := 1 <<< j.val
-  let bProd := bitJ ^^^ bCol
-  if bProd == bRow then phaseFactor bCol * clSign bitJ bCol else 0
-
-def genB_raw (j : Fin 4) : Mat14 := fun row col =>
-  let bCol := col.val + 1
-  let bRow := row.val + 1
-  let bitJ := 1 <<< j.val
-  let bProd := bCol ^^^ bitJ
-  if bProd == bRow then phaseFactor bCol * clSign bCol bitJ else 0
-
-def A0_grid : Grid14 := packGrid (genA_raw ⟨0, by decide⟩)
-def A1_grid : Grid14 := packGrid (genA_raw ⟨1, by decide⟩)
-def A2_grid : Grid14 := packGrid (genA_raw ⟨2, by decide⟩)
-def A3_grid : Grid14 := packGrid (genA_raw ⟨3, by decide⟩)
-def B0_grid : Grid14 := packGrid (genB_raw ⟨0, by decide⟩)
-
-def A0 : Mat14 := A0_grid.get
-def A1 : Mat14 := A1_grid.get
-def A2 : Mat14 := A2_grid.get
-def A3 : Mat14 := A3_grid.get
-def B0 : Mat14 := B0_grid.get
-
-theorem inv9_A0 : Invariant9 A0 := inv9_of_checkInv9 (by decide)
-theorem inv9_A1 : Invariant9 A1 := inv9_of_checkInv9 (by decide)
-theorem inv9_A2 : Invariant9 A2 := inv9_of_checkInv9 (by decide)
-theorem inv9_A3 : Invariant9 A3 := inv9_of_checkInv9 (by decide)
-theorem inv9_B0 : Invariant9 B0 := inv9_of_checkInv9 (by decide)
-
 theorem not_inv9_two_F013 : ¬ Invariant9 (matSmul 2 F013) := by
   intro h
   rcases h with ⟨_, _, _, htau⟩
-  have hval : tau (matSmul 2 F013) % 4 = 2 := by decide
+  have hval : tau (matSmul 2 F013) % 4 = 2 := by decide +kernel
   omega
 
-end IntegralLatticeCl40Inv9Bridge
+end IntegralLatticeCl40Inv9Def
