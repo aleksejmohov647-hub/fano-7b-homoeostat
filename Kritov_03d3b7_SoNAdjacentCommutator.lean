@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b7_SoNAdjacentCommutator.lean (v37 — Block 1/2)
+  Kritov_03d3b7_SoNAdjacentCommutator.lean (v38 — Block 1/2)
   Standalone Zero-Sorry Certificate for Adjacent-Edge Commutators in `so(N)`:
   `[J_{ab}, J_{bc}] = J_{ac}` for pairwise distinct `a, b, c : Fin N`.
 -/
@@ -9,6 +9,13 @@ namespace Kritov03d3b7
 def sumNat : Nat → (Nat → Int) → Int
   | 0, _ => 0
   | k + 1, f => sumNat k f + f k
+
+theorem sumNat_congr : ∀ (k : Nat) (f g : Nat → Int),
+    (∀ m, m < k → f m = g m) → sumNat k f = sumNat k g
+  | 0, _, _, _ => rfl
+  | k + 1, f, g, h => by
+    unfold sumNat
+    rw [sumNat_congr k f g (fun m hm => h m (Nat.lt_succ_of_lt hm)), h k (Nat.lt_succ_self k)]
 
 theorem sumNat_single (k target : Nat) (f : Nat → Int)
     (ht : target < k) (hzero : ∀ m, m < k → m ≠ target → f m = 0) :
@@ -118,7 +125,7 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
         rw [fin_beq_true (rfl : v = v)]
         by_cases huj : u = j
         · subst huj; rw [fin_beq_true (rfl : u = u), bool_and_false]; rfl
-        · rw [fin_beq_false huj, bool_and_false]; rfl
+        · rw [fin_beq_false huj, bool_and_false, bool_and_false]; rfl
       · rw [fin_beq_false hvi, bool_and_false, bool_and_false]; rfl
 
 theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
@@ -142,7 +149,8 @@ theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
       rw [h2, Int.mul_zero]
     · have h1 : J a b i ⟨m, hm⟩ = 0 := by
         unfold J
-        rw [fin_bne_true hab, fin_beq_false ham, fin_beq_false hmb_fin]
+        rw [fin_bne_true hab, fin_beq_false ham, fin_beq_false hmb_fin,
+            bool_and_false, bool_and_false]
         rfl
       rw [h1, Int.zero_mul]
   rw [hsingle, dite_eq_left b.isLt]
@@ -176,13 +184,11 @@ theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
       b2i ((c == i) && (a == j)) := by
   have htranspose : matMul (J b c) (J a b) i j = matMul (J a b) (J b c) j i := by
     unfold matMul
-    congr 1
-    funext m
-    by_cases hm : m < N
-    · simp only [dite_eq_left hm]
-      rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
-      rw [Int.neg_mul_neg, Int.mul_comm]
-    · simp only [dite_eq_right hm]
+    apply sumNat_congr
+    intro m hm
+    rw [dite_eq_left hm, dite_eq_left hm]
+    rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
+    rw [Int.neg_mul_neg, Int.mul_comm]
   rw [htranspose, matMul_J_adj a b c j i hab hbc hac]
   by_cases hci : c = i
   · subst hci
