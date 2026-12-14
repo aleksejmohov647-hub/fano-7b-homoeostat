@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b6_SoNBasisCommutator.lean (v24 — Part 1/3)
+  Kritov_03d3b6_SoNBasisCommutator.lean (v25 — Part 1/3)
   Matrix Primitives & Elementary Rotation Generators J_{ab}
 -/
 
@@ -102,7 +102,7 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
       · subst hvj
         rw [fin_beq_true (rfl : v = v), fin_beq_false huv, fin_beq_false (Ne.symm huv)]
         rfl
-      · rw [fin_beq_false hvj, fin_beq_false (Ne.symm huv), bool_and_false]
+      · rw [fin_beq_false hvj, fin_beq_false (Ne.symm huv), bool_and_false, bool_and_false]
         rfl
     · rw [fin_beq_false hui]
       by_cases hvi : v = i
@@ -112,7 +112,7 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
         · subst huj
           rw [fin_beq_true (rfl : u = u), fin_beq_false (Ne.symm huv)]
           rfl
-        · rw [fin_beq_false huj, bool_and_false]
+        · rw [fin_beq_false huj, bool_and_false, bool_and_false]
           rfl
       · rw [fin_beq_false hvi]
         by_cases hvj : v = j
