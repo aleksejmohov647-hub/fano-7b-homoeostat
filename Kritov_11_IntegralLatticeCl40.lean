@@ -213,6 +213,8 @@ theorem B0A3D1_eq : ∀ i j : Idx, matComm B0 A3D1 i j = B0A3D1 i j := by decide
 theorem N31_eq : ∀ i j : Idx, matComm A3 B0A3D1 i j = N31 i j := by decide
 
 theorem B1_from_5gen : ∀ i j : Idx, matAdd B0D1 (matAdd N21 N31) i j = B1 i j := by decide
+theorem D1_eq : ∀ i j : Idx, matComm A1 A0 i j = D1 i j := by decide
+theorem B0D1_eq : ∀ i j : Idx, matComm B0 D1 i j = B0D1 i j := by decide
 
 theorem B1_in_L5 : InLieSpan5 B1 := by
   have hD1 : InLieSpan5 D1 := InLieSpan5.congr D1_eq (InLieSpan5.comm InLieSpan5.genA1 InLieSpan5.genA0)
