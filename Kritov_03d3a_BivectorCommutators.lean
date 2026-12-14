@@ -50,10 +50,13 @@ theorem bivector_upper_dual {N : Nat} (i j u v : Fin N)
       have hij' : i = j := h.trans hjv.symm
       rw [hij'] at hij; omega
     simp [hiu, hjv, hiv]
-  · have hju : j ≠ u := fun h => by
-      have hv_lt : v.val < u.val := by rw [← h] at hij; exact hij
-      omega
-    simp [hiu, hjv, hju]
+  · by_cases hju : j = u
+    · have hiv : i ≠ v := fun h => by
+        have h1 : j.val = u.val := congrArg Fin.val hju
+        have h2 : i.val = v.val := congrArg Fin.val h
+        omega
+      simp [hiu, hjv, hju, hiv]
+    · simp [hiu, hjv, hju]
 
 def upperPairs (N : Nat) : List (Fin N × Fin N) :=
   (List.finRange N).flatMap fun i =>
@@ -88,14 +91,13 @@ theorem bivectors_linearly_independent {N : Nat} (c : Fin N → Fin N → Int)
       rw [ih _ hps, bivector_upper_dual p.1 p.2 i j hp hij]
       by_cases hpi : p = (i, j)
       · subst hpi
-        simp only [↓reduceIte, Int.mul_one, beq_self_eq_true]
-        rw [Int.natCast_add, Int.mul_add]
-        simp only [Int.natCast_one, Int.mul_one]
+        simp
+        rw [Int.mul_add, Int.mul_one]
         omega
       · have hne : ¬ (p.1 = i ∧ p.2 = j) := fun ⟨h1, h2⟩ => hpi (Prod.ext h1 h2)
         have hbeq : (p == (i, j)) = false := beq_eq_false_iff_ne.mpr hpi
         have hif0 : (if p.1 = i ∧ p.2 = j then (1 : Int) else 0) = 0 :=
-          ite_eq_right.mpr (fun h => absurd h hne)
+          ite_eq_right (fun h => absurd h hne)
         rw [hif0, hbeq]
         simp
   have hall_upper : ∀ p ∈ upperPairs N, p.1.val < p.2.val := by
@@ -140,7 +142,7 @@ theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
       if a.val < k then f a else 0 by
     have hfull := this N (Nat.le_refl N)
     have hfa : (if a.val < N then f a else 0) = f a :=
-      ite_eq_left.mpr (fun h => absurd a.isLt h)
+      ite_eq_left (fun h => absurd a.isLt h)
     rw [hlist, hfa] at hfull
     exact hfull
   intro k
@@ -156,11 +158,11 @@ theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
     by_cases hak : a.val = k
     · subst hak
       have h1 : (if a.val < a.val then f a else 0) = 0 :=
-        ite_eq_right.mpr (fun h => absurd h (Nat.lt_irrefl _))
+        ite_eq_right (fun h => absurd h (Nat.lt_irrefl _))
       have h2 : (if a.val = a.val then (1 : Int) else 0) = 1 :=
-        ite_eq_left.mpr (fun h => absurd rfl h)
+        ite_eq_left (fun h => absurd rfl h)
       have h3 : (if a.val < a.val + 1 then f a else 0) = f a :=
-        ite_eq_left.mpr (fun h => absurd (Nat.lt_succ_self _) h)
+        ite_eq_left (fun h => absurd (Nat.lt_succ_self _) h)
       rw [h1, h2, h3]
       simp only [Int.zero_add, Int.mul_one]
       congr 1
@@ -168,20 +170,20 @@ theorem sum_kron_right {N : Nat} (f : Fin N → Int) (a : Fin N) :
     · have hiff : a.val < k + 1 ↔ a.val < k := ⟨fun h => by omega, fun h => by omega⟩
       by_cases hlt : a.val < k
       · have h1 : (if a.val < k then f a else 0) = f a :=
-          ite_eq_left.mpr (fun h => absurd hlt h)
+          ite_eq_left (fun h => absurd hlt h)
         have h2 : (if a.val = k then (1 : Int) else 0) = 0 :=
-          ite_eq_right.mpr (fun h => absurd h hak)
+          ite_eq_right (fun h => absurd h hak)
         have h3 : (if a.val < k + 1 then f a else 0) = f a :=
-          ite_eq_left.mpr (fun h => absurd (hiff.mpr hlt) h)
+          ite_eq_left (fun h => absurd (hiff.mpr hlt) h)
         rw [h1, h2, h3]
         simp
       · have hlt1 : ¬ (a.val < k + 1) := fun h => hlt (hiff.mp h)
         have h1 : (if a.val < k then f a else 0) = 0 :=
-          ite_eq_right.mpr (fun h => absurd h hlt)
+          ite_eq_right (fun h => absurd h hlt)
         have h2 : (if a.val = k then (1 : Int) else 0) = 0 :=
-          ite_eq_right.mpr (fun h => absurd h hak)
+          ite_eq_right (fun h => absurd h hak)
         have h3 : (if a.val < k + 1 then f a else 0) = 0 :=
-          ite_eq_right.mpr (fun h => absurd h hlt1)
+          ite_eq_right (fun h => absurd h hlt1)
         rw [h1, h2, h3]
         simp
 
