@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b6_SoNBasisCommutator.lean (v3)
+  Kritov_03d3b6_SoNBasisCommutator.lean (v4)
   Elementary Rotation Generators J_{ab} & Lie Bracket [J_{uv}, J_{vw}] = J_{uw}
   Pure Lean 4 (Init only, zero Mathlib, zero sorry, zero custom axioms)
 -/
@@ -23,12 +23,14 @@ def J {N : Nat} (u v i j : Fin N) : Int :=
 theorem J_skew {N : Nat} (u v i j : Fin N) :
     J u v i j = - J u v j i := by
   unfold J delta
-  split <;> split <;> split <;> split <;> first | contradiction | omega
+  repeat split
+  all_goals first | contradiction | omega
 
 theorem J_antisymm {N : Nat} (u v i j : Fin N) :
     J v u i j = - J u v i j := by
   unfold J delta
-  split <;> split <;> split <;> split <;> first | contradiction | omega
+  repeat split
+  all_goals first | contradiction | omega
 
 theorem J_diag_zero {N : Nat} (u i j : Fin N) :
     J u u i j = 0 := by
@@ -65,7 +67,8 @@ theorem nodup_finRange_aux : ∀ (N : Nat), (List.finRange N).Nodup
     refine ⟨?_, ?_⟩
     · intro hmem
       rcases List.mem_map.mp hmem with ⟨x, _, hx⟩
-      injection hx
+      have hval := congrArg Fin.val hx
+      simp at hval
     · exact nodup_map_inj Fin.succ
         (fun a b h => Fin.ext (Nat.succ.inj (Fin.val_eq_of_eq h)))
         (nodup_finRange_aux n)
@@ -114,10 +117,12 @@ theorem matMul_J_adj {N : Nat} (u v w : Fin N)
     (fun m => J u v i m * J v w m j) 0
     (mem_finRange_aux N v) (nodup_finRange_aux N)]
   · unfold J delta
-    split <;> split <;> split <;> split <;> first | contradiction | omega
+    repeat split
+    all_goals first | contradiction | omega
   · intro m hmv
     unfold J delta
-    split <;> split <;> split <;> split <;> first | contradiction | omega
+    repeat split
+    all_goals first | contradiction | omega
 
 /-- Matrix multiplication in reverse order `(J v w * J u v) i j = δ w i * δ u j` for distinct `u, v, w`. -/
 theorem matMul_J_adj_rev {N : Nat} (u v w : Fin N)
@@ -128,10 +133,12 @@ theorem matMul_J_adj_rev {N : Nat} (u v w : Fin N)
     (fun m => J v w i m * J u v m j) 0
     (mem_finRange_aux N v) (nodup_finRange_aux N)]
   · unfold J delta
-    split <;> split <;> split <;> split <;> first | contradiction | omega
+    repeat split
+    all_goals first | contradiction | omega
   · intro m hmv
     unfold J delta
-    split <;> split <;> split <;> split <;> first | contradiction | omega
+    repeat split
+    all_goals first | contradiction | omega
 
 /-- Fundamental Lie Bracket Edge Composition Theorem for `so(N)`:
     `[J_{uv}, J_{vw}] = J_{uw}` for any three distinct vertices `u, v, w : Fin N`. -/
