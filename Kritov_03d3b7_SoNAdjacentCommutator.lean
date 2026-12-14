@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b7_SoNAdjacentCommutator.lean (v34 — Block 1/2)
+  Kritov_03d3b7_SoNAdjacentCommutator.lean (v35 — Block 1/2)
   Standalone Zero-Sorry Certificate for Adjacent-Edge Commutators in `so(N)`:
   `[J_{ab}, J_{bc}] = J_{ac}` for pairwise distinct `a, b, c : Fin N`.
 -/
@@ -108,21 +108,21 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
   · rw [fin_bne_true huv, fin_bne_true (Ne.symm huv)]
     by_cases hui : u = i
     · subst hui
-      rw [fin_beq_true (rfl : u = u), fin_beq_false huv, fin_beq_false (Ne.symm huv)]
+      rw [fin_beq_true (rfl : u = u), fin_beq_false (Ne.symm huv)]
       by_cases hvj : v = j
       · subst hvj; rw [fin_beq_true (rfl : v = v)]; rfl
       · rw [fin_beq_false hvj, bool_and_false]; rfl
     · rw [fin_beq_false hui]
       by_cases hvi : v = i
       · subst hvi
-        rw [fin_beq_true (rfl : v = v), fin_beq_false (Ne.symm huv)]
+        rw [fin_beq_true (rfl : v = v)]
         by_cases huj : u = j
         · subst huj; rw [fin_beq_true (rfl : u = u)]; rfl
         · rw [fin_beq_false huj]; rfl
       · rw [fin_beq_false hvi, bool_and_false, bool_and_false]; rfl
 
 theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
-    (hab : a ≠ b) (hbc : b ≠ c) :
+    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     matMul (J a b) (J b c) i j =
       b2i ((a == i) && (c == j)) := by
   unfold matMul
@@ -133,20 +133,18 @@ theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
     intro m hm hmb
     rw [dite_eq_left hm]
     have hmb_fin : b ≠ (⟨m, hm⟩ : Fin N) := fun h => hmb (congrArg Fin.val h).symm
-    have h2 : J b c ⟨m, hm⟩ j = 0 := by
-      unfold J
-      rw [fin_bne_true hbc, fin_beq_false hmb_fin]
-      by_cases hcm : c = ⟨m, hm⟩
-      · rw [fin_beq_true hcm]
-        by_cases hbj : b = j
-        · subst hbj
-          rw [fin_beq_true (rfl : b = b), fin_beq_false (Ne.symm hbc)]
-          rfl
-        · rw [fin_beq_false hbj]
-          rfl
-      · rw [fin_beq_false hcm]
+    by_cases ham : a = ⟨m, hm⟩
+    · have hcm_fin : c ≠ (⟨m, hm⟩ : Fin N) := fun h => hac (ham.trans h.symm)
+      have h2 : J b c ⟨m, hm⟩ j = 0 := by
+        unfold J
+        rw [fin_bne_true hbc, fin_beq_false hmb_fin, fin_beq_false hcm_fin]
         rfl
-    rw [h2, Int.mul_zero]
+      rw [h2, Int.mul_zero]
+    · have h1 : J a b i ⟨m, hm⟩ = 0 := by
+        unfold J
+        rw [fin_bne_true hab, fin_beq_false ham, fin_beq_false hmb_fin, bool_and_false]
+        rfl
+      rw [h1, Int.zero_mul]
   rw [hsingle, dite_eq_left b.isLt]
   have hJb : J a b i b = b2i (a == i) := by
     unfold J
@@ -173,7 +171,7 @@ theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
     · rw [fin_beq_false hcj]; rfl
 
 theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
-    (hab : a ≠ b) (hbc : b ≠ c) :
+    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     matMul (J b c) (J a b) i j =
       b2i ((c == i) && (a == j)) := by
   have htranspose : matMul (J b c) (J a b) i j = matMul (J a b) (J b c) j i := by
@@ -184,8 +182,8 @@ theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
     · rw [dite_eq_left hm, dite_eq_left hm]
       rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
       rw [Int.neg_mul_neg, Int.mul_comm]
-    · rw [dite_eq_right hm]
-  rw [htranspose, matMul_J_adj a b c j i hab hbc]
+    · rw [dite_eq_right hm, dite_eq_right hm]
+  rw [htranspose, matMul_J_adj a b c j i hab hbc hac]
   by_cases hci : c = i
   · subst hci
     rw [fin_beq_true (rfl : c = c)]
@@ -202,7 +200,7 @@ theorem lieBracket_J_adj {N : Nat} (a b c i j : Fin N)
     (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     lieBracket (J a b) (J b c) i j = J a c i j := by
   unfold lieBracket
-  rw [matMul_J_adj a b c i j hab hbc, matMul_J_adj_rev a b c i j hab hbc]
+  rw [matMul_J_adj a b c i j hab hbc hac, matMul_J_adj_rev a b c i j hab hbc hac]
   unfold J
   rw [fin_bne_true hac]
   by_cases hai : a = i
