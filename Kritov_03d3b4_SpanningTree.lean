@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b3_Jacobi.lean (v4) — Associativity of matMul & Jacobi Identity for gl(N)/so(N)
+  Kritov_03d3b3_Jacobi.lean (v5) — Associativity of matMul & Jacobi Identity for gl(N)/so(N)
   Pure Lean 4 (Init only, zero Mathlib, zero sorry, zero custom axioms)
 -/
 
@@ -103,7 +103,6 @@ theorem foldl_swap {α β : Type} (f : α → β → Int) (l1 : List α) (l2 : L
         f x y + xs.foldl (fun acc1 z => acc1 + f z y) 0 :=
       foldl_add_const_init (fun z => f z y) xs (f x y)
     rw [hinit]
-    omega
 
 /-- Associativity of Matrix Multiplication `matMul (matMul A B) C = matMul A (matMul B C)`. -/
 theorem matMul_assoc {N : Nat} (A B C : Fin N → Fin N → Int) (u v : Fin N) :
