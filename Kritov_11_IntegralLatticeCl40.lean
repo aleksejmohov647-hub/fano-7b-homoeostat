@@ -326,6 +326,7 @@ theorem T1_013_eq : ∀ i j : Idx, matComm A0X A1 i j = T1_013 i j := by decide
 theorem B0X_eq : ∀ i j : Idx, matComm B0 X013 i j = B0X i j := by decide
 set_option maxRecDepth 2000000 in
 theorem T2_013_eq : ∀ i j : Idx, matComm B0X B1 i j = T2_013 i j := by decide
+set_option maxRecDepth 2000000 in
 
 theorem four_F013_formula : ∀ i j : Idx,
     matAdd T1_013 T2_013 i j = 4 * F013 i j := by decide
