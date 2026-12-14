@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b7_SoNAdjacentCommutator.lean (v32 — Block 1/2)
+  Kritov_03d3b7_SoNAdjacentCommutator.lean (v34 — Block 1/2)
   Standalone Zero-Sorry Certificate for Adjacent-Edge Commutators in `so(N)`:
   `[J_{ab}, J_{bc}] = J_{ac}` for pairwise distinct `a, b, c : Fin N`.
 -/
@@ -82,7 +82,7 @@ theorem J_antisymm {N : Nat} (u v i j : Fin N) :
     J v u i j = - J u v i j := by
   unfold J
   by_cases huv : u = v
-  · subst huv; rfl
+  · subst huv; omega
   · rw [fin_bne_true (Ne.symm huv), fin_bne_true huv]
     by_cases hui : u = i
     · subst hui
@@ -104,22 +104,22 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
   rw [← J_antisymm u v i j]
   unfold J
   by_cases huv : u = v
-  · subst huv; rfl
+  · subst huv; omega
   · rw [fin_bne_true huv, fin_bne_true (Ne.symm huv)]
     by_cases hui : u = i
     · subst hui
-      rw [fin_beq_true (rfl : u = u), fin_beq_false (Ne.symm huv)]
+      rw [fin_beq_true (rfl : u = u), fin_beq_false huv, fin_beq_false (Ne.symm huv)]
       by_cases hvj : v = j
       · subst hvj; rw [fin_beq_true (rfl : v = v)]; rfl
-      · rw [fin_beq_false hvj, bool_and_false, bool_and_false]; rfl
+      · rw [fin_beq_false hvj, bool_and_false]; rfl
     · rw [fin_beq_false hui]
       by_cases hvi : v = i
       · subst hvi
-        rw [fin_beq_true (rfl : v = v)]
+        rw [fin_beq_true (rfl : v = v), fin_beq_false (Ne.symm huv)]
         by_cases huj : u = j
         · subst huj; rw [fin_beq_true (rfl : u = u)]; rfl
-        · rw [fin_beq_false huj, bool_and_false, bool_and_false]; rfl
-      · rw [fin_beq_false hvi]; rfl
+        · rw [fin_beq_false huj]; rfl
+      · rw [fin_beq_false hvi, bool_and_false, bool_and_false]; rfl
 
 theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
     (hab : a ≠ b) (hbc : b ≠ c) :
@@ -140,7 +140,7 @@ theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
       · rw [fin_beq_true hcm]
         by_cases hbj : b = j
         · subst hbj
-          rw [fin_beq_true (rfl : b = b), fin_beq_false hbc]
+          rw [fin_beq_true (rfl : b = b), fin_beq_false (Ne.symm hbc)]
           rfl
         · rw [fin_beq_false hbj]
           rfl
@@ -184,7 +184,7 @@ theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
     · rw [dite_eq_left hm, dite_eq_left hm]
       rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
       rw [Int.neg_mul_neg, Int.mul_comm]
-    · rw [dite_eq_right hm, dite_eq_right hm]
+    · rw [dite_eq_right hm]
   rw [htranspose, matMul_J_adj a b c j i hab hbc]
   by_cases hci : c = i
   · subst hci
