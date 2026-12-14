@@ -300,18 +300,42 @@ def F013 : Mat14 := fun r c =>
   else if r.val == 13 && c.val == 0 then -1
   else 0
 
-def B0B1_g : Grid14 := packGrid (matComm B0 B1)
-def B0B1 : Mat14 := B0B1_g.get
-def B2B3_g : Grid14 := packGrid (matComm B2 B3)
-def B2B3 : Mat14 := B2B3_g.get
+def A2A1_g : Grid14 := packGrid (matComm A2 A1)
+def A2A1 : Mat14 := A2A1_g.get
+def A3A2A1_g : Grid14 := packGrid (matComm A3 A2A1)
+def A3A2A1 : Mat14 := A3A2A1_g.get
+def X013_g : Grid14 := packGrid (matComm B1 A3A2A1)
+def X013 : Mat14 := X013_g.get
 
-theorem B0B1_eq : ∀ i j : Idx, matComm B0 B1 i j = B0B1 i j := by decide
-theorem B2B3_eq : ∀ i j : Idx, matComm B2 B3 i j = B2B3 i j := by decide
+def A0X_g : Grid14 := packGrid (matComm A0 X013)
+def A0X : Mat14 := A0X_g.get
+def T1_013_g : Grid14 := packGrid (matComm A1 A0X)
+def T1_013 : Mat14 := T1_013_g.get
 
-#eval (List.finRange 14).flatMap fun i =>
-  (List.finRange 14).filterMap fun j =>
-    let v := matSub (matComm A0 A3) (matAdd (matComm A1 A2) (matAdd B0B1 B2B3)) i j
-    if v != 0 then some (i.val, j.val, v) else none
+def B0X_g : Grid14 := packGrid (matComm B0 X013)
+def B0X : Mat14 := B0X_g.get
+def T2_013_g : Grid14 := packGrid (matComm B1 B0X)
+def T2_013 : Mat14 := T2_013_g.get
+
+theorem A2A1_eq : ∀ i j : Idx, matComm A2 A1 i j = A2A1 i j := by decide
+theorem A3A2A1_eq : ∀ i j : Idx, matComm A3 A2A1 i j = A3A2A1 i j := by decide
+theorem X013_eq : ∀ i j : Idx, matComm B1 A3A2A1 i j = X013 i j := by decide
+theorem A0X_eq : ∀ i j : Idx, matComm A0 X013 i j = A0X i j := by decide
+theorem T1_013_eq : ∀ i j : Idx, matComm A1 A0X i j = T1_013 i j := by decide
+theorem B0X_eq : ∀ i j : Idx, matComm B0 X013 i j = B0X i j := by decide
+theorem T2_013_eq : ∀ i j : Idx, matComm B1 B0X i j = T2_013 i j := by decide
+
+theorem four_F013_formula : ∀ i j : Idx,
+    matNeg (matAdd T1_013 T2_013) i j = 4 * F013 i j := by decide
+
+theorem four_F013_in_L5 : InLieSpan5 (fun i j => 4 * F013 i j) := by
+  have hX : InLieSpan5 X013 := InLieSpan5.congr X013_eq (InLieSpan5.comm B1_in_L5
+    (InLieSpan5.congr A3A2A1_eq (InLieSpan5.comm InLieSpan5.genA3
+      (InLieSpan5.congr A2A1_eq (InLieSpan5.comm InLieSpan5.genA2 InLieSpan5.genA1)))))
+  have hT1 : InLieSpan5 T1_013 := InLieSpan5.congr T1_013_eq (InLieSpan5.comm InLieSpan5.genA1
+    (InLieSpan5.congr A0X_eq (InLieSpan5.comm InLieSpan5.genA0 hX)))
+  have hT2 : InLieSpan5 T2_013 := InLieSpan5.congr T2_013_eq (InLieSpan5.comm B1_in_L5
+    (InLieSpan5.congr B0X_eq (InLieSpan5.comm InLieSpan5.genB0 hX)))
+  exact InLieSpan5.congr four_F013_formula (InLieSpan5.neg (InLieSpan5.add hT1 hT2))
 
 end IntegralLatticeCl40
-
