@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b7_SoNAdjacentCommutator.lean (v35 — Block 1/2)
+  Kritov_03d3b7_SoNAdjacentCommutator.lean (v37 — Block 1/2)
   Standalone Zero-Sorry Certificate for Adjacent-Edge Commutators in `so(N)`:
   `[J_{ab}, J_{bc}] = J_{ac}` for pairwise distinct `a, b, c : Fin N`.
 -/
@@ -110,15 +110,15 @@ theorem J_skew {N : Nat} (u v i j : Fin N) :
     · subst hui
       rw [fin_beq_true (rfl : u = u), fin_beq_false (Ne.symm huv)]
       by_cases hvj : v = j
-      · subst hvj; rw [fin_beq_true (rfl : v = v)]; rfl
+      · subst hvj; rw [fin_beq_true (rfl : v = v), bool_and_false]; rfl
       · rw [fin_beq_false hvj, bool_and_false]; rfl
     · rw [fin_beq_false hui]
       by_cases hvi : v = i
       · subst hvi
         rw [fin_beq_true (rfl : v = v)]
         by_cases huj : u = j
-        · subst huj; rw [fin_beq_true (rfl : u = u)]; rfl
-        · rw [fin_beq_false huj]; rfl
+        · subst huj; rw [fin_beq_true (rfl : u = u), bool_and_false]; rfl
+        · rw [fin_beq_false huj, bool_and_false]; rfl
       · rw [fin_beq_false hvi, bool_and_false, bool_and_false]; rfl
 
 theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
@@ -142,7 +142,7 @@ theorem matMul_J_adj {N : Nat} (a b c i j : Fin N)
       rw [h2, Int.mul_zero]
     · have h1 : J a b i ⟨m, hm⟩ = 0 := by
         unfold J
-        rw [fin_bne_true hab, fin_beq_false ham, fin_beq_false hmb_fin, bool_and_false]
+        rw [fin_bne_true hab, fin_beq_false ham, fin_beq_false hmb_fin]
         rfl
       rw [h1, Int.zero_mul]
   rw [hsingle, dite_eq_left b.isLt]
@@ -179,10 +179,10 @@ theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
     congr 1
     funext m
     by_cases hm : m < N
-    · rw [dite_eq_left hm, dite_eq_left hm]
+    · simp only [dite_eq_left hm]
       rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
       rw [Int.neg_mul_neg, Int.mul_comm]
-    · rw [dite_eq_right hm, dite_eq_right hm]
+    · simp only [dite_eq_right hm]
   rw [htranspose, matMul_J_adj a b c j i hab hbc hac]
   by_cases hci : c = i
   · subst hci
