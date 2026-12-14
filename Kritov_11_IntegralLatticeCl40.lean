@@ -308,16 +308,10 @@ def B2B3 : Mat14 := B2B3_g.get
 theorem B0B1_eq : ∀ i j : Idx, matComm B0 B1 i j = B0B1 i j := by decide
 theorem B2B3_eq : ∀ i j : Idx, matComm B2 B3 i j = B2B3 i j := by decide
 
-theorem four_F013_formula : ∀ i j : Idx,
-    matSub (matComm A0 A3) (matAdd (matComm A1 A2) (matAdd B0B1 B2B3)) i j = -4 * F013 i j := by decide
-
-theorem four_F013_in_L5 : InLieSpan5 (fun i j => -4 * F013 i j) := by
-  have hB0B1 : InLieSpan5 B0B1 := InLieSpan5.congr B0B1_eq (InLieSpan5.comm InLieSpan5.genB0 B1_in_L5)
-  have hB2B3 : InLieSpan5 B2B3 := InLieSpan5.congr B2B3_eq (InLieSpan5.comm B2_in_L5 B3_in_L5)
-  exact InLieSpan5.congr four_F013_formula
-    (InLieSpan5.sub (InLieSpan5.comm InLieSpan5.genA0 InLieSpan5.genA3)
-      (InLieSpan5.add (InLieSpan5.comm InLieSpan5.genA1 InLieSpan5.genA2)
-        (InLieSpan5.add hB0B1 hB2B3)))
+#eval (List.finRange 14).flatMap fun i =>
+  (List.finRange 14).filterMap fun j =>
+    let v := matSub (matComm A0 A3) (matAdd (matComm A1 A2) (matAdd B0B1 B2B3)) i j
+    if v != 0 then some (i.val, j.val, v) else none
 
 end IntegralLatticeCl40
 
