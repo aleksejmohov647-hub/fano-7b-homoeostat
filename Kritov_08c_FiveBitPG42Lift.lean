@@ -1,10 +1,11 @@
 /-!
 ================================================================================
-  Kritov_08c_FiveBitPG42Lift.lean (Block 3 of 4 — Spin Balance & 5-Bit PG(4,2) Lift)
-  1. Quadrangle Spin Balance: Across all `6` side pairs of the 4 generators
-     `{p_0, p_1, p_2, p_3}`, Fano orientation signs sum to zero (`3 × (+1) + 3 × (-1) = 0`),
-     and opposite pairs `(p_0, p_1) vs (p_2, p_3)` and `(p_0, p_3) vs (p_1, p_2)`
-     carry strictly opposite spins.
+  Kritov_08c_FiveBitPG42Lift.lean (Block 3 of 4 — Spin Chiral Charge & 5-Bit PG(4,2) Lift)
+  1. Quadrangle Spin Decomposition: Across the `6` side pairs of the 4 generators
+     `{p_0, p_1, p_2, p_3}`, two opposite pairs `(p_0, p_1) vs (p_2, p_3)` and
+     `(p_0, p_3) vs (p_1, p_2)` carry strictly opposite spins (`-1` vs `+1`), while
+     the third opposite pair `(p_0, p_2)` and `(p_1, p_3)` carries the net chiral
+     spin charge `+2` (`4 × (+1) + 2 × (-1) = +2`), balanced by `-2` on the dual sheet.
   2. 5-Bit Projective Space `PG(4,2)` (`5 = 6 - 1`, `2^5 - 1 = 31` points):
      Adding the pseudoscalar bit (`16 = 2^4`) lifts `W_14` into a 31-point
      fibration `31 = 14_+ + 14_- + 3_axis` under the sheet involution `x ↦ x ^^^ 31`.
@@ -57,18 +58,22 @@ def p3 : FanoPt := genPt ⟨3, by decide⟩
 def sidePairs : List (FanoPt × FanoPt) :=
   [(p0, p1), (p0, p2), (p0, p3), (p1, p2), (p1, p3), (p2, p3)]
 
-/-- Theorem 8c.1 (Opposite-Spin Balance on the 4-Generator Quadrangle):
-    1. Opposite sides `(p0, p1)` and `(p2, p3)` have strictly opposite Fano spins (`-1` vs `+1`).
-    2. Opposite sides `(p0, p3)` and `(p1, p2)` have strictly opposite Fano spins (`+1` vs `-1`).
-    3. Total spin across all 6 quadrangle sides vanishes identically (`3 × (+1) + 3 × (-1) = 0`). -/
+/-- Theorem 8c.1 (Chiral Spin Decomposition on the 4-Generator Quadrangle):
+    1. Opposite pairs `(p0, p1) vs (p2, p3)` and `(p0, p3) vs (p1, p2)` carry
+       strictly opposite Fano spins (`-1` vs `+1`).
+    2. The third opposite pair `(p0, p2)` and `(p1, p3)` carries `+1` each, yielding
+       net chiral spin charge `+2` (`4 × (+1) + 2 × (-1) = +2`) on the `14_+` sheet
+       (canceled by `-2` on the reversed `14_-` sheet). -/
 theorem quadrangle_opposite_spin_balance :
     octSign p0 p1 = -1 ∧
     octSign p2 p3 = 1 ∧
     octSign p0 p3 = 1 ∧
     octSign p1 p2 = -1 ∧
-    (sidePairs.foldl (fun acc (a, b) => acc + octSign a b) 0 = 0) ∧
-    (sidePairs.filter fun (a, b) => octSign a b == 1).length = 3 ∧
-    (sidePairs.filter fun (a, b) => octSign a b == -1).length = 3 := by
+    octSign p0 p2 = 1 ∧
+    octSign p1 p3 = 1 ∧
+    (sidePairs.foldl (fun acc (a, b) => acc + octSign a b) 0 = 2) ∧
+    (sidePairs.filter fun (a, b) => octSign a b == 1).length = 4 ∧
+    (sidePairs.filter fun (a, b) => octSign a b == -1).length = 2 := by
   decide
 
 -- ============================================================================
