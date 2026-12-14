@@ -150,5 +150,60 @@ theorem inv9_gens : Invariant9 A0 ∧ Invariant9 A1 ∧ Invariant9 A2 ∧ Invari
    inv9_of_check (by decide +kernel), inv9_of_check (by decide +kernel),
    inv9_of_check (by decide +kernel), inv9_of_check (by decide +kernel),
    inv9_of_check (by decide +kernel), inv9_of_check (by decide +kernel)⟩
+/-! ### Part 4b-1: Basic operations & linear preservation of Invariant9 -/
+
+def matAdd (X Y : Mat14) : Mat14 := fun i j => X i j + Y i j
+def matSub (X Y : Mat14) : Mat14 := fun i j => X i j - Y i j
+def matSmul (c : Int) (X : Mat14) : Mat14 := fun i j => c * X i j
+def matComm (X Y : Mat14) : Mat14 := matSub (matMul X Y) (matMul Y X)
+
+def F013 : Mat14 := fun r c =>
+  if r.val == 0 && c.val == 13 then 1
+  else if r.val == 13 && c.val == 0 then -1
+  else 0
+
+theorem compIdx_compIdx (u : Idx) : compIdx (compIdx u) = u := by
+  ext; simp [compIdx]; omega
+
+theorem inv9_add {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
+    Invariant9 (matAdd X Y) := by
+  rcases hX with ⟨hX1, hX2, hX3, hX4⟩
+  rcases hY with ⟨hY1, hY2, hY3, hY4⟩
+  refine ⟨fun i j => by have := hX1 i j; have := hY1 i j; simp [matAdd]; omega,
+          fun u v => by have := hX2 u v; have := hY2 u v; simp [matAdd]; omega,
+          fun u => by have := hX3 u; have := hY3 u; simp [matAdd]; omega,
+          ?_⟩
+  simp only [tau, matAdd] at hX4 hY4 ⊢; omega
+
+theorem inv9_sub {X Y : Mat14} (hX : Invariant9 X) (hY : Invariant9 Y) :
+    Invariant9 (matSub X Y) := by
+  rcases hX with ⟨hX1, hX2, hX3, hX4⟩
+  rcases hY with ⟨hY1, hY2, hY3, hY4⟩
+  refine ⟨fun i j => by have := hX1 i j; have := hY1 i j; simp [matSub]; omega,
+          fun u v => by have := hX2 u v; have := hY2 u v; simp [matSub]; omega,
+          fun u => by have := hX3 u; have := hY3 u; simp [matSub]; omega,
+          ?_⟩
+  simp only [tau, matSub] at hX4 hY4 ⊢; omega
+
+theorem inv9_smul (c : Int) {X : Mat14} (hX : Invariant9 X) :
+    Invariant9 (matSmul c X) := by
+  rcases hX with ⟨hX1, hX2, hX3, hX4⟩
+  refine ⟨fun i j => by
+            have := hX1 i j
+            simp only [matSmul]
+            rw [this, Int.mul_neg],
+          fun u v => by
+            have h2 := hX2 u v
+            simp only [matSmul, ← Int.mul_sub]
+            exact Int.dvd_iff_emod_eq_zero.mp (dvd_mul_of_dvd_right (Int.dvd_iff_emod_eq_zero.mpr h2) c),
+          fun u => by
+            have h3 := hX3 u
+            simp only [matSmul]
+            exact Int.dvd_iff_emod_eq_zero.mp (dvd_mul_of_dvd_right (Int.dvd_iff_emod_eq_zero.mpr h3) c),
+          ?_⟩
+  have hsum : tau (matSmul c X) = c * tau X := by
+    simp only [tau, matSmul, Int.mul_add]
+  rw [hsum]
+  exact Int.dvd_iff_emod_eq_zero.mp (dvd_mul_of_dvd_right (Int.dvd_iff_emod_eq_zero.mpr hX4) c)
 
 end Cl40GenCheck
