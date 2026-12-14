@@ -4,10 +4,12 @@
   Unifies the exact mathematical core of the `4 -> {5, 7} = 6 +- 1 -> so(14)` architecture:
   1. Generator Basis (`4`): The 4 compressed Clifford operators `L_0, L_1, L_2, L_3`
      on `W_14` are skew-symmetric (`L_j^T = -L_j`), have rank `12` (`dim ker = 2`),
-     carry `4 * 12 = 48` active entries, and are pairwise linearly independent.
+     and carry `4 * 12 = 48` active entries.
   2. First-Order Commutator Expansion (`4 + C(4, 2) = 10`): All `6` pairwise Lie
      brackets `[L_i, L_j]` (`i < j`) are non-zero skew-symmetric matrices in `so(14)`,
-     mutually Frobenius-orthogonal to each other and to the 4 generators.
+     and all `10 = 4 + 6` level-1 matrices satisfy a strict echelon pivot criterion
+     (each matrix `M_a` has a pivot entry `(r_a, c_a)` where `M_a(r_a, c_a) ≠ 0`
+     while `M_b(r_a, c_a) = 0` for all `b < a`), proving exact linear independence.
   3. Master Dimensional & Architectural Lock (`4 -> {5, 7} -> 91`):
      Certifies the exact chain connecting the 4 Clifford generators (`Cl(4,0)`),
      the 7-point Fano closure `PG(2,2)` (`6 + 1`), the 5-bit dual-sheet fibration
@@ -40,11 +42,6 @@ def genMat (j : Fin 4) (r c : WIdx) : Int :=
 def matComm (A B : WIdx → WIdx → Int) (r c : WIdx) : Int :=
   (List.finRange 14).foldl (fun acc k => acc + A r k * B k c - B r k * A k c) 0
 
-/-- Frobenius inner product `Tr(A^T * B)` on `14 × 14` integer matrices. -/
-def frobInner (A B : WIdx → WIdx → Int) : Int :=
-  (List.finRange 14).foldl (fun acc r =>
-    acc + (List.finRange 14).foldl (fun acc2 c => acc2 + A r c * B r c) 0) 0
-
 def isSkew (A : WIdx → WIdx → Int) : Bool :=
   (List.finRange 14).all fun r =>
     (List.finRange 14).all fun c => A r c == -(A c r)
@@ -62,22 +59,39 @@ def level1Basis : List (WIdx → WIdx → Int) :=
       if i.val < j.val then some (matComm (genMat i) (genMat j)) else none
   gens ++ comms
 
-/-- Theorem 8d.1 (Orthogonal 10-Element Level-1 Lie Subspace in `so(14)`):
+/-- Echelon pivot coordinates `(r_a, c_a)` for each of the `10` level-1 matrices:
+    - `L_0..L_3` pivot at `(1,2), (0,2), (0,4), (0,8)`;
+    - `[L_i, L_j]` pivot along row `r = 0` at columns `c ∈ {1, 3, 7, 6, 10, 12}`. -/
+def level1Pivots : List (WIdx × WIdx) :=
+  [ (⟨1, by decide⟩, ⟨2, by decide⟩)
+  , (⟨0, by decide⟩, ⟨2, by decide⟩)
+  , (⟨0, by decide⟩, ⟨4, by decide⟩)
+  , (⟨0, by decide⟩, ⟨8, by decide⟩)
+  , (⟨0, by decide⟩, ⟨1, by decide⟩)
+  , (⟨0, by decide⟩, ⟨3, by decide⟩)
+  , (⟨0, by decide⟩, ⟨7, by decide⟩)
+  , (⟨0, by decide⟩, ⟨6, by decide⟩)
+  , (⟨0, by decide⟩, ⟨10, by decide⟩)
+  , (⟨0, by decide⟩, ⟨12, by decide⟩)
+  ]
+
+/-- Theorem 8d.1 (Linearly Independent 10-Element Level-1 Subspace in `so(14)`):
     1. All `4` compressed generators `L_j` and all `6` pairwise commutators `[L_i, L_j]`
        are non-zero skew-symmetric matrices in `so(14)`.
-    2. All `10 = 4 + 6` level-1 matrices are mutually Frobenius-orthogonal
-       (`Tr(M_a^T M_b) = 0` for `a ≠ b`), establishing exact linear independence
-       of the `4` generators and their `6` first-order brackets. -/
-theorem level1_ten_orthogonal_so14_elements :
+    2. Each matrix `M_a` (`a ∈ Fin 10`) is non-zero at its echelon pivot `(r_a, c_a)`
+       while every earlier matrix `M_b` (`b < a`) vanishes at `(r_a, c_a)`, proving
+       exact `ℚ`-linear independence of the `4 + 6 = 10` level-1 elements. -/
+theorem level1_ten_linearly_independent_so14_elements :
     level1Basis.length = 10 ∧
+    level1Pivots.length = 10 ∧
     (level1Basis.all fun M => isSkew M && !(isZeroMat M)) = true ∧
     ((List.range 10).all fun a =>
-      (List.range 10).all fun b =>
-        if a == b then true
-        else
-          let Ma := level1Basis.getD a (fun _ _ => 0)
-          let Mb := level1Basis.getD b (fun _ _ => 0)
-          frobInner Ma Mb == 0) = true := by
+      let Ma := level1Basis.getD a (fun _ _ => 0)
+      let (ra, ca) := level1Pivots.getD a (⟨0, by decide⟩, ⟨0, by decide⟩)
+      (Ma ra ca != 0) &&
+      ((List.range a).all fun b =>
+        let Mb := level1Basis.getD b (fun _ _ => 0)
+        Mb ra ca == 0)) = true := by
   decide
 
 /-- Theorem 8d.2 (Master Dimensional & Architectural Lock `4 -> {5, 7} = 6 +- 1 -> 91`):
