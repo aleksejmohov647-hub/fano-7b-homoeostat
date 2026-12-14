@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b6_SoNBasisCommutator.lean (v10)
+  Kritov_03d3b6_SoNBasisCommutator.lean (v11)
   Elementary Rotation Generators J_{ab}, Lie Bracket [J_{uv}, J_{vw}] = J_{uw}, & Lie Span Closure
   Pure Lean 4 (Init only, zero Mathlib, zero sorry, zero custom axioms)
 -/
@@ -54,24 +54,52 @@ def J {N : Nat} (u v i j : Fin N) : Int :=
 theorem J_skew {N : Nat} (u v i j : Fin N) :
     J u v i j = - J u v j i := by
   unfold J
-  split
-  · omega
-  · split <;> split <;> split <;> split <;> omega
+  by_cases huv : u = v
+  · rw [ite_eq_left huv]; rfl
+  · rw [ite_eq_right huv]
+    by_cases h1 : u = i ∧ v = j
+    · rcases h1 with ⟨rfl, rfl⟩
+      rw [ite_eq_left (⟨rfl, rfl⟩ : u = u ∧ v = v),
+          ite_eq_right (fun (h : u = v ∧ v = u) => huv h.1),
+          ite_eq_left (⟨rfl, rfl⟩ : v = v ∧ u = u)]
+      rfl
+    · by_cases h2 : v = i ∧ u = j
+      · rcases h2 with ⟨rfl, rfl⟩
+        rw [ite_eq_right h1,
+            ite_eq_left (⟨rfl, rfl⟩ : v = v ∧ u = u),
+            ite_eq_left (⟨rfl, rfl⟩ : u = u ∧ v = v)]
+        rfl
+      · have h1' : ¬ (u = j ∧ v = i) := fun ⟨a, b⟩ => h2 ⟨b, a⟩
+        have h2' : ¬ (v = j ∧ u = i) := fun ⟨a, b⟩ => h1 ⟨b, a⟩
+        rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h1', ite_eq_right h2']
+        rfl
 
 theorem J_antisymm {N : Nat} (u v i j : Fin N) :
     J v u i j = - J u v i j := by
   unfold J
-  split <;> split <;> split <;> split <;> split <;> split <;> omega
-
-theorem J_antisymm_mat {N : Nat} (u v : Fin N) :
-    J v u = matNeg (J u v) := by
-  funext i j
-  exact J_antisymm u v i j
+  by_cases huv : u = v
+  · subst huv; rw [ite_eq_left (rfl : u = u)]; rfl
+  · have hvu : v ≠ u := Ne.symm huv
+    rw [ite_eq_right hvu, ite_eq_right huv]
+    by_cases h1 : u = i ∧ v = j
+    · rcases h1 with ⟨rfl, rfl⟩
+      rw [ite_eq_right (fun (h : v = u ∧ u = v) => hvu h.1),
+          ite_eq_left (⟨rfl, rfl⟩ : u = u ∧ v = v),
+          ite_eq_left (⟨rfl, rfl⟩ : u = u ∧ v = v)]
+      rfl
+    · by_cases h2 : v = i ∧ u = j
+      · rcases h2 with ⟨rfl, rfl⟩
+        rw [ite_eq_left (⟨rfl, rfl⟩ : v = v ∧ u = u),
+            ite_eq_right h1,
+            ite_eq_left (⟨rfl, rfl⟩ : v = v ∧ u = u)]
+        rfl
+      · rw [ite_eq_right h2, ite_eq_right h1, ite_eq_right h1, ite_eq_right h2]
+        rfl
 
 theorem J_diag_zero {N : Nat} (u i j : Fin N) :
     J u u i j = 0 := by
   unfold J
-  split <;> omega
+  rw [ite_eq_left (rfl : u = u)]
 
 theorem matMul_J_adj {N : Nat} (u v w : Fin N)
     (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w) (i j : Fin N) :
@@ -99,7 +127,7 @@ theorem matMul_J_adj {N : Nat} (u v w : Fin N)
             ite_eq_right (fun (h : v = i ∧ u = v) => huv h.2),
             ite_eq_right (fun (h : u = i ∧ w = j) => hui h.1)]
         omega
-    · contradiction
+    · next hnot => exact absurd v.isLt hnot
   · intro m hm hmv
     split
     · unfold J
@@ -108,7 +136,7 @@ theorem matMul_J_adj {N : Nat} (u v w : Fin N)
           ite_eq_right (fun (h : u = i ∧ v = ⟨m, hm⟩) => hvm h.2),
           ite_eq_right (fun (h : v = i ∧ u = ⟨m, hm⟩) => huv (h.2.trans hvm.symm))]
       omega
-    · rfl
+    · next hnot => exact absurd hm hnot
 
 theorem matMul_J_adj_rev {N : Nat} (u v w : Fin N)
     (huv : u ≠ v) (hvw : v ≠ w) (huw : u ≠ w) (i j : Fin N) :
@@ -136,7 +164,7 @@ theorem matMul_J_adj_rev {N : Nat} (u v w : Fin N)
             ite_eq_right (fun (h : v = i ∧ w = v) => hvw h.2),
             ite_eq_right (fun (h : w = i ∧ u = j) => hwi h.1)]
         omega
-    · contradiction
+    · next hnot => exact absurd v.isLt hnot
   · intro m hm hmv
     split
     · unfold J
@@ -145,7 +173,7 @@ theorem matMul_J_adj_rev {N : Nat} (u v w : Fin N)
           ite_eq_right (fun (h : v = i ∧ w = ⟨m, hm⟩) => hvw (h.2.trans hvm.symm)),
           ite_eq_right (fun (h : w = i ∧ v = ⟨m, hm⟩) => hvm h.2)]
       omega
-    · rfl
+    · next hnot => exact absurd hm hnot
 
 /-- Fundamental Lie Bracket Edge Composition Theorem (entrywise):
     `[J_{uv}, J_{vw}] = J_{uw}` for any three distinct vertices `u, v, w : Fin N`. -/
@@ -165,7 +193,7 @@ theorem lieBracket_J_adj {N : Nat} (u v w : Fin N)
     rfl
   · by_cases h2 : w = i ∧ u = j
     · rcases h2 with ⟨rfl, rfl⟩
-      rw [ite_eq_right h1,
+      rw [ite_eq_right (fun (h : u = w ∧ w = u) => huw h.1),
           ite_eq_left (⟨rfl, rfl⟩ : w = w ∧ u = u),
           ite_eq_left (⟨rfl, rfl⟩ : w = w ∧ u = u)]
       rfl
