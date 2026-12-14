@@ -1,5 +1,5 @@
 /-!
-  Kritov_03d3b7_SoNAdjacentCommutator.lean (v39 — Block 1/2)
+  Kritov_03d3b7_SoNAdjacentCommutator.lean (v40 — Block 1/2)
   Standalone Zero-Sorry Certificate for Adjacent-Edge Commutators in `so(N)`:
   `[J_{ab}, J_{bc}] = J_{ac}` for pairwise distinct `a, b, c : Fin N`.
 -/
@@ -190,6 +190,7 @@ theorem matMul_J_adj_rev {N : Nat} (a b c i j : Fin N)
     rw [J_skew b c i ⟨m, hm⟩, J_skew a b ⟨m, hm⟩ j]
     rw [Int.neg_mul_neg, Int.mul_comm]
   rw [htranspose, matMul_J_adj a b c j i hab hbc hac]
+  cases (a == j) <;> cases (c == i) <;> rfl
 
 /-- Orientation 1: `[J_{ab}, J_{bc}] = J_{ac}`. -/
 theorem lieBracket_J_adj {N : Nat} (a b c i j : Fin N)
