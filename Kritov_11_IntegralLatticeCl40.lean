@@ -295,6 +295,29 @@ theorem B3_in_L5 : InLieSpan5 B3 := by
     (InLieSpan5.congr B0A2D3_eq (InLieSpan5.comm InLieSpan5.genB0
       (InLieSpan5.congr A2D3_eq (InLieSpan5.comm InLieSpan5.genA2 hD3)))))
   exact InLieSpan5.congr B3_from_5gen (InLieSpan5.add hB0D3 (InLieSpan5.add h13 h23))
+def F013 : Mat14 := fun r c =>
+  if r.val == 0 && c.val == 13 then 1
+  else if r.val == 13 && c.val == 0 then -1
+  else 0
+
+def B0B1_g : Grid14 := packGrid (matComm B0 B1)
+def B0B1 : Mat14 := B0B1_g.get
+def B2B3_g : Grid14 := packGrid (matComm B2 B3)
+def B2B3 : Mat14 := B2B3_g.get
+
+theorem B0B1_eq : ∀ i j : Idx, matComm B0 B1 i j = B0B1 i j := by decide
+theorem B2B3_eq : ∀ i j : Idx, matComm B2 B3 i j = B2B3 i j := by decide
+
+theorem four_F013_formula : ∀ i j : Idx,
+    matSub (matComm A0 A3) (matAdd (matComm A1 A2) (matAdd B0B1 B2B3)) i j = 4 * F013 i j := by decide
+
+theorem four_F013_in_L5 : InLieSpan5 (fun i j => 4 * F013 i j) := by
+  have hB0B1 : InLieSpan5 B0B1 := InLieSpan5.congr B0B1_eq (InLieSpan5.comm InLieSpan5.genB0 B1_in_L5)
+  have hB2B3 : InLieSpan5 B2B3 := InLieSpan5.congr B2B3_eq (InLieSpan5.comm B2_in_L5 B3_in_L5)
+  exact InLieSpan5.congr four_F013_formula
+    (InLieSpan5.sub (InLieSpan5.comm InLieSpan5.genA0 InLieSpan5.genA3)
+      (InLieSpan5.add (InLieSpan5.comm InLieSpan5.genA1 InLieSpan5.genA2)
+        (InLieSpan5.add hB0B1 hB2B3)))
 
 end IntegralLatticeCl40
 
