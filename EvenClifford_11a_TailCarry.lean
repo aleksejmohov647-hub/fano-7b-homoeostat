@@ -72,7 +72,220 @@ theorem bitCarryMod4_neg_self (x : Int) :
   rw [bitCarryMod4, parityBool_neg, parityNat_eq_toNat]
   cases parityBool x <;> rfl
 
- end EvenClifford11a
+namespace EvenClifford11b
+
+open EvenClifford11a
+
+/-- Sum of raw integer entries `a k` over `0 ≤ k < r` (matches `tauM`). -/
+def entrySum : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | r + 1, a => entrySum r a + a r
+
+/-- Sum of parity bits `parityNat (a k)` over `0 ≤ k < r`. -/
+def paritySum : Nat → (Nat → Int) → Nat
+  | 0, _ => 0
+  | r + 1, a => paritySum r a + parityNat (a r)
+
+/-- Sum of tail parity bits `parityNat (a k)` over `1 ≤ k ≤ n`. -/
+def tailParitySum : Nat → (Nat → Int) → Nat
+  | 0, _ => 0
+  | n + 1, a => tailParitySum n a + parityNat (a (n + 1))
+
+/-- Sum of Euclidean remainders `a k % 2` over `0 ≤ k < r` (matches `antiParitySum`). -/
+def emod2Sum : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | r + 1, a => emod2Sum r a + a r % 2
+
+/-- Direct tail carry over `1 ≤ k ≤ n` (takes values in `2ℕ`). -/
+def tailCarrySum : Nat → (Nat → Int) → (Nat → Int) → Nat
+  | 0, _, _ => 0
+  | n + 1, a, b => tailCarrySum n a b + bitCarryMod4 (a (n + 1)) (b (n + 1))
+
+/-- True split projection onto the direct summand `Z / 4Z` of `Skew m / InGeneratedLattice m`. -/
+def directZ4 (tau : Int) : Int :=
+  tau % 4
+
+/-- Bit-packing coordinate matching `phiZ4 (n + 1)` from module 08. -/
+def z4Coord (n : Nat) (tau : Int) (a : Nat → Int) : Int :=
+  (tau - Int.ofNat (paritySum (n + 1) a) + Int.ofNat (parityNat (a 0))) % 4
+
+/-- Exact bridge between `parityNat` and Euclidean `Int.emod 2` used in `phiZ4`. -/
+theorem parityNat_eq_emod2 (x : Int) : Int.ofNat (parityNat x) = x % 2 := by
+  unfold parityNat
+  omega
+
+/-- Congruence of `parityNat` with respect to `parityBool`. -/
+theorem parityNat_congr_parity {x y : Int} (h : parityBool x = parityBool y) :
+    parityNat x = parityNat y := by
+  rw [parityNat_eq_toNat x, parityNat_eq_toNat y, h]
+
+/-- Global equality between `paritySum r a` and `emod2Sum r a`. -/
+theorem paritySum_eq_emod2Sum (r : Nat) (a : Nat → Int) :
+    Int.ofNat (paritySum r a) = emod2Sum r a := by
+  induction r with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [paritySum, emod2Sum]
+    have hk := parityNat_eq_emod2 (a k)
+    omega
+
+/-- Automatic parity compatibility between `entrySum` (`tauM`) and `emod2Sum` (`antiParitySum`). -/
+theorem entrySum_mod2_eq_emod2Sum (r : Nat) (a : Nat → Int) :
+    entrySum r a % 2 = emod2Sum r a % 2 := by
+  induction r with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [entrySum, emod2Sum]
+    omega
+
+/-- Subtraction-free split of `paritySum (n + 1)` into head `k = 0` and tail `1 ≤ k ≤ n`. -/
+theorem paritySum_succ_split (n : Nat) (a : Nat → Int) :
+    paritySum (n + 1) a = parityNat (a 0) + tailParitySum n a := by
+  induction n with
+  | zero =>
+    dsimp only [paritySum, tailParitySum]
+    omega
+  | succ k ih =>
+    dsimp only [paritySum, tailParitySum]
+    rw [ih]
+    omega
+
+/-- Neutral-element law for `tailParitySum` on the zero vector. -/
+theorem tailParitySum_zero (n : Nat) :
+    tailParitySum n (fun _ => 0) = 0 := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [tailParitySum, parityNat]
+    omega
+
+/-- Quotient invariance of `tailParitySum` under `parityBool` on `1 ≤ k ≤ n`. -/
+theorem tailParitySum_congr_parity (n : Nat) (a₁ a₂ : Nat → Int)
+    (ha : ∀ k, 1 ≤ k → k ≤ n → parityBool (a₁ k) = parityBool (a₂ k)) :
+    tailParitySum n a₁ = tailParitySum n a₂ := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [tailParitySum]
+    rw [ih (fun i h1 h2 => ha i h1 (by omega)),
+        parityNat_congr_parity (ha (k + 1) (by omega) (by omega))]
+
+/-- Exact recovery of the head parity bit `a 0 % 2` from `directZ4 tau` and the tail parities
+    whenever `tau` matches the antidiagonal parity `tau % 2 = emod2Sum (n + 1) a % 2`. -/
+theorem head_parity_from_directZ4_and_tail (n : Nat) (tau : Int) (a : Nat → Int)
+    (hpar : tau % 2 = emod2Sum (n + 1) a % 2) :
+    Int.ofNat (parityNat (a 0)) =
+      (directZ4 tau + Int.ofNat (tailParitySum n a)) % 2 := by
+  have heq := paritySum_eq_emod2Sum (n + 1) a
+  have hsplit := paritySum_succ_split n a
+  have hle := parityNat_le_one (a 0)
+  unfold directZ4
+  omega
+
+/-- Direct specialization of `head_parity_from_directZ4_and_tail` for `tau = entrySum (n + 1) a`. -/
+theorem head_parity_from_entrySum (n : Nat) (a : Nat → Int) :
+    Int.ofNat (parityNat (a 0)) =
+      (directZ4 (entrySum (n + 1) a) + Int.ofNat (tailParitySum n a)) % 2 :=
+  head_parity_from_directZ4_and_tail n (entrySum (n + 1) a) a
+    (entrySum_mod2_eq_emod2Sum (n + 1) a)
+
+/-- Exact lift identity split directly into head `k = 0` and tail `1 ≤ k ≤ n`. -/
+theorem paritySum_succ_add_lift (n : Nat) (a b : Nat → Int) :
+    paritySum (n + 1) a + paritySum (n + 1) b =
+      paritySum (n + 1) (fun k => a k + b k) +
+        (bitCarryMod4 (a 0) (b 0) + tailCarrySum n a b) := by
+  induction n with
+  | zero =>
+    dsimp only [paritySum, tailCarrySum]
+    have h0 := parityNat_add_lift (a 0) (b 0)
+    omega
+  | succ k ih =>
+    dsimp only [paritySum, tailCarrySum] at ih ⊢
+    have hk := parityNat_add_lift (a (k + 1)) (b (k + 1))
+    omega
+
+/-- Every tail carry lies in `2ℕ` (order-2 subgroup `{0, 2}` modulo `4`). -/
+theorem tailCarrySum_mod2_eq_zero (n : Nat) (a b : Nat → Int) :
+    tailCarrySum n a b % 2 = 0 := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [tailCarrySum, bitCarryMod4]
+    cases parityBool (a (k + 1)) <;> cases parityBool (b (k + 1)) <;> omega
+
+/-- Mod-2 additivity of `tailParitySum` (independent of index `0` and without case splits). -/
+theorem tailParitySum_add_mod2 (n : Nat) (a b : Nat → Int) :
+    tailParitySum n (fun k => a k + b k) % 2 =
+      (tailParitySum n a + tailParitySum n b) % 2 := by
+  have hlift := paritySum_succ_add_lift n a b
+  have hsA := paritySum_succ_split n a
+  have hsB := paritySum_succ_split n b
+  have hsAB := paritySum_succ_split n (fun k => a k + b k)
+  have h0 := parityNat_add_lift (a 0) (b 0)
+  have htail := tailCarrySum_mod2_eq_zero n a b
+  omega
+
+/-- Mod-2 additivity of the recovered head parity formula under group addition. -/
+theorem head_parity_add_mod2 (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
+    (directZ4 (tauA + tauB) + Int.ofNat (tailParitySum n (fun k => a k + b k))) % 2 =
+      ((directZ4 tauA + Int.ofNat (tailParitySum n a)) +
+       (directZ4 tauB + Int.ofNat (tailParitySum n b))) % 2 := by
+  have ht := tailParitySum_add_mod2 n a b
+  unfold directZ4
+  omega
+
+/-- Neutral-element law for `directZ4`. -/
+theorem directZ4_zero : directZ4 0 = 0 := rfl
+
+/-- Bounds `0 ≤ directZ4 tau < 4` for direct conversion into `Fin 4`. -/
+theorem directZ4_bounds (tau : Int) : 0 ≤ directZ4 tau ∧ directZ4 tau < 4 := by
+  unfold directZ4
+  exact ⟨Int.emod_nonneg _ (by decide), Int.emod_lt_of_pos _ (by decide)⟩
+
+/-- Quotient invariance of `directZ4` under coset shifts preserving `tau % 4`. -/
+theorem directZ4_congr {tau₁ tau₂ : Int} (h : tau₁ % 4 = tau₂ % 4) :
+    directZ4 tau₁ = directZ4 tau₂ :=
+  h
+
+/-- Unconditional additivity of `directZ4` onto the direct summand `Z / 4Z`. -/
+theorem directZ4_add (tauA tauB : Int) :
+    directZ4 (tauA + tauB) = (directZ4 tauA + directZ4 tauB) % 4 := by
+  unfold directZ4
+  omega
+
+/-- Exact negation law for `directZ4` in `Z / 4Z`. -/
+theorem directZ4_neg (tau : Int) :
+    directZ4 (-tau) = (4 - directZ4 tau) % 4 := by
+  unfold directZ4
+  omega
+
+/-- Forward dictionary from the direct summand `directZ4` to module-08 `z4Coord`. -/
+theorem z4Coord_eq_from_directZ4 (n : Nat) (tau : Int) (a : Nat → Int) :
+    z4Coord n tau a =
+      (directZ4 tau - Int.ofNat (tailParitySum n a)) % 4 := by
+  unfold z4Coord directZ4
+  have hsplit := paritySum_succ_split n a
+  omega
+
+/-- Inverse dictionary recovering `directZ4` from module-08 `z4Coord` and `tailParitySum`. -/
+theorem directZ4_eq_from_z4Coord (n : Nat) (tau : Int) (a : Nat → Int) :
+    directZ4 tau =
+      (z4Coord n tau a + Int.ofNat (tailParitySum n a)) % 4 := by
+  rw [z4Coord_eq_from_directZ4]
+  unfold directZ4
+  omega
+
+/-- Cocycle transition law for `z4Coord` with explicit tail carry in `{0, 2} (mod 4)`. -/
+theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
+    z4Coord n (tauA + tauB) (fun k => a k + b k) =
+      (z4Coord n tauA a + z4Coord n tauB b + Int.ofNat (tailCarrySum n a b)) % 4 := by
+  unfold z4Coord
+  have hsum := paritySum_succ_add_lift n a b
+  have h0 := parityNat_add_lift (a 0) (b 0)
+  omega
+
+end EvenClifford11b
+
 
 
 
