@@ -278,28 +278,28 @@ theorem directZ4_eq_from_z4Coord (n : Nat) (tau : Int) (a : Nat → Int) :
 theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     z4Coord n (tauA + tauB) (fun k => a k + b k) =
       (z4Coord n tauA a + z4Coord n tauB b + Int.ofNat (tailCarrySum n a b)) % 4 := by
-  unfold z4Coord
-  dsimp only
-  have hsum :
-      Int.ofNat (paritySum (n + 1) a) + Int.ofNat (paritySum (n + 1) b) =
-        Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
-          (Int.ofNat (bitCarryMod4 (a 0) (b 0)) + Int.ofNat (tailCarrySum n a b)) := by
-    simpa only [Int.ofNat_add] using congrArg Int.ofNat (paritySum_succ_add_lift n a b)
-  have h0 :
-      Int.ofNat (parityNat (a 0)) + Int.ofNat (parityNat (b 0)) =
-        Int.ofNat (parityNat (a 0 + b 0)) + Int.ofNat (bitCarryMod4 (a 0) (b 0)) := by
-    simpa only [Int.ofNat_add] using congrArg Int.ofNat (parityNat_add_lift (a 0) (b 0))
+  have htail :
+      tailParitySum n a + tailParitySum n b =
+        tailParitySum n (fun k => a k + b k) + tailCarrySum n a b := by
+    have hlift := paritySum_succ_add_lift n a b
+    have hsA := paritySum_succ_split n a
+    have hsB := paritySum_succ_split n b
+    have hsAB := paritySum_succ_split n (fun k => a k + b k)
+    have h0 := parityNat_add_lift (a 0) (b 0)
+    omega
+  rw [z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4]
+  have htailInt :
+      Int.ofNat (tailParitySum n a) + Int.ofNat (tailParitySum n b) =
+        Int.ofNat (tailParitySum n (fun k => a k + b k)) + Int.ofNat (tailCarrySum n a b) :=
+    congrArg Int.ofNat htail
   have hlin :
-      (tauA + tauB) - Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
-          Int.ofNat (parityNat (a 0 + b 0)) =
-        (tauA - Int.ofNat (paritySum (n + 1) a) + Int.ofNat (parityNat (a 0))) +
-        (tauB - Int.ofNat (paritySum (n + 1) b) + Int.ofNat (parityNat (b 0))) +
+      (tauA + tauB) - Int.ofNat (tailParitySum n (fun k => a k + b k)) =
+        (tauA - Int.ofNat (tailParitySum n a)) +
+        (tauB - Int.ofNat (tailParitySum n b)) +
         Int.ofNat (tailCarrySum n a b) := by
     omega
-  rw [hlin]
+  unfold directZ4
   omega
-
-
 end EvenClifford11b
 
 
