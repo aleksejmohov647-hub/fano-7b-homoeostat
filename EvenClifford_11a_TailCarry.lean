@@ -72,7 +72,8 @@ theorem bitCarryMod4_neg_self (x : Int) :
   rw [bitCarryMod4, parityBool_neg, parityNat_eq_toNat]
   cases parityBool x <;> rfl
 
- 
-end EvenClifford11c
+ end EvenClifford11a
+
+
 
 
