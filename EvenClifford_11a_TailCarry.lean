@@ -284,13 +284,11 @@ theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
       Int.ofNat (paritySum (n + 1) a) + Int.ofNat (paritySum (n + 1) b) =
         Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
           (Int.ofNat (bitCarryMod4 (a 0) (b 0)) + Int.ofNat (tailCarrySum n a b)) := by
-    have h := paritySum_succ_add_lift n a b
-    omega
+    simpa only [Int.ofNat_add] using congrArg Int.ofNat (paritySum_succ_add_lift n a b)
   have h0 :
       Int.ofNat (parityNat (a 0)) + Int.ofNat (parityNat (b 0)) =
         Int.ofNat (parityNat (a 0 + b 0)) + Int.ofNat (bitCarryMod4 (a 0) (b 0)) := by
-    have h := parityNat_add_lift (a 0) (b 0)
-    omega
+    simpa only [Int.ofNat_add] using congrArg Int.ofNat (parityNat_add_lift (a 0) (b 0))
   have hlin :
       (tauA + tauB) - Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
           Int.ofNat (parityNat (a 0 + b 0)) =
