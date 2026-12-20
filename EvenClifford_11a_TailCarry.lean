@@ -230,9 +230,13 @@ theorem head_parity_add_mod2 (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     (directZ4 (tauA + tauB) + Int.ofNat (tailParitySum n (fun k => a k + b k))) % 2 =
       ((directZ4 tauA + Int.ofNat (tailParitySum n a)) +
        (directZ4 tauB + Int.ofNat (tailParitySum n b))) % 2 := by
-  have ht := tailParitySum_add_mod2 n a b
+  have ht :
+      Int.ofNat (tailParitySum n (fun k => a k + b k)) % 2 =
+        (Int.ofNat (tailParitySum n a) + Int.ofNat (tailParitySum n b)) % 2 :=
+    congrArg Int.ofNat (tailParitySum_add_mod2 n a b)
   unfold directZ4
   omega
+
 
 /-- Neutral-element law for `directZ4`. -/
 theorem directZ4_zero : directZ4 0 = 0 := rfl
