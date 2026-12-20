@@ -211,32 +211,66 @@ theorem tailCarrySum_mod2_eq_zero (n : Nat) (a b : Nat → Int) :
   | zero => rfl
   | succ k ih =>
     dsimp only [tailCarrySum, bitCarryMod4]
-    cases parityBool (a (k + 1)) <;> cases parityBool (b (k + 1)) <;> omega
+    by_cases h : (parityBool (a (k + 1)) && parityBool (b (k + 1))) = true
+    · rw [if_pos h]
+      omega
+    · rw [if_neg h]
+      omega
 
-/-- Mod-2 additivity of `tailParitySum` (independent of index `0` and without case splits). -/
-theorem tailParitySum_add_mod2 (n : Nat) (a b : Nat → Int) :
-    tailParitySum n (fun k => a k + b k) % 2 =
-      (tailParitySum n a + tailParitySum n b) % 2 := by
+/-- Exact lift identity restricted to the tail coordinates `1 ≤ k ≤ n`. -/
+theorem tailParitySum_add_lift (n : Nat) (a b : Nat → Int) :
+    tailParitySum n a + tailParitySum n b =
+      tailParitySum n (fun k => a k + b k) + tailCarrySum n a b := by
   have hlift := paritySum_succ_add_lift n a b
   have hsA := paritySum_succ_split n a
   have hsB := paritySum_succ_split n b
   have hsAB := paritySum_succ_split n (fun k => a k + b k)
   have h0 := parityNat_add_lift (a 0) (b 0)
-  have htail := tailCarrySum_mod2_eq_zero n a b
   omega
+
+/-- Mod-2 additivity of `tailParitySum` (independent of index `0` and without case splits). -/
+theorem tailParitySum_add_mod2 (n : Nat) (a b : Nat → Int) :
+    tailParitySum n (fun k => a k + b k) % 2 =
+      (tailParitySum n a + tailParitySum n b) % 2 := by
+  have htail := tailParitySum_add_lift n a b
+  have hmod := tailCarrySum_mod2_eq_zero n a b
+  omega
+
+/-- Normalized 2-cocycle identity mod 4 for the full tail carry `tailCarrySum`. -/
+theorem tailCarrySum_cocycle_mod4 (n : Nat) (a b c : Nat → Int) :
+    (tailCarrySum n a b + tailCarrySum n (fun k => a k + b k) c) % 4 =
+      (tailCarrySum n b c + tailCarrySum n a (fun k => b k + c)) % 4 := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    dsimp only [tailCarrySum]
+    have hk := bitCarryMod4_cocycle_mod4 (a (k + 1)) (b (k + 1)) (c (k + 1))
+    omega
 
 /-- Mod-2 additivity of the recovered head parity formula under group addition. -/
 theorem head_parity_add_mod2 (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     (directZ4 (tauA + tauB) + Int.ofNat (tailParitySum n (fun k => a k + b k))) % 2 =
       ((directZ4 tauA + Int.ofNat (tailParitySum n a)) +
        (directZ4 tauB + Int.ofNat (tailParitySum n b))) % 2 := by
-  have ht :
-      Int.ofNat (tailParitySum n (fun k => a k + b k)) % 2 =
-        (Int.ofNat (tailParitySum n a) + Int.ofNat (tailParitySum n b)) % 2 :=
-    congrArg Int.ofNat (tailParitySum_add_mod2 n a b)
+  have hlift :
+      Int.ofNat (tailParitySum n a) + Int.ofNat (tailParitySum n b) =
+        Int.ofNat (tailParitySum n (fun k => a k + b k)) + Int.ofNat (tailCarrySum n a b) :=
+    congrArg Int.ofNat (tailParitySum_add_lift n a b)
+  have hhalfNat :
+      tailCarrySum n a b = (tailCarrySum n a b / 2) + (tailCarrySum n a b / 2) := by
+    have hmod := tailCarrySum_mod2_eq_zero n a b
+    omega
+  have hhalf :
+      Int.ofNat (tailCarrySum n a b) =
+        Int.ofNat (tailCarrySum n a b / 2) + Int.ofNat (tailCarrySum n a b / 2) :=
+    congrArg Int.ofNat hhalfNat
   unfold directZ4
+  generalize Int.ofNat (tailParitySum n a) = tA at hlift ⊢
+  generalize Int.ofNat (tailParitySum n b) = tB at hlift ⊢
+  generalize Int.ofNat (tailParitySum n (fun k => a k + b k)) = tAB at hlift ⊢
+  generalize Int.ofNat (tailCarrySum n a b) = cAB at hlift hhalf
+  generalize Int.ofNat (tailCarrySum n a b / 2) = hAB at hhalf
   omega
-
 
 /-- Neutral-element law for `directZ4`. -/
 theorem directZ4_zero : directZ4 0 = 0 := rfl
@@ -273,6 +307,8 @@ theorem z4Coord_eq_from_directZ4 (n : Nat) (tau : Int) (a : Nat → Int) :
         Int.ofNat (parityNat (a 0)) + Int.ofNat (tailParitySum n a) :=
     congrArg Int.ofNat (paritySum_succ_split n a)
   rw [hsplit]
+  generalize Int.ofNat (parityNat (a 0)) = p0
+  generalize Int.ofNat (tailParitySum n a) = tA
   omega
 
 /-- Inverse dictionary recovering `directZ4` from module-08 `z4Coord` and `tailParitySum`. -/
@@ -281,32 +317,36 @@ theorem directZ4_eq_from_z4Coord (n : Nat) (tau : Int) (a : Nat → Int) :
       (z4Coord n tau a + Int.ofNat (tailParitySum n a)) % 4 := by
   rw [z4Coord_eq_from_directZ4]
   unfold directZ4
+  generalize Int.ofNat (tailParitySum n a) = tA
   omega
+
+/-- Neutral-element law for `z4Coord` on `(0, 0)`. -/
+theorem z4Coord_zero (n : Nat) :
+    z4Coord n 0 (fun _ => 0) = 0 := by
+  rw [z4Coord_eq_from_directZ4, tailParitySum_zero, directZ4_zero]
+  omega
+
+/-- Quotient invariance of `z4Coord` under `tau % 4` and tail parity `1 ≤ k ≤ n`. -/
+theorem z4Coord_congr (n : Nat) {tau₁ tau₂ : Int} {a₁ a₂ : Nat → Int}
+    (htau : tau₁ % 4 = tau₂ % 4)
+    (ha : ∀ k, 1 ≤ k → k ≤ n → parityBool (a₁ k) = parityBool (a₂ k)) :
+    z4Coord n tau₁ a₁ = z4Coord n tau₂ a₂ := by
+  rw [z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4,
+      directZ4_congr htau, tailParitySum_congr_parity n a₁ a₂ ha]
 
 theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     z4Coord n (tauA + tauB) (fun k => a k + b k) =
       (z4Coord n tauA a + z4Coord n tauB b + Int.ofNat (tailCarrySum n a b)) % 4 := by
-  have htail :
-      tailParitySum n a + tailParitySum n b =
-        tailParitySum n (fun k => a k + b k) + tailCarrySum n a b := by
-    have hlift := paritySum_succ_add_lift n a b
-    have hsA := paritySum_succ_split n a
-    have hsB := paritySum_succ_split n b
-    have hsAB := paritySum_succ_split n (fun k => a k + b k)
-    have h0 := parityNat_add_lift (a 0) (b 0)
-    omega
-  rw [z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4]
   have htailInt :
       Int.ofNat (tailParitySum n a) + Int.ofNat (tailParitySum n b) =
         Int.ofNat (tailParitySum n (fun k => a k + b k)) + Int.ofNat (tailCarrySum n a b) :=
-    congrArg Int.ofNat htail
-  have hlin :
-      (tauA + tauB) - Int.ofNat (tailParitySum n (fun k => a k + b k)) =
-        (tauA - Int.ofNat (tailParitySum n a)) +
-        (tauB - Int.ofNat (tailParitySum n b)) +
-        Int.ofNat (tailCarrySum n a b) := by
-    omega
+    congrArg Int.ofNat (tailParitySum_add_lift n a b)
+  rw [z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4, z4Coord_eq_from_directZ4]
   unfold directZ4
+  generalize Int.ofNat (tailParitySum n a) = tA at htailInt ⊢
+  generalize Int.ofNat (tailParitySum n b) = tB at htailInt ⊢
+  generalize Int.ofNat (tailParitySum n (fun k => a k + b k)) = tAB at htailInt ⊢
+  generalize Int.ofNat (tailCarrySum n a b) = cAB at htailInt ⊢
   omega
 
 end EvenClifford11b
