@@ -264,7 +264,11 @@ theorem z4Coord_eq_from_directZ4 (n : Nat) (tau : Int) (a : Nat → Int) :
     z4Coord n tau a =
       (directZ4 tau - Int.ofNat (tailParitySum n a)) % 4 := by
   unfold z4Coord directZ4
-  have hsplit := paritySum_succ_split n a
+  have hsplit :
+      Int.ofNat (paritySum (n + 1) a) =
+        Int.ofNat (parityNat (a 0)) + Int.ofNat (tailParitySum n a) :=
+    congrArg Int.ofNat (paritySum_succ_split n a)
+  rw [hsplit]
   omega
 
 /-- Inverse dictionary recovering `directZ4` from module-08 `z4Coord` and `tailParitySum`. -/
@@ -300,9 +304,5 @@ theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     omega
   unfold directZ4
   omega
+
 end EvenClifford11b
-
-
-
-
-
