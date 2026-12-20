@@ -275,14 +275,32 @@ theorem directZ4_eq_from_z4Coord (n : Nat) (tau : Int) (a : Nat → Int) :
   unfold directZ4
   omega
 
-/-- Cocycle transition law for `z4Coord` with explicit tail carry in `{0, 2} (mod 4)`. -/
 theorem z4_add_general (n : Nat) (tauA tauB : Int) (a b : Nat → Int) :
     z4Coord n (tauA + tauB) (fun k => a k + b k) =
       (z4Coord n tauA a + z4Coord n tauB b + Int.ofNat (tailCarrySum n a b)) % 4 := by
   unfold z4Coord
-  have hsum := paritySum_succ_add_lift n a b
-  have h0 := parityNat_add_lift (a 0) (b 0)
+  dsimp only
+  have hsum :
+      Int.ofNat (paritySum (n + 1) a) + Int.ofNat (paritySum (n + 1) b) =
+        Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
+          (Int.ofNat (bitCarryMod4 (a 0) (b 0)) + Int.ofNat (tailCarrySum n a b)) := by
+    have h := paritySum_succ_add_lift n a b
+    omega
+  have h0 :
+      Int.ofNat (parityNat (a 0)) + Int.ofNat (parityNat (b 0)) =
+        Int.ofNat (parityNat (a 0 + b 0)) + Int.ofNat (bitCarryMod4 (a 0) (b 0)) := by
+    have h := parityNat_add_lift (a 0) (b 0)
+    omega
+  have hlin :
+      (tauA + tauB) - Int.ofNat (paritySum (n + 1) (fun k => a k + b k)) +
+          Int.ofNat (parityNat (a 0 + b 0)) =
+        (tauA - Int.ofNat (paritySum (n + 1) a) + Int.ofNat (parityNat (a 0))) +
+        (tauB - Int.ofNat (paritySum (n + 1) b) + Int.ofNat (parityNat (b 0))) +
+        Int.ofNat (tailCarrySum n a b) := by
+    omega
+  rw [hlin]
   omega
+
 
 end EvenClifford11b
 
