@@ -194,4 +194,72 @@ theorem tailCarrySum_eq_zero_of_even_left (f g : Nat → Int) :
       omega
 
 end EvenClifford11b
+namespace EvenClifford11c
+
+open EvenClifford11a EvenClifford11b
+
+/-- Upper bound `tailParitySum f lo len ≤ len` across any window. -/
+theorem tailParitySum_le_len (f : Nat → Int) :
+    ∀ lo len, tailParitySum f lo len ≤ len
+  | _, 0 => Nat.le_refl 0
+  | lo, len + 1 => by
+      simp only [tailParitySum]
+      have hhead := parityNat_le_one (f lo)
+      have htail := tailParitySum_le_len f (lo + 1) len
+      omega
+
+/-- Upper bound `tailCarrySum f g lo len ≤ 2 * len` across any window. -/
+theorem tailCarrySum_le_two_mul_len (f g : Nat → Int) :
+    ∀ lo len, tailCarrySum f g lo len ≤ 2 * len
+  | _, 0 => Nat.le_refl 0
+  | lo, len + 1 => by
+      simp only [tailCarrySum]
+      have hhead : bitCarryMod4 (f lo) (g lo) ≤ 2 := by
+        unfold bitCarryMod4
+        cases parityBool (f lo) && parityBool (g lo) <;> decide
+      have htail := tailCarrySum_le_two_mul_len f g (lo + 1) len
+      omega
+
+/-- Zero tail function has zero parity sum. -/
+theorem tailParitySum_zero : ∀ lo len : Nat, tailParitySum (fun _ => 0) lo len = 0
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailParitySum]
+      have h0 : parityNat 0 = 0 := rfl
+      have htail := tailParitySum_zero (lo + 1) len
+      omega
+
+/-- Even function on `[lo, lo + len)` has zero parity sum. -/
+theorem tailParitySum_eq_zero_of_even (h : Nat → Int) :
+    ∀ lo len,
+      (∀ k, lo ≤ k → k < lo + len → h k % 2 = 0) →
+      tailParitySum h lo len = 0
+  | _, 0, _ => rfl
+  | lo, len + 1, hh => by
+      simp only [tailParitySum]
+      have h0 : h lo % 2 = 0 := hh lo (by omega) (by omega)
+      have hp : parityNat (h lo) = 0 := by
+        rw [parityNat_eq_toNat, parityBool_eq_false_of_emod2_eq_zero h0]
+        rfl
+      have ht := tailParitySum_eq_zero_of_even h (lo + 1) len
+        (fun k hk1 hk2 => hh k (by omega) (by omega))
+      omega
+
+/-- Zero tail function produces zero carry on either side. -/
+theorem tailCarrySum_zero_left (g : Nat → Int) (lo len : Nat) :
+    tailCarrySum (fun _ => 0) g lo len = 0 :=
+  tailCarrySum_eq_zero_of_even_left (fun _ => 0) g lo len (fun _ _ _ => rfl)
+
+theorem tailCarrySum_zero_right (f : Nat → Int) (lo len : Nat) :
+    tailCarrySum f (fun _ => 0) lo len = 0 := by
+  rw [tailCarrySum_comm]
+  exact tailCarrySum_zero_left f lo len
+
+/-- Tail carry vanishes identically whenever `g` is even on `[lo, lo + len)`. -/
+theorem tailCarrySum_eq_zero_of_even_right (f g : Nat → Int)
+    (lo len : Nat)
+    (hg : ∀ k, lo ≤ k → k < lo + len → g k % 2 = 0) :
+    tailCarrySum f g lo len = 0 := by
+  rw [tailCarrySum_comm]
+  exact tailCarrySum_eq_zero_of_even_left g f lo len hg
 
