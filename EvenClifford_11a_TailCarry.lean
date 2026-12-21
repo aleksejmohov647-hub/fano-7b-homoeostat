@@ -263,3 +263,69 @@ theorem tailCarrySum_eq_zero_of_even_right (f g : Nat → Int)
   rw [tailCarrySum_comm]
   exact tailCarrySum_eq_zero_of_even_left g f lo len hg
 
+/-- Congruence of `tailParitySum` under pointwise `parityBool` equality on `[lo, lo + len)`. -/
+theorem tailParitySum_congr_parity (f₁ f₂ : Nat → Int) :
+    ∀ lo len,
+      (∀ k, lo ≤ k → k < lo + len → parityBool (f₁ k) = parityBool (f₂ k)) →
+      tailParitySum f₁ lo len = tailParitySum f₂ lo len
+  | _, 0, _ => rfl
+  | lo, len + 1, hf => by
+      simp only [tailParitySum]
+      have hhead : parityNat (f₁ lo) = parityNat (f₂ lo) := by
+        rw [parityNat_eq_toNat, parityNat_eq_toNat, hf lo (by omega) (by omega)]
+      have htail := tailParitySum_congr_parity f₁ f₂ (lo + 1) len
+        (fun k hk1 hk2 => hf k (by omega) (by omega))
+      omega
+
+/-- Congruence of `tailCarrySum` under pointwise `parityBool` equality on `[lo, lo + len)`. -/
+theorem tailCarrySum_congr_parity (f₁ f₂ g₁ g₂ : Nat → Int) :
+    ∀ lo len,
+      (∀ k, lo ≤ k → k < lo + len → parityBool (f₁ k) = parityBool (f₂ k)) →
+      (∀ k, lo ≤ k → k < lo + len → parityBool (g₁ k) = parityBool (g₂ k)) →
+      tailCarrySum f₁ g₁ lo len = tailCarrySum f₂ g₂ lo len
+  | _, 0, _, _ => rfl
+  | lo, len + 1, hf, hg => by
+      simp only [tailCarrySum]
+      have hhead : bitCarryMod4 (f₁ lo) (g₁ lo) = bitCarryMod4 (f₂ lo) (g₂ lo) := by
+        unfold bitCarryMod4
+        rw [hf lo (by omega) (by omega), hg lo (by omega) (by omega)]
+      have htail := tailCarrySum_congr_parity f₁ f₂ g₁ g₂ (lo + 1) len
+        (fun k hk1 hk2 => hf k (by omega) (by omega))
+        (fun k hk1 hk2 => hg k (by omega) (by omega))
+      omega
+
+/-- Window additivity of `tailParitySum` across `[lo, lo + len₁)` and `[lo + len₁, lo + len₁ + len₂)`. -/
+theorem tailParitySum_append (f : Nat → Int) :
+    ∀ lo len₁ len₂,
+      tailParitySum f lo (len₁ + len₂) =
+        tailParitySum f lo len₁ + tailParitySum f (lo + len₁) len₂
+  | lo, 0, len₂ => by
+      rw [Nat.zero_add, Nat.add_zero]
+      simp only [tailParitySum]
+      omega
+  | lo, len₁ + 1, len₂ => by
+      have hidx : lo + (len₁ + 1) = (lo + 1) + len₁ := by omega
+      have hlen : len₁ + 1 + len₂ = (len₁ + len₂) + 1 := by omega
+      rw [hlen]
+      simp only [tailParitySum]
+      rw [tailParitySum_append f (lo + 1) len₁ len₂, hidx]
+      omega
+
+/-- Window additivity of `tailCarrySum` across `[lo, lo + len₁)` and `[lo + len₁, lo + len₁ + len₂)`. -/
+theorem tailCarrySum_append (f g : Nat → Int) :
+    ∀ lo len₁ len₂,
+      tailCarrySum f g lo (len₁ + len₂) =
+        tailCarrySum f g lo len₁ + tailCarrySum f g (lo + len₁) len₂
+  | lo, 0, len₂ => by
+      rw [Nat.zero_add, Nat.add_zero]
+      simp only [tailCarrySum]
+      omega
+  | lo, len₁ + 1, len₂ => by
+      have hidx : lo + (len₁ + 1) = (lo + 1) + len₁ := by omega
+      have hlen : len₁ + 1 + len₂ = (len₁ + len₂) + 1 := by omega
+      rw [hlen]
+      simp only [tailCarrySum]
+      rw [tailCarrySum_append f g (lo + 1) len₁ len₂, hidx]
+      omega
+
+end EvenClifford11c
