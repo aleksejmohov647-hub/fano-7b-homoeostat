@@ -94,4 +94,104 @@ theorem bitCarryMod4_neg_self (x : Int) :
   rw [bitCarryMod4, parityBool_neg, parityNat_eq_toNat]
   cases parityBool x <;> rfl
 
-end EvenClifford11a
+namespace EvenClifford11b
+
+open EvenClifford11a
+
+/-- Sum of parity bits `parityNat (f k)` over `k ∈ [lo, lo + len)`. -/
+def tailParitySum (f : Nat → Int) : Nat → Nat → Nat
+  | _, 0 => 0
+  | lo, len + 1 => parityNat (f lo) + tailParitySum f (lo + 1) len
+
+/-- Sum of binary carries `bitCarryMod4 (f k) (g k)` over `k ∈ [lo, lo + len)`. -/
+def tailCarrySum (f g : Nat → Int) : Nat → Nat → Nat
+  | _, 0 => 0
+  | lo, len + 1 => bitCarryMod4 (f lo) (g lo) + tailCarrySum f g (lo + 1) len
+
+/-- Exact lift identity summed over any finite tail window `[lo, lo + len)`. -/
+theorem tailParitySum_add_lift (f g : Nat → Int) :
+    ∀ lo len,
+      tailParitySum f lo len + tailParitySum g lo len =
+        tailParitySum (fun k => f k + g k) lo len + tailCarrySum f g lo len
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailParitySum, tailCarrySum]
+      have hhead := parityNat_add_lift (f lo) (g lo)
+      have htail := tailParitySum_add_lift f g (lo + 1) len
+      omega
+
+/-- Every tail carry lands in the order-2 subgroup `2Z / 4Z` (always even). -/
+theorem tailCarrySum_even (f g : Nat → Int) :
+    ∀ lo len, tailCarrySum f g lo len % 2 = 0
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailCarrySum]
+      have hhead : bitCarryMod4 (f lo) (g lo) % 2 = 0 := by
+        unfold bitCarryMod4
+        cases parityBool (f lo) && parityBool (g lo) <;> rfl
+      have htail := tailCarrySum_even f g (lo + 1) len
+      omega
+
+/-- Mod-2 additivity of `tailParitySum` across any finite tail window. -/
+theorem tailParitySum_add_mod2 (f g : Nat → Int) (lo len : Nat) :
+    tailParitySum (fun k => f k + g k) lo len % 2 =
+      (tailParitySum f lo len + tailParitySum g lo len) % 2 := by
+  have hlift := tailParitySum_add_lift f g lo len
+  have heven := tailCarrySum_even f g lo len
+  omega
+
+/-- Symmetry of the tail carry sum. -/
+theorem tailCarrySum_comm (f g : Nat → Int) :
+    ∀ lo len, tailCarrySum f g lo len = tailCarrySum g f lo len
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailCarrySum]
+      have hhead : bitCarryMod4 (f lo) (g lo) = bitCarryMod4 (g lo) (f lo) := by
+        unfold bitCarryMod4
+        cases parityBool (f lo) <;> cases parityBool (g lo) <;> rfl
+      have htail := tailCarrySum_comm f g (lo + 1) len
+      omega
+
+/-- Self-negation carry identity across any tail window. -/
+theorem tailCarrySum_neg_self (f : Nat → Int) :
+    ∀ lo len, tailCarrySum f (fun k => -f k) lo len = 2 * tailParitySum f lo len
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailCarrySum, tailParitySum]
+      have hhead := bitCarryMod4_neg_self (f lo)
+      have htail := tailCarrySum_neg_self f (lo + 1) len
+      omega
+
+/-- Sum of normalized 2-cocycles satisfies the 2-cocycle identity mod 4. -/
+theorem tailCarrySum_cocycle_mod4 (f g h : Nat → Int) :
+    ∀ lo len,
+      (tailCarrySum f g lo len + tailCarrySum (fun k => f k + g k) h lo len) % 4 =
+        (tailCarrySum g h lo len + tailCarrySum f (fun k => g k + h k) lo len) % 4
+  | _, 0 => rfl
+  | lo, len + 1 => by
+      simp only [tailCarrySum]
+      have hhead := bitCarryMod4_cocycle_mod4 (f lo) (g lo) (h lo)
+      have htail := tailCarrySum_cocycle_mod4 f g h (lo + 1) len
+      omega
+
+/-- Tail carry vanishes identically whenever `f` is even on `[lo, lo + len)`. -/
+theorem tailCarrySum_eq_zero_of_even_left (f g : Nat → Int) :
+    ∀ lo len,
+      (∀ k, lo ≤ k → k < lo + len → f k % 2 = 0) →
+      tailCarrySum f g lo len = 0
+  | _, 0, _ => rfl
+  | lo, len + 1, hf => by
+      simp only [tailCarrySum]
+      have h0 : f lo % 2 = 0 := hf lo (by omega) (by omega)
+      have hfalse : parityBool (f lo) = false :=
+        parityBool_eq_false_of_emod2_eq_zero h0
+      have hhead : bitCarryMod4 (f lo) (g lo) = 0 := by
+        unfold bitCarryMod4
+        rw [hfalse]
+        rfl
+      have htail := tailCarrySum_eq_zero_of_even_left f g (lo + 1) len
+        (fun k hk1 hk2 => hf k (by omega) (by omega))
+      omega
+
+end EvenClifford11b
+
