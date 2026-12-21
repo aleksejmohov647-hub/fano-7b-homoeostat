@@ -57,59 +57,102 @@ def maskCard (mask : Nat) : Nat :=
   (if mask.testBit 6 then 1 else 0) +
   (if mask.testBit 7 then 1 else 0)
 
-/-- Theorem 2 criterion for `Cl(4, 0)`: every index `j : Fin 4` has at least one
-    selected action (`A_j` or `B_j`), and some index `r : Fin 4` has both. -/
+/-- Theorem 2 criterion for `Cl(4, 0)`: every index `j ∈ {0, 1, 2, 3}` has at
+    least one selected action (`A_j` = bit `j`, `B_j` = bit `j + 4`), and some
+    index `r` has both. -/
 def isGeneratingMask (mask : Nat) : Bool :=
-  (List.finRange 4).all (fun j => hasA mask j || hasB mask j) &&
-  (List.finRange 4).any (fun r => hasA mask r && hasB mask r)
+  (mask.testBit 0 || mask.testBit 4) &&
+  (mask.testBit 1 || mask.testBit 5) &&
+  (mask.testBit 2 || mask.testBit 6) &&
+  (mask.testBit 3 || mask.testBit 7) &&
+  ((mask.testBit 0 && mask.testBit 4) ||
+   (mask.testBit 1 && mask.testBit 5) ||
+   (mask.testBit 2 && mask.testBit 6) ||
+   (mask.testBit 3 && mask.testBit 7))
 
 /-- Reference 5-generator mask `{A0, A1, A2, A3, B0}` (`0b0001_1111 = 31`). -/
 def refMask5 : Nat := 31
 
-private def allMasksBelow (p : Nat → Bool) : Nat → Bool
-  | 0 => true
-  | n + 1 => p n && allMasksBelow p n
+/-- Balanced binary-tree traversal over `[lo, lo + 2^depth)`.
+    Recursion depth is strictly `depth` (`8` for `256` masks). -/
+private def allTreeAux (p : Nat → Bool) : Nat → Nat → Nat → Bool
+  | 0, _, lo => p lo
+  | d + 1, half, lo =>
+      let h := half / 2
+      allTreeAux p d h lo && allTreeAux p d h (lo + half)
 
-private def countMasksBelow (p : Nat → Bool) : Nat → Nat
-  | 0 => 0
-  | n + 1 => (if p n then 1 else 0) + countMasksBelow p n
+private def countTreeAux (p : Nat → Bool) : Nat → Nat → Nat → Nat
+  | 0, _, lo => if p lo then 1 else 0
+  | d + 1, half, lo =>
+      let h := half / 2
+      countTreeAux p d h lo + countTreeAux p d h (lo + half)
 
-/-- Monotonicity of `isGeneratingMask` with respect to bitwise inclusion. -/
+private def all256 (p : Nat → Bool) : Bool :=
+  allTreeAux p 8 128 0
+
+private def count256 (p : Nat → Bool) : Nat :=
+  countTreeAux p 8 128 0
+
+/-- Bitwise inclusion `m1 ⊆ m2`. -/
 def maskSubset (m1 m2 : Nat) : Bool :=
   (m1 &&& m2) == m1
+
+/-- Dropping any single selected generator `i ∈ {0..7}` from `m` fails generation.
+    When `m.testBit i = true`, clearing bit `i` equals subtracting `2 ^ i`. -/
+def noSingleBitDropGenerates (m : Nat) : Bool :=
+  (!m.testBit 0 || !isGeneratingMask (m - 1)) &&
+  (!m.testBit 1 || !isGeneratingMask (m - 2)) &&
+  (!m.testBit 2 || !isGeneratingMask (m - 4)) &&
+  (!m.testBit 3 || !isGeneratingMask (m - 8)) &&
+  (!m.testBit 4 || !isGeneratingMask (m - 16)) &&
+  (!m.testBit 5 || !isGeneratingMask (m - 32)) &&
+  (!m.testBit 6 || !isGeneratingMask (m - 64)) &&
+  (!m.testBit 7 || !isGeneratingMask (m - 128))
 
 theorem refMask5_is_minimal_generating :
     isGeneratingMask refMask5 = true ∧
     maskCard refMask5 = 5 ∧
-    allMasksBelow (fun m =>
-      !(maskSubset m refMask5 && (m != refMask5)) || !isGeneratingMask m) 256 = true := by
+    all256 (fun m =>
+      !(maskSubset m refMask5 && (m != refMask5)) || !isGeneratingMask m) = true := by
   decide
 
 /-- No subset of size `≤ 4` satisfies the Theorem 2 generation condition. -/
 theorem no_generating_subset_le_four :
-    allMasksBelow (fun m => !isGeneratingMask m || decide (5 ≤ maskCard m)) 256 = true := by
+    all256 (fun m => !isGeneratingMask m || decide (5 ≤ maskCard m)) = true := by
   decide
 
 /-- Exact counts across all `2 ^ 8 = 256` subsets of `{A0..A3, B0..B3}`:
     * `65 = 3 ^ 4 - 2 ^ 4 = 81 - 16` generating subsets in total;
-    * `32 = 4 * 2 ^ 3` minimal generating subsets of size `5 = 4 + 1`;
-    * every generating subset of size `> 5` strictly contains one of the `32`
-      generating subsets of size `5` (so the `32` size-5 subsets are precisely
-      all inclusion-minimal generating subsets). -/
+    * `32 = 4 * 2 ^ 3` minimal generating subsets of size `5 = 4 + 1`. -/
 theorem theorem2_counts :
-    countMasksBelow isGeneratingMask 256 = 65 ∧
-    countMasksBelow (fun m => isGeneratingMask m && (maskCard m == 5)) 256 = 32 ∧
+    count256 isGeneratingMask = 65 ∧
+    count256 (fun m => isGeneratingMask m && (maskCard m == 5)) = 32 ∧
     3 ^ 4 - 2 ^ 4 = 65 ∧
     4 * 2 ^ (4 - 1) = 32 := by
   decide
 
-theorem minimal_iff_size_five :
-    allMasksBelow (fun m =>
-      (isGeneratingMask m &&
-        allMasksBelow (fun sub =>
-          !(maskSubset sub m && (sub != m)) || !isGeneratingMask sub) 256) ==
-      (isGeneratingMask m && (maskCard m == 5))) 256 = true := by
+/-- Upward monotonicity of `isGeneratingMask` across single-bit additions. -/
+theorem isGeneratingMask_step_mono :
+    all256 (fun m =>
+      !isGeneratingMask m ||
+      ((m.testBit 0 || isGeneratingMask (m + 1)) &&
+       (m.testBit 1 || isGeneratingMask (m + 2)) &&
+       (m.testBit 2 || isGeneratingMask (m + 4)) &&
+       (m.testBit 3 || isGeneratingMask (m + 8)) &&
+       (m.testBit 4 || isGeneratingMask (m + 16)) &&
+       (m.testBit 5 || isGeneratingMask (m + 32)) &&
+       (m.testBit 6 || isGeneratingMask (m + 64)) &&
+       (m.testBit 7 || isGeneratingMask (m + 128)))) = true := by
   decide
+
+/-- Across all `256` masks, a generating subset is minimal under single-generator
+    deletion if and only if it has size `5`. -/
+theorem minimal_iff_size_five :
+    all256 (fun m =>
+      (isGeneratingMask m && noSingleBitDropGenerates m) ==
+      (isGeneratingMask m && (maskCard m == 5))) = true := by
+  decide
+
 
 /-- Word mask `u.val + 1 ∈ {1, ..., 14}` contains generator index `j : Fin 4`. -/
 def wordHasBit (j : Fin 4) (u : Idx) : Bool :=
