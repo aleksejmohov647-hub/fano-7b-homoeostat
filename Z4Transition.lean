@@ -192,4 +192,31 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
       rw [ite_eq_right hi', ite_eq_right (fun h => hi h.2), Int.zero_mul]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
+/-!
+### Часть 2 (Блок 2.2а-2): Формула произведения `R_b L_a`
+-/
+
+theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedR F b) (compressedL F a) i j =
+      if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+      else 0 := by
+  dsimp only [SignCochain, compressedL] at F ⊢
+  rw [matMul_monomial_right]
+  by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+  · rw [dite_eq_left hm]
+    dsimp only [compressedR, monomialShift]
+    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+    · have hi' : xorIdx (embedWork (maskToWorkIdx hm)) (genIdx b) = embedWork i := by
+        rw [embedWork_maskToWorkIdx hm]
+        exact hi
+      rw [ite_eq_left hi', ite_eq_left ⟨hm, hi⟩, embedWork_maskToWorkIdx hm]
+    · have hi' : ¬ (xorIdx (embedWork (maskToWorkIdx hm)) (genIdx b) = embedWork i) := by
+        rw [embedWork_maskToWorkIdx hm]
+        exact hi
+      rw [ite_eq_right hi', ite_eq_right (fun h => hi h.2), Int.zero_mul]
+  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
+
 end CliffordOdd.Z4Transition
+
