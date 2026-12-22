@@ -217,63 +217,43 @@ theorem matComm_smul_left {m : Nat} (c : Int) (A B : Mat m) :
   dsimp only [matSub, matSmul]
   rw [Int.mul_sub]
 
-private theorem ite_and_eq_zero {p q : Prop} [Decidable p] [Decidable q] (h : ¬ p ∨ ¬ q) :
-    (if p ∧ q then (1 : Int) else 0) = 0 := by
-  apply ite_eq_right
-  intro hpq
-  rcases h with hnp | hnq
-  · exact hnp hpq.1
-  · exact hnq hpq.2
+private theorem matMul_elemE_elemE {m : Nat} (a b c d i j : Fin m) :
+    matMul (elemE a b) (elemE c d) i j =
+      if b = c then (if i = a ∧ j = d then 1 else 0) else 0 := by
+  rw [matMul_elemE_left]
+  by_cases hia : i = a
+  · rw [ite_eq_left hia]
+    dsimp only [elemE]
+    by_cases hbc : b = c
+    · rw [ite_eq_left hbc]
+      by_cases hjd : j = d
+      · rw [ite_eq_left ⟨hbc, hjd⟩, ite_eq_left ⟨hia, hjd⟩]
+      · rw [ite_eq_right (fun h => hjd h.2), ite_eq_right (fun h => hjd h.2)]
+    · rw [ite_eq_right hbc, ite_eq_right (fun h => hbc h.1)]
+  · rw [ite_eq_right hia]
+    by_cases hbc : b = c
+    · rw [ite_eq_left hbc, ite_eq_right (fun h => hia h.1)]
+    · rw [ite_eq_right hbc]
 
-private theorem ite_and_eq_one {p q : Prop} [Decidable p] [Decidable q] (hp : p) (hq : q) :
-    (if p ∧ q then (1 : Int) else 0) = 1 :=
-  ite_eq_left ⟨hp, hq⟩
-
-/-- **Лемма 1 (Картановская диагональ):** `[S_{u,v}, A_{u,v}] = 2 H_{u,v}` при `u ≠ v`. -/
+/-- **Лемма 1 (Картановская диагональ):** `[S_{u,v}, A_{u,v}] = 2 H_{v,u}` при `u ≠ v`. -/
 theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) :
-    matComm (elemSym u v) (elemSkew u v) = matSmul 2 (elemCartan u v) := by
+    matComm (elemSym u v) (elemSkew u v) = matSmul 2 (elemCartan v u) := by
   dsimp only [matComm, elemSym, elemSkew]
   rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
       matMul_sub_left, matMul_add_right, matMul_add_right]
   funext i j
   dsimp only [matAdd, matSub, matSmul, elemCartan]
-  rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_left, matMul_elemE_left]
-  dsimp only [elemE]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
+      matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
   have hvu : v ≠ u := Ne.symm huv
-  by_cases hiu : i = u
-  · subst hiu
-    rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_one rfl rfl, ite_and_eq_zero (Or.inl huv)]
-    by_cases hju : j = u
-    · subst hju
-      rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_zero (Or.inr hvu),
-          ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inr hvu)]
-      decide
-    · by_cases hjv : j = v
-      · subst hjv
-        rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inr huv),
-            ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv), ite_and_eq_one rfl rfl]
-        decide
-      · rw [ite_eq_right hju, ite_eq_right hjv, ite_and_eq_zero (Or.inr hjv),
-            ite_and_eq_zero (Or.inr hju), ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv)]
-        decide
-  · by_cases hiv : i = v
-    · subst hiv
-      rw [ite_eq_right hiu, ite_eq_left rfl, ite_and_eq_zero (Or.inl hvu), ite_and_eq_one rfl rfl]
-      by_cases hju : j = u
-      · subst hju
-        rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_one rfl rfl,
-            ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inr hvu)]
-        decide
-      · by_cases hjv : j = v
-        · subst hjv
-          rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inl hvu),
-              ite_and_eq_zero (Or.inr hvu), ite_and_eq_zero (Or.inr hvu),
-              ite_and_eq_one rfl rfl, ite_and_eq_one rfl rfl]
-          decide
-        · rw [ite_eq_right hju, ite_eq_right hjv, ite_and_eq_zero (Or.inr hjv),
-              ite_and_eq_zero (Or.inr hju), ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inl hvu)]
-          
-        · rw [ite_eq_right hiu, ite_eq_right hiv, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
-        decide 
+  rw [ite_eq_right hvu, ite_eq_left rfl, ite_eq_right huv]
+  dsimp only [elemE]
+  by_cases h1 : i = u ∧ j = u
+  · by_cases h2 : i = v ∧ j = v
+    · rw [ite_eq_left h1, ite_eq_left h2]; decide
+    · rw [ite_eq_left h1, ite_eq_right h2]; decide
+  · by_cases h2 : i = v ∧ j = v
+    · rw [ite_eq_right h1, ite_eq_left h2]; decide
+    · rw [ite_eq_right h1, ite_eq_right h2]; decide
 
 end CliffordOdd.SlGeneration
