@@ -454,28 +454,27 @@ theorem elemSkew_isSkewMat {n : Nat} (u v : WorkIdx n) : IsSkewMat (elemSkew u v
   · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h2 ⟨h.2, h.1⟩),
         ite_eq_right (fun h => h1 ⟨h.2, h.1⟩)]; omega
 
-/-- Рождение картановской диагонали `sl(W_n)`: `[S_{u,v}, A_{u,v}]_{u, u} = 2` (вне `so(W_n)`). -/
+/-- Рождение картановской диагонали `sl(W_n)`: `[S_{u,v}, A_{u,v}]_{u, u} = -2` (вне `so(W_n)`). -/
 theorem comm_elemSym_elemSkew_diag {n : Nat} (u v : WorkIdx n) (huv : u ≠ v) :
-    matComm (elemSym u v) (elemSkew u v) u u = 2 := by
-  have hSA : matMul (elemSym u v) (elemSkew u v) u u = 1 := by
+    matComm (elemSym u v) (elemSkew u v) u u = -2 := by
+  have hSA : matMul (elemSym u v) (elemSkew u v) u u = -1 := by
     dsimp [matMul]
     rw [foldl_single_idx (workDim n) (fun k => elemSym u v u k * elemSkew u v k u) v.val
       (fun k hkv => by
         have hne : k ≠ v := fun h => hkv (congrArg Fin.val h)
-        dsimp [elemSym]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1), Int.zero_mul])]
+        dsimp [elemSym]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1)]; simp)]
     rw [dite_eq_left v.isLt]; dsimp [elemSym, elemSkew]
     rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_right (fun h => huv h.1),
         ite_eq_right (fun h => huv h.2), ite_eq_left ⟨rfl, rfl⟩]; decide
-  have hAS : matMul (elemSkew u v) (elemSym u v) u u = -1 := by
+  have hAS : matMul (elemSkew u v) (elemSym u v) u u = 1 := by
     dsimp [matMul]
     rw [foldl_single_idx (workDim n) (fun k => elemSkew u v u k * elemSym u v k u) v.val
       (fun k hkv => by
         have hne : k ≠ v := fun h => hkv (congrArg Fin.val h)
-        dsimp [elemSkew]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1), Int.zero_mul])]
+        dsimp [elemSkew]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1)]; simp)]
     rw [dite_eq_left v.isLt]; dsimp [elemSkew, elemSym]
     rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_right (fun h => huv h.1),
         ite_eq_right (fun h => huv h.2), ite_eq_left ⟨rfl, rfl⟩]; decide
   dsimp [matComm]; rw [hSA, hAS]; decide
 
 end CliffordOdd.RankJump
-
