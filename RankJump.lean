@@ -65,4 +65,68 @@ def compressedL {n : Nat} (F : SignCochain n) (a : Fin n) : WorkMat n :=
 def compressedR {n : Nat} (F : SignCochain n) (b : Fin n) : WorkMat n :=
   fun i j => if xorIdx (embedWork j) (genIdx b) = embedWork i then F (embedWork j) (genIdx b) else 0
 
+/-- Калибровочное преобразование сохраняет знаковость и нормировку 2-коцепи (`IsValidCochain`). -/
+theorem applyGauge_isValid {n : Nat} {s : SignGauge n} {F : SignCochain n}
+    (hs : IsValidGauge s) (hF : IsValidCochain F) :
+    IsValidCochain (applyGauge s F) := by
+  refine ⟨fun x y => ?_, fun x => ?_⟩
+  · dsimp [applyGauge]
+    rcases hs.1 x with h1 | h1 <;> rcases hs.1 y with h2 | h2 <;>
+    rcases hs.1 (xorIdx x y) with h3 | h3 <;> rcases hF.1 x y with h4 | h4 <;>
+    simp [h1, h2, h3, h4]
+  · have hx0 : xorIdx ⟨0, Nat.two_pow_pos n⟩ x = x := by
+      apply Fin.ext; dsimp [xorIdx]; exact Nat.zero_xor x.val
+    have h0x : xorIdx x ⟨0, Nat.two_pow_pos n⟩ = x := by
+      apply Fin.ext; dsimp [xorIdx]; exact Nat.xor_zero x.val
+    have hsq : s x * s x = 1 := by rcases hs.1 x with h | h <;> simp [h]
+    dsimp [applyGauge]
+    rw [hx0, h0x, hs.2, (hF.2 x).1, (hF.2 x).2]
+    refine ⟨?_, ?_⟩
+    · calc 1 * s x * s x * 1 = s x * s x := by simp
+           _ = 1 := hsq
+    · calc s x * 1 * s x * 1 = s x * s x := by simp
+           _ = 1 := hsq
+
+/-- Матричное умножение на подпространстве различения `W_n`. -/
+def matMul {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => Fin.foldl (workDim n) (fun acc k => acc + A i k * B k j) 0
+
+/-- Матричный коммутатор `[A, B] = AB - BA` на `W_n`. -/
+def matComm {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => matMul A B i j - matMul B A i j
+
+/-- Антикоммутативность матричной скобки Ли: `[B, A] = -[A, B]`. -/
+theorem matComm_anticomm {n : Nat} (A B : WorkMat n) (i j : WorkIdx n) :
+    matComm B A i j = - matComm A B i j := by
+  dsimp [matComm]; omega
+
+/-- Вспомогательная лемма: свёртка `Fin.foldl` с единственным ненулевым таргетом `target`. -/
+theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
+    (hzero : ∀ k : Fin m, k.val + 1 ≠ target → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 =
+      if h : 0 < target ∧ target - 1 < m then f ⟨target - 1, h.2⟩ else 0 := by
+  have gen : ∀ (lim : Nat) (hlim : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hlim⟩) 0 =
+      if h : 0 < target ∧ target - 1 < lim then f ⟨target - 1, Nat.lt_of_lt_of_le h.2 hlim⟩ else 0 := by
+    intro lim
+    induction lim with
+    | zero => intro _; simp [Fin.foldl]
+    | succ d ih =>
+      intro hlim
+      rw [Fin.foldl_succ_last]; dsimp only; rw [ih (Nat.le_of_succ_le hlim)]
+      by_cases hlast : d + 1 = target
+      · subst hlast
+        have h1 : ¬ (0 < d + 1 ∧ d + 1 - 1 < d) := by omega
+        have h2 : 0 < d + 1 ∧ d + 1 - 1 < d + 1 := by omega
+        rw [dif_neg h1, dif_pos h2, Int.zero_add]
+      · have hfk : f ⟨d, hlim⟩ = 0 := hzero ⟨d, hlim⟩ hlast
+        rw [hfk, Int.add_zero]
+        by_cases hprev : 0 < target ∧ target - 1 < d
+        · have hcurr : 0 < target ∧ target - 1 < d + 1 := ⟨hprev.1, Nat.lt_succ_of_lt hprev.2⟩
+          rw [dif_pos hprev, dif_pos hcurr]
+        · have hcurr : ¬ (0 < target ∧ target - 1 < d + 1) := by omega
+          rw [dif_neg hprev, dif_neg hcurr]
+  exact gen m (Nat.le_refl m)
+
 end CliffordOdd.RankJump
+
