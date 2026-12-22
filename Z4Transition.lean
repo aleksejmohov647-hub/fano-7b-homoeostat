@@ -180,8 +180,8 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
   by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
   · simp only [hm, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · simp only [hi, ↓reduceDIte, ↓reduceIte]
-    · simp only [hi, ↓reduceDIte, ↓reduceIte, Int.zero_mul]
+    · simp only [hi, ↓reduceDIte]
+    · simp only [hi, ↓reduceDIte]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
 theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
@@ -194,8 +194,8 @@ theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
   by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
   · simp only [hm, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · simp only [hi, ↓reduceDIte, ↓reduceIte]
-    · simp only [hi, ↓reduceDIte, ↓reduceIte, Int.zero_mul]
+    · simp only [hi, ↓reduceDIte]
+    · simp only [hi, ↓reduceDIte]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
 end CliffordOdd.Z4Transition
