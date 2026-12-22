@@ -179,31 +179,17 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
   dsimp only [compressedR]
   rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-  · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx]
+  · rw [dite_eq_left hm]
+    dsimp only [compressedL, monomialShift]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · have hi' : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) = embedWork i := by
-        rw [← xorIdx_assoc]; exact hi
-      rw [ite_eq_left hi', ite_eq_left ⟨hm, hi⟩]
-    · have hi' : ¬ (xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) = embedWork i) := by
-        rw [← xorIdx_assoc]; exact hi
+    · have hi' : xorIdx (genIdx a) (embedWork (maskToWorkIdx hm)) = embedWork i := by
+        rw [embedWork_maskToWorkIdx hm, ← xorIdx_assoc]
+        exact hi
+      rw [ite_eq_left hi', ite_eq_left ⟨hm, hi⟩, embedWork_maskToWorkIdx hm]
+    · have hi' : ¬ (xorIdx (genIdx a) (embedWork (maskToWorkIdx hm)) = embedWork i) := by
+        rw [embedWork_maskToWorkIdx hm, ← xorIdx_assoc]
+        exact hi
       rw [ite_eq_right hi', ite_eq_right (fun h => hi h.2), Int.zero_mul]
-  · simp only [hm, ↓reduceDIte]
-    rw [ite_eq_right (fun h => hm h.1)]
-
-theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
-    matMul (compressedR F b) (compressedL F a) i j =
-      if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
-         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
-        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
-      else 0 := by
-  dsimp only [compressedL]
-  rw [matMul_monomial_right]
-  by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-  · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx]
-    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · rw [ite_eq_left hi, ite_eq_left ⟨hm, hi⟩]
-    · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), Int.zero_mul]
-  · simp only [hm, ↓reduceDIte]
-    rw [ite_eq_right (fun h => hm h.1)]
+  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
 end CliffordOdd.Z4Transition
