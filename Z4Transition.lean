@@ -521,4 +521,97 @@ theorem cubic_C1_entries (n : Nat) (hn : 4 ≤ n) :
     rw [matComm_LR_interior_entry hF e0 e2 j i hL hR, ite_eq_left hji, hval, hcob]
     decide
 
+/-!
+### Часть 4 (Шаг 2а): Одноточечная свёртка и граничные элементы `C₁(0,3) = -1`, `C₁(3,0) = 1`
+-/
+
+theorem foldl_single_work {m : Nat} (f : Fin m → Int) (k₀ : Fin m)
+    (hz : ∀ k : Fin m, k ≠ k₀ → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = f k₀ := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : k₀.val < lim then f k₀ else 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [dite_eq_right (Nat.not_lt_zero k₀.val)]; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hlast : d = k₀.val
+      · have hk : (⟨d, hl⟩ : Fin m) = k₀ := Fin.ext hlast
+        have hlt1 : ¬ (k₀.val < d) := by rw [← hlast]; exact Nat.lt_irrefl d
+        have hlt2 : k₀.val < d + 1 := by rw [← hlast]; exact Nat.lt_succ_self d
+        rw [dite_eq_right hlt1, dite_eq_left hlt2, Int.zero_add, hk]
+      · have hne : (⟨d, hl⟩ : Fin m) ≠ k₀ := fun h => hlast (congrArg Fin.val h)
+        rw [hz ⟨d, hl⟩ hne, Int.add_zero]
+        by_cases hp : k₀.val < d
+        · rw [dite_eq_left hp, dite_eq_left (Nat.lt_succ_of_lt hp)]
+        · rw [dite_eq_right hp, dite_eq_right (by omega : ¬ (k₀.val < d + 1))]
+  have hres := gen m (Nat.le_refl m)
+  rw [dite_eq_left k₀.isLt] at hres
+  exact hres
+
+theorem cubic_C1_aux_entries (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    let C1 := matComm (compressedL (cubicCochain e0 e1 e2) e0)
+                      (compressedR (cubicCochain e0 e1 e2) e2)
+    let r0 : WorkIdx n := ⟨0, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    let k : WorkIdx n := ⟨3, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    C1 r0 k = -1 ∧ C1 k r0 = 1 := by
+  intro e0 e1 e2 C1 r0 k
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  refine ⟨?_, ?_⟩
+  · dsimp only [C1]
+    rw [matComm_LR_entry (cubicCochain e0 e1 e2) e0 e2 r0 k]
+    have h1 : xorIdx (xorIdx (genIdx e0) (embedWork k)) (genIdx e2) = embedWork r0 := by
+      apply Fin.ext; change (2 ^ 0 ^^^ (3 + 1)) ^^^ 2 ^ 2 = 0 + 1; decide
+    have hR0 : ¬ (inWorkMask (xorIdx (embedWork k) (genIdx e2)) = true) := by
+      have hv : (xorIdx (embedWork k) (genIdx e2)).val = 0 := by
+        change (3 + 1) ^^^ 2 ^ 2 = 0; decide
+      dsimp only [inWorkMask]; rw [hv]; decide
+    have hL0 : inWorkMask (xorIdx (genIdx e0) (embedWork k)) = true := by
+      have hv : (xorIdx (genIdx e0) (embedWork k)).val = 5 := by
+        change 2 ^ 0 ^^^ (3 + 1) = 5; decide
+      dsimp only [inWorkMask]; rw [hv]; exact decide_eq_true (by omega)
+    have hp0 :
+        cubicCochain e0 e1 e2 (xorIdx (genIdx e0) (embedWork k)) (genIdx e2) *
+        cubicCochain e0 e1 e2 (genIdx e0) (embedWork k) = 1 := by
+      change
+        (if (((2 ^ 0 ^^^ (3 + 1)) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+            ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
+        (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((3 + 1) >>> 1) &&& 1) = 1 ∧
+            (((3 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
+      decide
+    rw [ite_eq_left h1, ite_eq_right hR0, ite_eq_left hL0, Int.zero_mul, Int.one_mul, hp0]
+    decide
+  · dsimp only [C1]
+    rw [matComm_LR_entry (cubicCochain e0 e1 e2) e0 e2 k r0]
+    have h1 : xorIdx (xorIdx (genIdx e0) (embedWork r0)) (genIdx e2) = embedWork k := by
+      apply Fin.ext; change (2 ^ 0 ^^^ (0 + 1)) ^^^ 2 ^ 2 = 3 + 1; decide
+    have hR0 : inWorkMask (xorIdx (embedWork r0) (genIdx e2)) = true := by
+      have hv : (xorIdx (embedWork r0) (genIdx e2)).val = 5 := by
+        change (0 + 1) ^^^ 2 ^ 2 = 5; decide
+      dsimp only [inWorkMask]; rw [hv]; exact decide_eq_true (by omega)
+    have hL0 : ¬ (inWorkMask (xorIdx (genIdx e0) (embedWork r0)) = true) := by
+      have hv : (xorIdx (genIdx e0) (embedWork r0)).val = 0 := by
+        change 2 ^ 0 ^^^ (0 + 1) = 0; decide
+      dsimp only [inWorkMask]; rw [hv]; decide
+    have hu0 :
+        cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork r0) (genIdx e2)) *
+        cubicCochain e0 e1 e2 (embedWork r0) (genIdx e2) = 1 := by
+      change
+        (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((0 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+            (((0 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+        (if (((0 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+            ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
+      decide
+    rw [ite_eq_left h1, ite_eq_left hR0, ite_eq_right hL0, Int.one_mul, Int.zero_mul, hu0]
+    decide
+
 end CliffordOdd.Z4Transition
+
