@@ -168,4 +168,123 @@ theorem matMul_elemE_right {m : Nat} (A : Mat m) (u v : Fin m) (i j : Fin m) :
     apply foldl_zero; intro k
     rw [ite_eq_right (fun h => hjv h.2), Int.mul_zero]
 
+/-! ### Часть 2 (Блок 2а): Скалярная линейность коммутатора и картановская диагональ -/
+
+theorem matMul_smul_left {m : Nat} (c : Int) (A B : Mat m) :
+    matMul (matSmul c A) B = matSmul c (matMul A B) := by
+  funext i j
+  dsimp only [matMul, matSmul]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (c * A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [Int.mul_zero]; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_add, Int.mul_assoc]
+  exact gen m (Nat.le_refl m)
+
+theorem matComm_smul_left {m : Nat} (c : Int) (A B : Mat m) :
+    matComm (matSmul c A) B = matSmul c (matComm A B) := by
+  have hR : matMul B (matSmul c A) = matSmul c (matMul B A) := by
+    funext i j
+    dsimp only [matMul, matSmul]
+    have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            (c * A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+        c * Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+      intro lim; induction lim with
+      | zero => intro _; rw [Int.mul_zero]; rfl
+      | succ d ih =>
+        intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
+        have hswap : B i ⟨d, hl⟩ * (c * A ⟨d, hl⟩ j) = c * (B i ⟨d, hl⟩ * A ⟨d, hl⟩ j) := by
+          ac_rfl
+        rw [hswap]
+    exact gen m (Nat.le_refl m)
+  funext i j
+  dsimp only [matComm]
+  rw [matMul_smul_left, hR]
+  dsimp only [matSub, matSmul]
+  rw [Int.mul_sub]
+
+private theorem ite_and_eq_zero {p q : Prop} [Decidable p] [Decidable q] (h : ¬ p ∨ ¬ q) :
+    (if p ∧ q then (1 : Int) else 0) = 0 := by
+  apply ite_eq_right
+  intro hpq
+  rcases h with hnp | hnq
+  · exact hnp hpq.1
+  · exact hnq hpq.2
+
+private theorem ite_and_eq_one {p q : Prop} [Decidable p] [Decidable q] (hp : p) (hq : q) :
+    (if p ∧ q then (1 : Int) else 0) = 1 :=
+  ite_eq_left ⟨hp, hq⟩
+
+/-- **Лемма 1 (Картановская диагональ):** `[S_{u,v}, A_{u,v}] = 2 H_{u,v}` при `u ≠ v`. -/
+theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matComm (elemSym u v) (elemSkew u v) = matSmul 2 (elemCartan u v) := by
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
+      matMul_sub_left, matMul_add_right, matMul_add_right]
+  funext i j
+  dsimp only [matAdd, matSub, matSmul, elemCartan]
+  rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_left, matMul_elemE_left,
+      matMul_elemE_right, matMul_elemE_right, matMul_elemE_right, matMul_elemE_right]
+  dsimp only [elemE]
+  have hvu : v ≠ u := Ne.symm huv
+  by_cases hiu : i = u
+  · subst hiu
+    rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_one rfl rfl, ite_and_eq_zero (Or.inl huv)]
+    by_cases hju : j = u
+    · subst hju
+      rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_zero (Or.inr hvu),
+          ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inr hvu)]
+      decide
+    · by_cases hjv : j = v
+      · subst hjv
+        rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inr huv),
+            ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv), ite_and_eq_one rfl rfl]
+        decide
+      · rw [ite_eq_right hju, ite_eq_right hjv, ite_and_eq_zero (Or.inr hjv),
+            ite_and_eq_zero (Or.inr hju), ite_and_eq_zero (Or.inl huv), ite_and_eq_zero (Or.inl huv)]
+        decide
+  · by_cases hiv : i = v
+    · subst hiv
+      rw [ite_eq_right hiu, ite_eq_left rfl, ite_and_eq_zero (Or.inl hvu), ite_and_eq_one rfl rfl]
+      by_cases hju : j = u
+      · subst hju
+        rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_one rfl rfl,
+            ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inr hvu)]
+        decide
+      · by_cases hjv : j = v
+        · subst hjv
+          rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inl hvu),
+              ite_and_eq_zero (Or.inr hvu), ite_and_eq_zero (Or.inr hvu),
+              ite_and_eq_one rfl rfl, ite_and_eq_one rfl rfl]
+          decide
+        · rw [ite_eq_right hju, ite_eq_right hjv, ite_and_eq_zero (Or.inr hjv),
+              ite_and_eq_zero (Or.inr hju), ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inl hvu)]
+          decide
+    · rw [ite_eq_right hiu, ite_eq_right hiv, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
+      by_cases hju : j = u
+      · subst hju
+        rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_zero (Or.inl hiv), ite_and_eq_zero (Or.inl hiu)]
+        decide
+      · by_cases hjv : j = v
+        · subst hjv
+          rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
+          decide
+        · rw [ite_eq_right hju, ite_eq_right hjv]
+          decide
+
 end CliffordOdd.SlGeneration
+
