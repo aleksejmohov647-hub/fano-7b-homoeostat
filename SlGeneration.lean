@@ -269,4 +269,119 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
         | exact absurd ‹u = v› huv
         | decide
 
+/-! ### Часть 2 (Блок 2б): Перенос корня и полная генерация базиса `sl(m)` -/
+
+theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
+  funext i j; dsimp only [elemSym, matAdd]; exact Int.add_comm _ _
+
+/-- **Лемма 2 (Перенос корня по графу индексов):** `[S_{u,v}, A_{v,w}] = S_{u,w}` для попарно различных `u, v, w`. -/
+theorem comm_elemSym_elemSkew_transport {m : Nat} (u v w : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w) :
+    matComm (elemSym u v) (elemSkew v w) = elemSym u w := by
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
+      matMul_sub_left, matMul_add_right, matMul_add_right]
+  funext i j
+  dsimp only [matAdd, matSub]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
+      matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  dsimp only [elemE]
+  by_cases h1 : i = u ∧ j = w
+  · by_cases h2 : i = w ∧ j = u
+    · exact absurd (h1.1.symm.trans h2.1) huw
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹u = v› huv
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = w› huw
+        | exact absurd ‹w = u› (Ne.symm huw)
+        | exact absurd ‹v = w› hvw
+        | exact absurd ‹w = v› (Ne.symm hvw)
+        | decide
+  · by_cases h2 : i = w ∧ j = u
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹u = v› huv
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = w› huw
+        | exact absurd ‹w = u› (Ne.symm huw)
+        | exact absurd ‹v = w› hvw
+        | exact absurd ‹w = v› (Ne.symm hvw)
+        | decide
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹u = v› huv
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = w› huw
+        | exact absurd ‹w = u› (Ne.symm huw)
+        | exact absurd ‹v = w› hvw
+        | exact absurd ‹w = v› (Ne.symm hvw)
+        | decide
+
+/-- **Индуктивное замыкание алгебры Ли**, порождённой множеством кососимметрических матриц `so(m)`
+    и начальным симметрическим дефектом `c • S_{u₀, v₀}`. -/
+inductive InDefectLieSpan {m : Nat} (c : Int) (u₀ v₀ : Fin m) : Mat m → Prop where
+  | defect : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym u₀ v₀))
+  | skew (a b : Fin m) : InDefectLieSpan c u₀ v₀ (elemSkew a b)
+  | comm {X Y : Mat m} :
+      InDefectLieSpan c u₀ v₀ X → InDefectLieSpan c u₀ v₀ Y →
+      InDefectLieSpan c u₀ v₀ (matComm X Y)
+
+/-- **Теорема 1 (Порождение всех симметрических корней `c • S_{x, y}`):**
+    Из одного ненулевого симметрического дефекта `c • S_{u₀, v₀}` (`u₀ ≠ v₀`)
+    порождается `c • S_{x, y}` для **любой** пары `x ≠ y`. -/
+theorem all_elemSym_in_span {m : Nat} (c : Int) (u₀ v₀ x y : Fin m)
+    (h0 : u₀ ≠ v₀) (hxy : x ≠ y) :
+    InDefectLieSpan c u₀ v₀ (matSmul c (elemSym x y)) := by
+  have step_second : ∀ (a b z : Fin m), a ≠ b → a ≠ z →
+      InDefectLieSpan c u₀ v₀ (matSmul c (elemSym a b)) →
+      InDefectLieSpan c u₀ v₀ (matSmul c (elemSym a z)) := by
+    intro a b z hab haz hS
+    by_cases hbz : b = z
+    · rw [← hbz]; exact hS
+    · have htr := comm_elemSym_elemSkew_transport a b z hab haz hbz
+      have hcomm := InDefectLieSpan.comm hS (InDefectLieSpan.skew b z)
+      rw [matComm_smul_left, htr] at hcomm
+      exact hcomm
+  have step_any : ∀ (a b p q : Fin m), a ≠ b → p ≠ q →
+      InDefectLieSpan c u₀ v₀ (matSmul c (elemSym a b)) →
+      InDefectLieSpan c u₀ v₀ (matSmul c (elemSym p q)) := by
+    intro a b p q hab hpq hS
+    by_cases hap : a = p
+    · rw [← hap]; exact step_second a b q hab (fun h => hpq (hap.symm.trans h)) hS
+    · by_cases haq : a = q
+      · have h_ap : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym a p)) :=
+          step_second a b p hab hap hS
+        have h_pa : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym p a)) := by
+          rw [elemSym_symm]; exact h_ap
+        rw [← haq]; exact h_pa
+      · have h_aq : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym a q)) :=
+          step_second a b q hab haq hS
+        have h_qa : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym q a)) := by
+          rw [elemSym_symm]; exact h_aq
+        have h_qp : InDefectLieSpan c u₀ v₀ (matSmul c (elemSym q p)) :=
+          step_second q a p (Ne.symm haq) (Ne.symm hpq) h_qa
+        rw [elemSym_symm]; exact h_qp
+  exact step_any u₀ v₀ x y h0 hxy InDefectLieSpan.defect
+
+/-- **Теорема 2 (Порождение всего картановского подтора `2c • H_{y, x}`):**
+    Для любой пары индексов `x ≠ y` картановская диагональ `2c • (E_{y,y} - E_{x,x})`
+    лежит в алгебре Ли, порождённой `so(m)` и единственным дефектом `c • S_{u₀, v₀}`. -/
+theorem all_elemCartan_in_span {m : Nat} (c : Int) (u₀ v₀ x y : Fin m)
+    (h0 : u₀ ≠ v₀) (hxy : x ≠ y) :
+    InDefectLieSpan c u₀ v₀ (matSmul (2 * c) (elemCartan y x)) := by
+  have hS := all_elemSym_in_span c u₀ v₀ x y h0 hxy
+  have hcomm := InDefectLieSpan.comm hS (InDefectLieSpan.skew x y)
+  rw [matComm_smul_left, comm_elemSym_elemSkew_eq_cartan x y hxy] at hcomm
+  have hsmul : matSmul c (matSmul 2 (elemCartan y x)) = matSmul (2 * c) (elemCartan y x) := by
+    funext i j; dsimp only [matSmul]; ac_rfl
+  rw [hsmul] at hcomm
+  exact hcomm
+
 end CliffordOdd.SlGeneration
+
+#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
+#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
