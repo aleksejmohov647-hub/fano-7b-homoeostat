@@ -218,8 +218,6 @@ theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
       rw [ite_eq_right hi', ite_eq_right (fun h => hi h.2), Int.zero_mul]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
-end CliffordOdd.Z4Transition
-
 /-!
 ### Часть 2 (Блок 2.2б-1): Глобальная формула коммутатора `[L_a, R_b]`
 -/
