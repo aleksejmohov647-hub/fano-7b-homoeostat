@@ -334,14 +334,9 @@ def cubicCochain (n : Nat) : SignCochain n := fun x y =>
   if (x.val % 2) * ((y.val / 2) % 2) * (((x.val / 4) % 2 + (y.val / 4) % 2) % 2) = 1 then -1 else 1
 
 theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
-  refine ⟨fun x y => ?_, fun x => ⟨?_, ?_⟩⟩
+  refine ⟨fun x y => ?_, fun x => ?_⟩
   · unfold cubicCochain; split <;> simp
-  · unfold cubicCochain; split
-    · next h => exfalso; change (0 % 2) * _ * _ = 1 at h; omega
-    · rfl
-  · unfold cubicCochain; split
-    · next h => exfalso; change _ * ((0 / 2) % 2) * _ = 1 at h; omega
-    · rfl
+  · unfold cubicCochain; constructor <;> (split <;> simp_all)
 
 /-- Канонические базисные оси `e₀` и `e₂` в `𝔽₂ⁿ` при `n ≥ 4`. -/
 def axis0 {n : Nat} (hn : 4 ≤ n) : Fin n :=
