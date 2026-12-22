@@ -380,7 +380,6 @@ theorem all_elemCartan_in_span {m : Nat} (c : Int) (u₀ v₀ x y : Fin m)
     funext i j; dsimp only [matSmul]; ac_rfl
   rw [hsmul] at hcomm
   exact hcomm
-
 /-! ### Часть 3: Выделение чистого корня `S_{u,v}` из разреженной матрицы `M` скобками Ли -/
 
 /-- Универсальный коммутатор базисной единицы `E_{a,b}` с кососимметрическим генератором `A_{c,d}`. -/
@@ -411,7 +410,7 @@ private theorem matComm_add_left {m : Nat} (A B C : Mat m) :
 /-- **Лемма 3 (Лиево выделение корня `S_{u,v}`):**
     Если `u, v, w, w'` попарно различны и матрица `M` зануляется на вспомогательных
     пересечениях с `(w, w')`, то четырёхкратный коммутатор с кососимметрическими
-    генераторами `A_{u,w}, A_{w',v}, A_{w,u}, A_{w',v} ∈ so(m)` выделяет чистый
+    генераторами `A_{u,w}, A_{v,w'}, A_{w,u}, A_{w',v} ∈ so(m)` выделяет чистый
     блок `M_{u,v} E_{u,v} + M_{v,u} E_{v,u}` (в частности, при `M_{u,v} = M_{v,u} = c`
     даёт точный симметрический корень `c • S_{u,v}`). -/
 theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
@@ -422,7 +421,7 @@ theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
     (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
     (hM_ww : M w w = 0) (hM_w'w' : M w' w' = 0) :
     let K1 := matComm M (elemSkew u w)
-    let K2 := matComm K1 (elemSkew w' v)
+    let K2 := matComm K1 (elemSkew v w')
     let K3 := matComm K2 (elemSkew w u)
     let K4 := matComm K3 (elemSkew w' v)
     K4 = matAdd (matSmul (M u v) (elemE u v)) (matSmul (M v u) (elemE v u)) := by
@@ -442,28 +441,52 @@ theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
     dsimp only [matAdd, matSub, matSmul, elemE]
     rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
     rw [hK1, hK1, hK1, hK1]
-    by_cases hrw : r = w <;> by_cases hrw' : r = w' <;>
-    by_cases hcw : c = w <;> by_cases hcw' : c = w'
-    all_goals
-      first
-      | exact absurd (hrw.symm.trans hrw') hww'
-      | exact absurd (hcw.symm.trans hcw') hww'
-      | repeat' split
+    by_cases hrw : r = w
+    · subst hrw
+      by_cases hcw' : c = w'
+      · subst hcw'
+        repeat' split
         all_goals first
           | contradiction
-          | exact absurd ‹u = v› huv
-          | exact absurd ‹v = u› (Ne.symm huv)
-          | exact absurd ‹u = w› huw
-          | exact absurd ‹w = u› (Ne.symm huw)
-          | exact absurd ‹v = w› hvw
-          | exact absurd ‹w = v› (Ne.symm hvw)
-          | exact absurd ‹u = w'› huw'
-          | exact absurd ‹w' = u› (Ne.symm huw')
-          | exact absurd ‹v = w'› hvw'
-          | exact absurd ‹w' = v› (Ne.symm hvw')
-          | exact absurd ‹w = w'› hww'
-          | exact absurd ‹w' = w› (Ne.symm hww')
-          | (rw [hM_wv, hM_vw, hM_uw', hM_w'u, hM_ww', hM_w'w, hM_ww, hM_w'w']; decide)
+
+          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
+          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
+          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
+          | omega
+      · repeat' split
+        all_goals first
+          | contradiction
+
+          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
+          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
+          | ((try rw [hM_wv]); (try rw [hM_ww']); (try rw [hM_ww]); omega)
+    · by_cases hrw' : r = w'
+      · subst hrw'
+        by_cases hcw : c = w
+        · subst hcw
+          repeat' split
+          all_goals first
+            | contradiction
+
+            | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
+            | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
+            | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
+            | omega
+        · repeat' split
+          all_goals first
+            | contradiction
+
+            | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
+            | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
+            | ((try rw [hM_w'u]); (try rw [hM_w'w]); (try rw [hM_w'w']); omega)
+      · repeat' split
+        all_goals first
+          | contradiction
+
+          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
+          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
+          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
+          | ((try rw [hM_vw]); (try rw [hM_uw']); omega)
   have hK3 : K3 = matAdd (matSmul (M u v) (elemE u w')) (matSmul (M v u) (elemE w' u)) := by
     dsimp only [K3]
     rw [hK2, matComm_add_left, matComm_smul_left, matComm_smul_left,
@@ -513,3 +536,4 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
 #print axioms CliffordOdd.SlGeneration.extract_root_block_by_comm
+
