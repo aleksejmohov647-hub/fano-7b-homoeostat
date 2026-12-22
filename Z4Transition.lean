@@ -463,47 +463,31 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
   have hF := cubicCochain_valid e0 e1 e2
   have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   have hL_val : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by
-    change 2 ^ 0 ^^^ (5 + 1) = 7; decide
-  have hR_val : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by
-    change (5 + 1) ^^^ 2 ^ 2 = 2; decide
-  have hL : inWorkMask (xorIdx (genIdx e0) (embedWork j)) = true := by
-    dsimp only [inWorkMask]; rw [hL_val]; exact decide_eq_true (by omega)
-  have hR : inWorkMask (xorIdx (embedWork j) (genIdx e2)) = true := by
-    dsimp only [inWorkMask]; rw [hR_val]; exact decide_eq_true (by omega)
-  have hij : xorIdx (xorIdx (genIdx e0) (embedWork j)) (genIdx e2) = embedWork i := by
-    apply Fin.ext; change (2 ^ 0 ^^^ (5 + 1)) ^^^ 2 ^ 2 = 2 + 1; decide
-  have hval :
-      cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork j) (genIdx e2)) *
-      cubicCochain e0 e1 e2 (embedWork j) (genIdx e2) = 1 := by
+    have hL_ji_val : (xorIdx (genIdx e0) (embedWork i)).val = 2 := by
+    change 2 ^ 0 ^^^ (2 + 1) = 2; decide
+  have hR_ji_val : (xorIdx (embedWork i) (genIdx e2)).val = 7 := by
+    change (2 + 1) ^^^ 2 ^ 2 = 7; decide
+  have hL_ji : inWorkMask (xorIdx (genIdx e0) (embedWork i)) = true := by
+    dsimp only [inWorkMask]; rw [hL_ji_val]; exact decide_eq_true (by omega)
+  have hR_ji : inWorkMask (xorIdx (embedWork i) (genIdx e2)) = true := by
+    dsimp only [inWorkMask]; rw [hR_ji_val]; exact decide_eq_true (by omega)
+  have hji : xorIdx (xorIdx (genIdx e0) (embedWork i)) (genIdx e2) = embedWork j := by
+    apply Fin.ext; change (2 ^ 0 ^^^ (2 + 1)) ^^^ 2 ^ 2 = 5 + 1; decide
+  have hcob_ji : coboundary3 (cubicCochain e0 e1 e2) (genIdx e0) (embedWork i) (genIdx e2) = 1 := by
     change
-      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
-          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
-      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
-          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
-    decide
-  have hcob : coboundary3 (cubicCochain e0 e1 e2) (genIdx e0) (embedWork j) (genIdx e2) = -1 := by
-    change
-      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+      (if (((2 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
           ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
-      (if (((2 ^ 0 ^^^ (5 + 1)) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+      (if (((2 ^ 0 ^^^ (2 + 1)) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
           ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
-      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
-          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
-      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) >>> 1) &&& 1) = 1 ∧
-          (((5 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((2 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+          (((2 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((2 + 1) >>> 1) &&& 1) = 1 ∧
+          (((2 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
     decide
-  have hC_ij : C1 i j = 2 := by
-    dsimp only [C1]
-    rw [matComm_LR_interior_entry hF e0 e2 i j hL hR, ite_eq_left hij, hval, hcob]
-    decide
-  have hji : xorIdx (xorIdx (genIdx e0) (embedWork i)) (genIdx e2) ≠ embedWork j := by
-    intro heq
-    have hv := congrArg Fin.val heq
-    change (2 ^ 0 ^^^ (2 + 1)) ^^^ 2 ^ 2 = 5 + 1 at hv
-    exact absurd hv (by decide)
   have hC_ji : C1 j i = 0 := by
     dsimp only [C1]
-    rw [matComm_LR_entry (cubicCochain e0 e1 e2) e0 e2 j i, ite_eq_right hji]
+    rw [matComm_LR_interior_entry hF e0 e2 j i hL_ji hR_ji, ite_eq_left hji, hcob_ji,
+        Int.sub_self, Int.mul_zero]
   have hdef : symDefect C1 i j = 2 := by
     dsimp only [symDefect]
     rw [hC_ij, hC_ji]
