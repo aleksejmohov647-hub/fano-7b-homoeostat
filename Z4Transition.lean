@@ -613,4 +613,128 @@ theorem cubic_C1_aux_entries (n : Nat) (hn : 4 ≤ n) :
     rw [ite_eq_left h1, ite_eq_left hR0, ite_eq_right hL0, Int.one_mul, Int.zero_mul, hu0]
     decide
 
+/-!
+### Часть 4 (Шаг 2б): Выход за пределы `so(W_n)` на втором коммутаторе `C₂ = [[L₀, R₂], L₁]`
+-/
+
+private theorem xor_two_eq_three_imp (x : Nat) (h : 2 ^^^ x = 3) : x = 1 := by
+  have h1 : 2 ^^^ (2 ^^^ x) = 2 ^^^ 3 := congrArg (2 ^^^ ·) h
+  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h1
+  have h23 : (2 : Nat) ^^^ 3 = 1 := by decide
+  rw [h23] at h1
+  exact h1
+
+private theorem xor_two_eq_four_imp (x : Nat) (h : 2 ^^^ x = 4) : x = 6 := by
+  have h1 : 2 ^^^ (2 ^^^ x) = 2 ^^^ 4 := congrArg (2 ^^^ ·) h
+  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h1
+  have h24 : (2 : Nat) ^^^ 4 = 6 := by decide
+  rw [h24] at h1
+  exact h1
+
+theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    let F := cubicCochain e0 e1 e2
+    let C1 := matComm (compressedL F e0) (compressedR F e2)
+    let C2 := matComm C1 (compressedL F e1)
+    let i : WorkIdx n := ⟨2, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    let k : WorkIdx n := ⟨3, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    symDefect C2 i k = 6 ∧ ¬ IsSkewSym C2 := by
+  intro e0 e1 e2 F C1 C2 i k
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  let r0 : WorkIdx n := ⟨0, by dsimp [workDim]; omega⟩
+  have hC1_ij : C1 i j = 2 := (cubic_C1_entries n hn).1
+  have hC1_ji : C1 j i = -2 := (cubic_C1_entries n hn).2
+  have hC1_r0k : C1 r0 k = -1 := (cubic_C1_aux_entries n hn).1
+  have hC1_kr0 : C1 k r0 = 1 := (cubic_C1_aux_entries n hn).2
+  have hC2_ik : C2 i k = 3 := by
+    dsimp only [C2, matComm]
+    have hm1 : matMul C1 (compressedL F e1) i k = 2 := by
+      dsimp only [compressedL]; rw [matMul_monomial_right]
+      have hmk_val : (xorIdx (embedWork k) (genIdx e1)).val = 6 := by
+        change (3 + 1) ^^^ 2 ^ 1 = 6; decide
+      have hmk : inWorkMask (xorIdx (embedWork k) (genIdx e1)) = true := by
+        dsimp only [inWorkMask]; rw [hmk_val]; exact decide_eq_true (by omega)
+      have hidx : maskToWorkIdx hmk = j := by
+        apply Fin.ext
+        have he := congrArg Fin.val (embedWork_maskToWorkIdx hmk)
+        dsimp only [embedWork] at he
+        rw [hmk_val] at he
+        change (maskToWorkIdx hmk).val = 5
+        omega
+      have hFk : F (genIdx e1) (embedWork k) = 1 := by
+        change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((3 + 1) >>> 1) &&& 1) = 1 ∧
+            (((3 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+      rw [dite_eq_left hmk, hidx, hC1_ij, hFk]; decide
+    have hm2 : matMul (compressedL F e1) C1 i k = -1 := by
+      dsimp only [matMul, compressedL, monomialShift]
+      rw [foldl_single_work _ r0]
+      · have hcond : xorIdx (genIdx e1) (embedWork r0) = embedWork i := by
+          apply Fin.ext; change 2 ^ 1 ^^^ (0 + 1) = 2 + 1; decide
+        have hFr0 : F (genIdx e1) (embedWork r0) = 1 := by
+          change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((0 + 1) >>> 1) &&& 1) = 1 ∧
+              (((0 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+        rw [ite_eq_left hcond, hFr0, hC1_r0k]; decide
+      · intro r hr
+        have hne : xorIdx (genIdx e1) (embedWork r) ≠ embedWork i := by
+          intro heq; apply hr; apply Fin.ext
+          have hv := congrArg Fin.val heq
+          change 2 ^^^ (r.val + 1) = 3 at hv
+          have hx := xor_two_eq_three_imp (r.val + 1) hv
+          change r.val = 0
+          omega
+        rw [ite_eq_right hne, Int.zero_mul]
+    rw [hm1, hm2]; decide
+  have hC2_ki : C2 k i = 3 := by
+    dsimp only [C2, matComm]
+    have hm1 : matMul C1 (compressedL F e1) k i = 1 := by
+      dsimp only [compressedL]; rw [matMul_monomial_right]
+      have hmi_val : (xorIdx (embedWork i) (genIdx e1)).val = 1 := by
+        change (2 + 1) ^^^ 2 ^ 1 = 1; decide
+      have hmi : inWorkMask (xorIdx (embedWork i) (genIdx e1)) = true := by
+        dsimp only [inWorkMask]; rw [hmi_val]; exact decide_eq_true (by omega)
+      have hidx : maskToWorkIdx hmi = r0 := by
+        apply Fin.ext
+        have he := congrArg Fin.val (embedWork_maskToWorkIdx hmi)
+        dsimp only [embedWork] at he
+        rw [hmi_val] at he
+        change (maskToWorkIdx hmi).val = 0
+        omega
+      have hFi : F (genIdx e1) (embedWork i) = 1 := by
+        change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((2 + 1) >>> 1) &&& 1) = 1 ∧
+            (((2 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+      rw [dite_eq_left hmi, hidx, hC1_kr0, hFi]; decide
+    have hm2 : matMul (compressedL F e1) C1 k i = -2 := by
+      dsimp only [matMul, compressedL, monomialShift]
+      rw [foldl_single_work _ j]
+      · have hcond : xorIdx (genIdx e1) (embedWork j) = embedWork k := by
+          apply Fin.ext; change 2 ^ 1 ^^^ (5 + 1) = 3 + 1; decide
+        have hFj : F (genIdx e1) (embedWork j) = 1 := by
+          change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((5 + 1) >>> 1) &&& 1) = 1 ∧
+              (((5 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+        rw [ite_eq_left hcond, hFj, hC1_ji]; decide
+      · intro r hr
+        have hne : xorIdx (genIdx e1) (embedWork r) ≠ embedWork k := by
+          intro heq; apply hr; apply Fin.ext
+          have hv := congrArg Fin.val heq
+          change 2 ^^^ (r.val + 1) = 4 at hv
+          have hx := xor_two_eq_four_imp (r.val + 1) hv
+          change r.val = 5
+          omega
+        rw [ite_eq_right hne, Int.zero_mul]
+    rw [hm1, hm2]; decide
+  have hdef : symDefect C2 i k = 6 := by
+    dsimp only [symDefect]; rw [hC2_ik, hC2_ki]; decide
+  refine ⟨hdef, fun hskew => ?_⟩
+  have h0 := hskew i k
+  rw [hdef] at h0
+  exact absurd h0 (by decide)
+
 end CliffordOdd.Z4Transition
+
