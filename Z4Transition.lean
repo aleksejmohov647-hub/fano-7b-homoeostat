@@ -431,6 +431,86 @@ theorem cubicCochain_hasExactTwoScale (n : Nat) (hn : 4 ≤ n) :
   rw [hval, hcob]
   exact Or.inl (by decide)
 
-end CliffordOdd.Z4Transition
+/-!
+### Часть 4 (Блок 4.1): Мост от твиста к симметрическому дефекту (`C₁ ∉ so(W_n)`)
+-/
 
-#print axioms CliffordOdd.Z4Transition.cubicCochain_hasExactTwoScale
+/-- Симметрический дефект матрицы: `symDefect A i j = A_{i,j} + A_{j,i}`. -/
+def symDefect {n : Nat} (A : WorkMat n) (i j : WorkIdx n) : Int :=
+  A i j + A j i
+
+/-- Предикат принадлежности алгебре Ли `so(W_n)` (кососимметричность). -/
+def IsSkewSym {n : Nat} (A : WorkMat n) : Prop :=
+  ∀ i j : WorkIdx n, symDefect A i j = 0
+
+/-- Точный мост между твистом и генерацией `sl(W_n)`:
+    для кубического твиста при всех `n ≥ 4` коммутатор `C₁ = [L₀^{(F)}, R₂^{(F)}]`
+    имеет симметрический дефект `symDefect C₁ 2 5 = 2 ≠ 0` и покидает `so(W_n)`. -/
+theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    let C1 := matComm (compressedL (cubicCochain e0 e1 e2) e0)
+                      (compressedR (cubicCochain e0 e1 e2) e2)
+    let i : WorkIdx n := ⟨2, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    let j : WorkIdx n := ⟨5, by
+      have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+      dsimp [workDim]; omega⟩
+    symDefect C1 i j = 2 ∧ ¬ IsSkewSym C1 := by
+  intro e0 e1 e2 C1 i j
+  have hF := cubicCochain_valid e0 e1 e2
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hL_val : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by
+    change 2 ^ 0 ^^^ (5 + 1) = 7; decide
+  have hR_val : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by
+    change (5 + 1) ^^^ 2 ^ 2 = 2; decide
+  have hL : inWorkMask (xorIdx (genIdx e0) (embedWork j)) = true := by
+    dsimp only [inWorkMask]; rw [hL_val]; exact decide_eq_true (by omega)
+  have hR : inWorkMask (xorIdx (embedWork j) (genIdx e2)) = true := by
+    dsimp only [inWorkMask]; rw [hR_val]; exact decide_eq_true (by omega)
+  have hij : xorIdx (xorIdx (genIdx e0) (embedWork j)) (genIdx e2) = embedWork i := by
+    apply Fin.ext; change (2 ^ 0 ^^^ (5 + 1)) ^^^ 2 ^ 2 = 2 + 1; decide
+  have hval :
+      cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork j) (genIdx e2)) *
+      cubicCochain e0 e1 e2 (embedWork j) (genIdx e2) = 1 := by
+    change
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
+    decide
+  have hcob : coboundary3 (cubicCochain e0 e1 e2) (genIdx e0) (embedWork j) (genIdx e2) = -1 := by
+    change
+      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
+      (if (((2 ^ 0 ^^^ (5 + 1)) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) >>> 1) &&& 1) = 1 ∧
+          (((5 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
+    decide
+  have hC_ij : C1 i j = 2 := by
+    dsimp only [C1]
+    rw [matComm_LR_interior_entry hF e0 e2 i j hL hR, ite_eq_left hij, hval, hcob]
+    decide
+  have hji : xorIdx (xorIdx (genIdx e0) (embedWork i)) (genIdx e2) ≠ embedWork j := by
+    intro heq
+    have hv := congrArg Fin.val heq
+    change (2 ^ 0 ^^^ (2 + 1)) ^^^ 2 ^ 2 = 5 + 1 at hv
+    exact absurd hv (by decide)
+  have hC_ji : C1 j i = 0 := by
+    dsimp only [C1]
+    rw [matComm_LR_entry (cubicCochain e0 e1 e2) e0 e2 j i, ite_eq_right hji]
+  have hdef : symDefect C1 i j = 2 := by
+    dsimp only [symDefect]
+    rw [hC_ij, hC_ji]
+    decide
+  refine ⟨hdef, fun hskew => ?_⟩
+  have h0 := hskew i j
+  rw [hdef] at h0
+  exact absurd h0 (by decide)
+
+end CliffordOdd.Z4Transition
