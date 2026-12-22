@@ -141,11 +141,11 @@ private theorem foldl_single_idx (m : Nat) (f : Fin m → Int) (idx : Nat)
       rw [ih (Nat.le_of_succ_le hl)]
       by_cases hlast : d = idx
       · subst hlast
-        rw [dif_neg (Nat.lt_irrefl d), dif_pos (Nat.lt_succ_self d), Int.zero_add]
+        rw [dite_eq_right (Nat.lt_irrefl d), dite_eq_left (Nat.lt_succ_self d), Int.zero_add]
       · rw [hz ⟨d, hl⟩ hlast, Int.add_zero]
         by_cases hp : idx < d
-        · rw [dif_pos hp, dif_pos (Nat.lt_succ_of_lt hp)]
-        · rw [dif_neg hp, dif_neg (by omega : ¬ (idx < d + 1))]
+        · rw [dite_eq_left hp, dite_eq_left (Nat.lt_succ_of_lt hp)]
+        · rw [dite_eq_right hp, dite_eq_right (by omega : ¬ (idx < d + 1))]
   exact gen m (Nat.le_refl m)
 
 theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
@@ -156,12 +156,15 @@ theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
   by_cases hm : inWorkMask (sh j) = true
   · have hb := (mask_bounds hm).2
     rw [foldl_single_idx (workDim n) (fun k => A i k * (if sh j = embedWork k then wt j else 0)) ((sh j).val - 1)]
-    · rw [dif_pos hb, dif_pos hm, embedWork_maskToWorkIdx hm, ite_eq_left rfl]
+    · rw [dite_eq_left hb]
+      simp only [hm, ↓reduceDIte]
+      change A i (maskToWorkIdx hm) * (if sh j = embedWork (maskToWorkIdx hm) then wt j else 0) = _
+      rw [embedWork_maskToWorkIdx hm, ite_eq_left rfl]
     · intro k hne; rw [ite_eq_right, Int.mul_zero]; intro heq
-      have hk : k = maskToWorkIdx hm := embedWork_inj (heq.symm.trans (embedWork_maskToWorkIdx hm))
-      exact hne (congrArg Fin.val hk)
-  · rw [foldl_all_zero, dif_neg hm]
-    intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
+      exact hne (congrArg Fin.val (embedWork_inj (heq.symm.trans (embedWork_maskToWorkIdx hm).symm)))
+  · rw [foldl_all_zero]
+    · simp only [hm, Bool.false_eq_true, ↓reduceDIte]
+    · intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
 
 end CliffordOdd.Z4Transition
 
