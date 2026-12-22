@@ -200,4 +200,56 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
     · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.1), Int.zero_mul]
   · rw [dite_eq_right hmask, ite_eq_right (fun h => hmask h.2)]
 
+/-- Точная формула произведения `(R_b^{(F)} * L_a^{(F)})_{i, j}` на `W_n`. -/
+theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedR F b) (compressedL F a) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+         inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then
+        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+      else 0 := by
+  unfold compressedL
+  rw [matMul_compressed_right (compressedR F b)
+    (fun col => xorIdx (genIdx a) (embedWork col)) (fun col => F (genIdx a) (embedWork col)) i j]
+  by_cases hmask : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+  · rw [dite_eq_left hmask]
+    have hk_eq : embedWork ⟨(xorIdx (genIdx a) (embedWork j)).val - 1, by
+        dsimp [inWorkMask, workDim] at hmask ⊢; simp only [decide_eq_true_eq] at hmask; omega⟩ =
+        xorIdx (genIdx a) (embedWork j) := by
+      apply Fin.ext; dsimp [embedWork, inWorkMask] at hmask ⊢
+      simp only [decide_eq_true_eq] at hmask; omega
+    dsimp [compressedR]; rw [hk_eq]
+    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+    · rw [ite_eq_left hi, ite_eq_left ⟨hi, hmask⟩]
+    · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.1), Int.zero_mul]
+  · rw [dite_eq_right hmask, ite_eq_right (fun h => hmask h.2)]
+
+/-- Точная формула матричного элемента коммутатора `[L_a^{(F)}, R_b^{(F)}]_{i, j}` на `W_n`. -/
+theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then
+          F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+        else 0) -
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then
+          F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+        else 0)
+      else 0 := by
+  dsimp [matComm]; rw [matMul_LR_entry, matMul_RL_entry]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi]
+    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+    · rw [ite_eq_left ⟨hi, hR⟩, ite_eq_left hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left ⟨hi, hL⟩, ite_eq_left hL]
+      · rw [ite_eq_right (fun h => hL h.2), ite_eq_right hL]
+    · rw [ite_eq_right (fun h => hR h.2), ite_eq_right hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left ⟨hi, hL⟩, ite_eq_left hL]
+      · rw [ite_eq_right (fun h => hL h.2), ite_eq_right hL]
+  · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.1), ite_eq_right (fun h => hi h.1)]; rfl
+
+/-- 3-кограница `(∂F)(x, y, z) = F(y, z) F(x ⊕ y, z) F(x, y ⊕ z) F(x, y)` в `{±1}`. -/
+def coboundary3 {n : Nat} (F : SignCochain n) (x y z : CubeIdx n) : Int :=
+  F y z * F (xorIdx x y) z * F x (xorIdx y z) * F x y
+
 end CliffordOdd.RankJump
