@@ -220,3 +220,37 @@ theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
 
 end CliffordOdd.Z4Transition
 
+/-!
+### Часть 2 (Блок 2.2б-1): Глобальная формула коммутатора `[L_a, R_b]`
+-/
+
+theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then (1 : Int) else 0) *
+          (F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)) -
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then (1 : Int) else 0) *
+          (F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j))
+      else 0 := by
+  dsimp only [SignCochain, matComm] at F ⊢
+  rw [matMul_LR_entry F a b i j, matMul_RL_entry F a b i j]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi]
+    have hterm2 :
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+            xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+          F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+        else 0) =
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then (1 : Int) else 0) *
+          (F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)) := by
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left ⟨hL, hi⟩, ite_eq_left hL, Int.one_mul]
+      · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL, Int.zero_mul]
+    rw [hterm2]
+    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+    · rw [ite_eq_left ⟨hR, hi⟩, ite_eq_left hR, Int.one_mul]
+    · rw [ite_eq_right (fun h => hR h.1), ite_eq_right hR, Int.zero_mul]
+  · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2),
+        Int.sub_self]
+
+end CliffordOdd.Z4Transition
