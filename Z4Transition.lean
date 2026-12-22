@@ -167,7 +167,7 @@ theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
     · intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
 
 /-!
-### Часть 2 (Блок 2.2): Формула коммутатора `[L_a, R_b]`, граничная нечётность и внутренняя факторизация
+### Часть 2 (Блок 2.2а): Формула коммутатора `[L_a, R_b]` и граничная нечётность
 -/
 
 theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
@@ -206,9 +206,15 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
   rw [hLR, hRL]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
   · rw [ite_eq_left hi]
-    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true <;>
-    by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true <;>
-    simp [hi, hR, hL]
+    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+    · rw [ite_eq_left ⟨hR, hi⟩, ite_eq_left hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left ⟨hL, hi⟩, ite_eq_left hL]
+      · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL]
+    · rw [ite_eq_right (fun h => hR h.1), ite_eq_right hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left ⟨hL, hi⟩, ite_eq_left hL]
+      · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL]
   · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2)]; rfl
 
 theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
@@ -225,24 +231,6 @@ theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCocha
   · rw [ite_eq_right (by decide), ite_eq_left rfl, Int.zero_sub]
     rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
   · exact absurd (hL.trans hR.symm) hxor
-
-theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
-    (a b : Fin n) (i j : WorkIdx n)
-    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
-    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
-    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
-    matComm (compressedL F a) (compressedR F b) i j =
-      (F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)) *
-        (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b)) := by
-  rw [matComm_LR_entry F a b i j, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL]
-  set u := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
-  set p := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
-  have hu : u = 1 ∨ u = -1 := pm_mul (hF.1 _ _) (hF.1 _ _)
-  have hcob : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = u * p := by
-    unfold coboundary3; dsimp [u, p]; ac_rfl
-  rw [hcob, Int.mul_sub, Int.mul_one]
-  calc u - u * (u * p) = u - (u * u) * p := by rw [Int.mul_assoc u u p]
-    _ = u - p := by rw [pm_sq_one hu, Int.one_mul]
 
 end CliffordOdd.Z4Transition
 
