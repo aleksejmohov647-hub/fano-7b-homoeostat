@@ -573,7 +573,7 @@ theorem cubic_C1_aux_entries (n : Nat) (hn : 4 ≤ n) :
     have hR0 : ¬ (inWorkMask (xorIdx (embedWork k) (genIdx e2)) = true) := by
       have hv : (xorIdx (embedWork k) (genIdx e2)).val = 0 := by
         change (3 + 1) ^^^ 2 ^ 2 = 0; decide
-      dsimp only [inWorkMask]; rw [hv]; decide
+      dsimp only [inWorkMask]; rw [hv, decide_eq_true_eq]; omega
     have hL0 : inWorkMask (xorIdx (genIdx e0) (embedWork k)) = true := by
       have hv : (xorIdx (genIdx e0) (embedWork k)).val = 5 := by
         change 2 ^ 0 ^^^ (3 + 1) = 5; decide
@@ -600,7 +600,7 @@ theorem cubic_C1_aux_entries (n : Nat) (hn : 4 ≤ n) :
     have hL0 : ¬ (inWorkMask (xorIdx (genIdx e0) (embedWork r0)) = true) := by
       have hv : (xorIdx (genIdx e0) (embedWork r0)).val = 0 := by
         change 2 ^ 0 ^^^ (0 + 1) = 0; decide
-      dsimp only [inWorkMask]; rw [hv]; decide
+      dsimp only [inWorkMask]; rw [hv, decide_eq_true_eq]; omega
     have hu0 :
         cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork r0) (genIdx e2)) *
         cubicCochain e0 e1 e2 (embedWork r0) (genIdx e2) = 1 := by
@@ -614,4 +614,3 @@ theorem cubic_C1_aux_entries (n : Nat) (hn : 4 ≤ n) :
     decide
 
 end CliffordOdd.Z4Transition
-
