@@ -167,8 +167,38 @@ theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
     · intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
 
 /-!
-### Часть 2 (Блок 2.2а): Формула коммутатора `[L_a, R_b]` и граничная нечётность
+### Часть 2 (Блок 2.2а-1): Формула коммутатора `[L_a, R_b]`
 -/
+
+private theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedL F a) (compressedR F b) i j =
+      if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
+         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+      else 0 := by
+  unfold compressedR; rw [matMul_monomial_right]
+  by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+  · simp only [hm]
+    simp only [compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
+    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+    · rw [ite_eq_left hi, ite_eq_left hi]
+    · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
+
+private theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedR F b) (compressedL F a) i j =
+      if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+      else 0 := by
+  unfold compressedL; rw [matMul_monomial_right]
+  by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+  · simp only [hm]
+    simp only [compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
+    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+    · rw [ite_eq_left hi, ite_eq_left hi]
+    · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
 theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
     matComm (compressedL F a) (compressedR F b) i j =
@@ -178,32 +208,7 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
         (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then
           F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j) else 0)
       else 0 := by
-  dsimp [matComm]
-  have hLR : matMul (compressedL F a) (compressedR F b) i j =
-      if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
-         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
-        F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b) else 0 := by
-    unfold compressedR; rw [matMul_monomial_right]
-    by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-    · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
-      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-      · rw [ite_eq_left hi, ite_eq_left hi]
-      · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-    · simp only [hm]
-      rw [ite_eq_right (fun h => hm h.1)]
-  have hRL : matMul (compressedR F b) (compressedL F a) i j =
-      if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
-         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
-        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j) else 0 := by
-    unfold compressedL; rw [matMul_monomial_right]
-    by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-    · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
-      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-      · rw [ite_eq_left hi, ite_eq_left hi]
-      · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-    · simp only [hm]
-      rw [ite_eq_right (fun h => hm h.1)]
-  rw [hLR, hRL]
+  dsimp [matComm]; rw [matMul_LR_entry, matMul_RL_entry]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
   · rw [ite_eq_left hi]
     by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
@@ -217,20 +222,4 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
       · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL]
   · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2)]; rfl
 
-theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
-    (a b : Fin n) (i j : WorkIdx n)
-    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
-    (hxor : inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠ inWorkMask (xorIdx (embedWork j) (genIdx b))) :
-    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 := by
-  rw [matComm_LR_entry F a b i j, ite_eq_left hi]
-  cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
-  cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
-  · exact absurd (hL.trans hR.symm) hxor
-  · rw [ite_eq_left rfl, ite_eq_right (by decide), Int.sub_zero]
-    rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
-  · rw [ite_eq_right (by decide), ite_eq_left rfl, Int.zero_sub]
-    rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
-  · exact absurd (hL.trans hR.symm) hxor
-
 end CliffordOdd.Z4Transition
-
