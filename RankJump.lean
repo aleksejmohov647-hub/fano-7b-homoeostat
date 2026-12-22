@@ -65,7 +65,7 @@ def compressedL {n : Nat} (F : SignCochain n) (a : Fin n) : WorkMat n :=
 def compressedR {n : Nat} (F : SignCochain n) (b : Fin n) : WorkMat n :=
   fun i j => if xorIdx (embedWork j) (genIdx b) = embedWork i then F (embedWork j) (genIdx b) else 0
 
-/-- Калибровочное преобразование сохраняет знаковость и нормировку 2-коцепи (`IsValidCochain`). -/
+ /-- Калибровочное преобразование сохраняет знаковость и нормировку 2-коцепи (`IsValidCochain`). -/
 theorem applyGauge_isValid {n : Nat} {s : SignGauge n} {F : SignCochain n}
     (hs : IsValidGauge s) (hF : IsValidCochain F) :
     IsValidCochain (applyGauge s F) := by
@@ -113,7 +113,8 @@ theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
     | zero => intro _; simp [Fin.foldl]
     | succ d ih =>
       intro hlim
-      rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hlim)]
+      rw [Fin.foldl_succ_last]; simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hlim)]
       by_cases hlast : d + 1 = target
       · subst hlast
         have h1 : ¬ (0 < d + 1 ∧ d + 1 - 1 < d) := by omega
