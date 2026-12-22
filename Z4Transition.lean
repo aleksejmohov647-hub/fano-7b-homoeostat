@@ -363,16 +363,18 @@ theorem cubicCochain_valid {n : Nat} (a b c : Fin n) :
         ((x.val >>> b.val) &&& 1) = 1 ∧ ((x.val >>> c.val) &&& 1) = 1) := by
       intro h
       have h0 : (0 : Nat) >>> a.val = 0 := Nat.zero_shiftRight a.val
-      rw [h0] at h
-      omega
+      have hbit : (((0 : Nat) >>> a.val) &&& 1) = 1 := h.1
+      rw [h0] at hbit
+      exact absurd hbit (by decide)
     rw [ite_eq_right hz]
   · dsimp only [cubicCochain]
     have hz : ¬ (((x.val >>> a.val) &&& 1) = 1 ∧
         (((0 : Nat) >>> b.val) &&& 1) = 1 ∧ (((0 : Nat) >>> c.val) &&& 1) = 1) := by
       intro h
       have h0 : (0 : Nat) >>> b.val = 0 := Nat.zero_shiftRight b.val
-      rw [h0] at h
-      omega
+      have hbit : (((0 : Nat) >>> b.val) &&& 1) = 1 := h.2.1
+      rw [h0] at hbit
+      exact absurd hbit (by decide)
     rw [ite_eq_right hz]
 
 /-- Конструктивное доказательство `HasExactTwoScale` для `cubicCochain ⟨0, _⟩ ⟨1, _⟩ ⟨2, _⟩`
@@ -408,12 +410,12 @@ theorem cubicCochain_hasExactTwoScale (n : Nat) (hn : 4 ≤ n) :
   rw [matComm_LR_interior_entry hF e0 e2 i j hL hR, ite_eq_left hi]
   have hval :
       cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork j) (genIdx e2)) *
-      cubicCochain e0 e1 e2 (embedWork j) (genIdx e2) = -1 := by
+      cubicCochain e0 e1 e2 (embedWork j) (genIdx e2) = 1 := by
     change
       (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
           (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
       (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
-          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1
     decide
   have hcob : coboundary3 (cubicCochain e0 e1 e2) (genIdx e0) (embedWork j) (genIdx e2) = -1 := by
     change
@@ -427,9 +429,8 @@ theorem cubicCochain_hasExactTwoScale (n : Nat) (hn : 4 ≤ n) :
           (((5 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
     decide
   rw [hval, hcob]
-  exact Or.inr (by decide)
+  exact Or.inl (by decide)
 
 end CliffordOdd.Z4Transition
 
 #print axioms CliffordOdd.Z4Transition.cubicCochain_hasExactTwoScale
-
