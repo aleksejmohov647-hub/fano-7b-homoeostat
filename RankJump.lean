@@ -256,13 +256,19 @@ def coboundary3 {n : Nat} (F : SignCochain n) (x y z : CubeIdx n) : Int :=
 def IsSkewMat {ι : Type} (M : ι → ι → Int) : Prop :=
   ∀ i j, M j i = -M i j
 
+/-- Вспомогательная лемма: сокращение знаков при калибровке произведения двух элементов коцепи. -/
+private theorem gauge_prod_cancel (s1 s2 s3 s4 s5 f1 f2 : Int)
+    (h1 : s1 = 1 ∨ s1 = -1) (h2 : s2 = 1 ∨ s2 = -1) (h3 : s3 = 1 ∨ s3 = -1)
+    (h4 : s4 = 1 ∨ s4 = -1) (h5 : s5 = 1 ∨ s5 = -1) :
+    (s1 * s3 * s5 * f1) * (s2 * s4 * s3 * f2) = s5 * s2 * (f1 * f2) := by
+  rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> rcases h3 with rfl | rfl <;>
+  rcases h4 with rfl | rfl <;> rcases h5 with rfl | rfl <;> omega
+
 /-- Калибровочное сопряжение элемента коммутатора `[L_a^{(F^s)}, R_b^{(F^s)}]_{i, j}`. -/
 theorem matComm_LR_applyGauge {n : Nat} (s : SignGauge n) (hs : IsValidGauge s)
     (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
     matComm (compressedL (applyGauge s F) a) (compressedR (applyGauge s F) b) i j =
       s (embedWork i) * s (embedWork j) * matComm (compressedL F a) (compressedR F b) i j := by
-  have hsq : ∀ u : CubeIdx n, s u * s u = 1 := fun u => by
-    rcases hs.1 u with h | h <;> simp [h]
   rw [matComm_LR_entry (applyGauge s F), matComm_LR_entry F]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
   · rw [ite_eq_left hi, ite_eq_left hi, ← hi]
@@ -270,11 +276,26 @@ theorem matComm_LR_applyGauge {n : Nat} (s : SignGauge n) (hs : IsValidGauge s)
         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) := by
       apply Fin.ext; dsimp [xorIdx]; exact (Nat.xor_assoc _ _ _).symm
     dsimp [applyGauge]; rw [hassoc]
-    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true <;>
-    by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true <;>
-    simp only [hR, hL, ite_true, ite_false, Int.sub_zero, Int.zero_sub, Int.sub_self,
-      Int.mul_zero, Int.mul_neg, Int.mul_sub, Int.mul_assoc, Int.mul_left_comm,
-      Int.mul_comm, hsq, Int.mul_one, Int.one_mul]
+    have ht1 := gauge_prod_cancel (s (genIdx a)) (s (embedWork j))
+      (s (xorIdx (embedWork j) (genIdx b))) (s (genIdx b))
+      (s (xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b)))
+      (F (genIdx a) (xorIdx (embedWork j) (genIdx b))) (F (embedWork j) (genIdx b))
+      (hs.1 _) (hs.1 _) (hs.1 _) (hs.1 _) (hs.1 _)
+    have ht2 := gauge_prod_cancel (s (xorIdx (genIdx a) (embedWork j))) (s (genIdx a))
+      (s (genIdx b)) (s (embedWork j))
+      (s (xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b)))
+      (F (xorIdx (genIdx a) (embedWork j)) (genIdx b)) (F (genIdx a) (embedWork j))
+      (hs.1 _) (hs.1 _) (hs.1 _) (hs.1 _) (hs.1 _)
+    rw [ht1, ht2]
+    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+    · rw [ite_eq_left hR, ite_eq_left hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left hL, ite_eq_left hL]; exact (Int.mul_sub _ _ _).symm
+      · rw [ite_eq_right hL, ite_eq_right hL, Int.sub_zero, Int.sub_zero]
+    · rw [ite_eq_right hR, ite_eq_right hR]
+      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+      · rw [ite_eq_left hL, ite_eq_left hL]; simp only [Int.zero_sub, Int.mul_neg]
+      · rw [ite_eq_right hL, ite_eq_right hL, Int.sub_self, Int.mul_zero]
   · rw [ite_eq_right hi, ite_eq_right hi, Int.mul_zero]
 
 /-- Выход сжатого коммутатора за пределы `so(W_n)` при асимметричном дефекте `±2`. -/
@@ -303,12 +324,12 @@ def cubicCochain (n : Nat) : SignCochain n := fun x y =>
   if (x.val % 2) * ((y.val / 2) % 2) * (((x.val / 4) % 2 + (y.val / 4) % 2) % 2) = 1 then -1 else 1
 
 theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
-  refine ⟨fun x y => ?_, fun x => ?_⟩
+  refine ⟨fun x y => ?_, fun x => ⟨?_, ?_⟩⟩
   · dsimp [cubicCochain]; split <;> simp
-  · dsimp [cubicCochain]; simp
+  · dsimp [cubicCochain]; rw [ite_eq_right]; omega
+  · dsimp [cubicCochain]; rw [ite_eq_right]; omega
 
-/-- Конструктивный симметрийный пробой `so(2^n - 2)` на кубическом твисте для всех `n ≥ 4`
-    (включая его неустранимость любой знаковой калибровкой `s`). -/
+/-- Конструктивный симметрийный пробой `so(2^n - 2)` на кубическом твисте для всех `n ≥ 4`. -/
 theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     (s : SignGauge n) (hs : IsValidGauge s) :
     let e0 : Fin n := ⟨0, by omega⟩
@@ -338,4 +359,5 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     (by rw [matComm_LR_entry, ite_eq_right hji_ne])
 
 end CliffordOdd.RankJump
+
 
