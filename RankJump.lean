@@ -347,16 +347,18 @@ def axis2 {n : Nat} (hn : 4 ≤ n) : Fin n :=
 
 /-- Конструктивный симметрийный пробой `so(2^n - 2)` на кубическом твисте для всех `n ≥ 4`
     (неустранимый любой знаковой калибровкой `s`). -/
+ private theorem two_pow_ge_16 (n : Nat) (hn : 4 ≤ n) : 16 ≤ 2 ^ n := by
+  induction hn with
+  | refl => decide
+  | step _ ih => exact Nat.le_trans ih (Nat.le_mul_of_pos_right _ (by decide : 0 < 2))
+
 theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     (s : SignGauge n) (hs : IsValidGauge s) :
     ¬ IsSkewMat (matComm
       (compressedL (applyGauge s (cubicCochain n)) (axis0 hn))
       (compressedR (applyGauge s (cubicCochain n)) (axis2 hn))) := by
-  have hpow : 16 ≤ 2 ^ n := by
-    induction hn with
-    | refl => decide
-    | step _ ih => exact Nat.le_trans (ih s hs) (Nat.le_mul_of_pos_right _ (by decide : 0 < 2))
- 
+  have hpow : 16 ≤ 2 ^ n := two_pow_ge_16 n hn
+
   let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
   let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
   have hi : xorIdx (xorIdx (genIdx (axis0 hn)) (embedWork j)) (genIdx (axis2 hn)) = embedWork i := by
