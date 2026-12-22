@@ -166,5 +166,73 @@ theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
     · simp only [hm, Bool.false_eq_true, ↓reduceDIte]
     · intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
 
+/-!
+### Часть 2 (Блок 2.2): Формула коммутатора `[L_a, R_b]`, граничная нечётность и внутренняя факторизация
+-/
+
+theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then
+          F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b) else 0) -
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then
+          F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j) else 0)
+      else 0 := by
+  dsimp [matComm]
+  have hLR : matMul (compressedL F a) (compressedR F b) i j =
+      if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
+         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b) else 0 := by
+    unfold compressedR; rw [matMul_monomial_right]
+    by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+    · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
+    · simp [hm]
+  have hRL : matMul (compressedR F b) (compressedL F a) i j =
+      if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+         xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j) else 0 := by
+    unfold compressedL; rw [matMul_monomial_right]
+    by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+    · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
+    · simp [hm]
+  rw [hLR, hRL]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · simp only [hi, and_true, ↓reduceIte]
+  · simp only [hi, and_false, ↓reduceIte, Int.sub_self]
+
+theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
+    (a b : Fin n) (i j : WorkIdx n)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
+    (hxor : inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠ inWorkMask (xorIdx (embedWork j) (genIdx b))) :
+    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 := by
+  rw [matComm_LR_entry F a b i j, if_pos hi]
+  cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+  cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+  · exact absurd (hL.trans hR.symm) hxor
+  · rw [if_pos rfl, if_neg (by decide), Int.sub_zero]
+    rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
+  · rw [if_neg (by decide), if_pos rfl, Int.zero_sub]
+    rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
+  · exact absurd (hL.trans hR.symm) hxor
+
+theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
+    (a b : Fin n) (i j : WorkIdx n)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      (F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)) *
+        (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b)) := by
+  rw [matComm_LR_entry F a b i j, if_pos hi, if_pos hR, if_pos hL]
+  set u := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+  set p := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+  have hu : u = 1 ∨ u = -1 := pm_mul (hF.1 _ _) (hF.1 _ _)
+  have hcob : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = u * p := by
+    unfold coboundary3; dsimp [u, p]; ac_rfl
+  rw [hcob, Int.mul_sub, Int.mul_one]
+  calc u - u * (u * p) = u - (u * u) * p := by rw [Int.mul_assoc u u p]
+    _ = u - p := by rw [pm_sq_one hu, Int.one_mul]
+
 end CliffordOdd.Z4Transition
+
 
