@@ -182,7 +182,7 @@ theorem matMul_smul_left {m : Nat} (c : Int) (A B : Mat m) :
         acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
           B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
     intro lim; induction lim with
-    | zero => intro _; rw [Int.mul_zero]; rfl
+    | zero => intro _; dsimp only [Fin.foldl]; rw [Int.mul_zero]
     | succ d ih =>
       intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
       dsimp only [Fin.val_castSucc, Fin.val_last]
@@ -202,7 +202,7 @@ theorem matComm_smul_left {m : Nat} (c : Int) (A B : Mat m) :
           acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
             A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
       intro lim; induction lim with
-      | zero => intro _; rw [Int.mul_zero]; rfl
+      | zero => intro _; dsimp only [Fin.foldl]; rw [Int.mul_zero]
       | succ d ih =>
         intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
         dsimp only [Fin.val_castSucc, Fin.val_last]
@@ -237,8 +237,7 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
       matMul_sub_left, matMul_add_right, matMul_add_right]
   funext i j
   dsimp only [matAdd, matSub, matSmul, elemCartan]
-  rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_left, matMul_elemE_left,
-      matMul_elemE_right, matMul_elemE_right, matMul_elemE_right, matMul_elemE_right]
+  rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_left, matMul_elemE_left]
   dsimp only [elemE]
   have hvu : v ≠ u := Ne.symm huv
   by_cases hiu : i = u
