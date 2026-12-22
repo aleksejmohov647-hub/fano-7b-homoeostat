@@ -243,8 +243,9 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
       matMul_sub_left, matMul_add_right, matMul_add_right]
   funext i j
   dsimp only [matAdd, matSub, matSmul, elemCartan]
-  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
-      matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
+      matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+
   dsimp only [elemE]
   by_cases h1 : i = u ∧ j = u
   · by_cases h2 : i = v ∧ j = v
