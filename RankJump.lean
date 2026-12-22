@@ -415,4 +415,67 @@ theorem rank_jump_law (n : Nat) (hn : 4 ≤ n) (s : SignGauge n) (hs : IsValidGa
       (compressedR (applyGauge s (cubicCochain n)) (axis2 hn))) :=
   ⟨cubicCochain_isValid n, cubic_twist_escapes_so_for_all_n_ge_4 n hn s hs⟩
 
+/-- Симметричность целочисленной матрицы на произвольном типе индексов `ι`. -/
+def IsSymMat {ι : Type} (M : ι → ι → Int) : Prop :=
+  ∀ i j, M j i = M i j
+
+/-- Всякая матрица с ненулевым диагональным элементом `M u u ≠ 0` лежит вне `so` (картановский сдвиг). -/
+theorem not_isSkewMat_of_diag_nonzero {ι : Type} {M : ι → ι → Int} (u : ι) (hne : M u u ≠ 0) :
+    ¬ IsSkewMat M := by
+  intro hSkew; have h := hSkew u u; omega
+
+/-- Элементарная симметрическая матрица `S_{u,v} = E_{u,v} + E_{v,u}` на `W_n` (`u ≠ v`). -/
+def elemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
+  fun i j => (if i = u ∧ j = v then 1 else 0) + (if i = v ∧ j = u then 1 else 0)
+
+/-- Элементарная кососимметрическая матрица `A_{u,v} = E_{u,v} - E_{v,u}` на `W_n` (`u ≠ v`). -/
+def elemSkew {n : Nat} (u v : WorkIdx n) : WorkMat n :=
+  fun i j => (if i = u ∧ j = v then 1 else 0) - (if i = v ∧ j = u then 1 else 0)
+
+theorem elemSym_isSymMat {n : Nat} (u v : WorkIdx n) : IsSymMat (elemSym u v) := by
+  intro i j; dsimp [elemSym]
+  by_cases h1 : j = u ∧ i = v <;> by_cases h2 : j = v ∧ i = u
+  · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left ⟨h2.2, h2.1⟩, ite_eq_left ⟨h1.2, h1.1⟩]
+  · rw [ite_eq_left h1, ite_eq_right h2, ite_eq_right (fun h => h2 ⟨h.2, h.1⟩),
+        ite_eq_left ⟨h1.2, h1.1⟩]; omega
+  · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left ⟨h2.2, h2.1⟩,
+        ite_eq_right (fun h => h1 ⟨h.2, h.1⟩)]; omega
+  · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h2 ⟨h.2, h.1⟩),
+        ite_eq_right (fun h => h1 ⟨h.2, h.1⟩)]
+
+theorem elemSkew_isSkewMat {n : Nat} (u v : WorkIdx n) : IsSkewMat (elemSkew u v) := by
+  intro i j; dsimp [elemSkew]
+  by_cases h1 : j = u ∧ i = v <;> by_cases h2 : j = v ∧ i = u
+  · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left ⟨h2.2, h2.1⟩, ite_eq_left ⟨h1.2, h1.1⟩]; omega
+  · rw [ite_eq_left h1, ite_eq_right h2, ite_eq_right (fun h => h2 ⟨h.2, h.1⟩),
+        ite_eq_left ⟨h1.2, h1.1⟩]; omega
+  · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left ⟨h2.2, h2.1⟩,
+        ite_eq_right (fun h => h1 ⟨h.2, h.1⟩)]; omega
+  · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (fun h => h2 ⟨h.2, h.1⟩),
+        ite_eq_right (fun h => h1 ⟨h.2, h.1⟩)]; omega
+
+/-- Рождение картановской диагонали `sl(W_n)`: `[S_{u,v}, A_{u,v}]_{u, u} = 2` (вне `so(W_n)`). -/
+theorem comm_elemSym_elemSkew_diag {n : Nat} (u v : WorkIdx n) (huv : u ≠ v) :
+    matComm (elemSym u v) (elemSkew u v) u u = 2 := by
+  have hSA : matMul (elemSym u v) (elemSkew u v) u u = 1 := by
+    dsimp [matMul]
+    rw [foldl_single_idx (workDim n) (fun k => elemSym u v u k * elemSkew u v k u) v.val
+      (fun k hkv => by
+        have hne : k ≠ v := fun h => hkv (congrArg Fin.val h)
+        dsimp [elemSym]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1), Int.zero_mul])]
+    rw [dite_eq_left v.isLt]; dsimp [elemSym, elemSkew]
+    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_right (fun h => huv h.1),
+        ite_eq_right (fun h => huv h.2), ite_eq_left ⟨rfl, rfl⟩]; decide
+  have hAS : matMul (elemSkew u v) (elemSym u v) u u = -1 := by
+    dsimp [matMul]
+    rw [foldl_single_idx (workDim n) (fun k => elemSkew u v u k * elemSym u v k u) v.val
+      (fun k hkv => by
+        have hne : k ≠ v := fun h => hkv (congrArg Fin.val h)
+        dsimp [elemSkew]; rw [ite_eq_right (fun h => hne h.2), ite_eq_right (fun h => huv h.1), Int.zero_mul])]
+    rw [dite_eq_left v.isLt]; dsimp [elemSkew, elemSym]
+    rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_right (fun h => huv h.1),
+        ite_eq_right (fun h => huv h.2), ite_eq_left ⟨rfl, rfl⟩]; decide
+  dsimp [matComm]; rw [hSA, hAS]; decide
+
 end CliffordOdd.RankJump
+
