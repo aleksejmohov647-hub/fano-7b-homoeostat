@@ -537,7 +537,6 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
       comm_elemE_elemSkew, comm_elemE_elemSkew]
   funext r c
   dsimp only [matAdd, matSub, matSmul, elemE]
-  
   by_cases hru : r = u <;> by_cases hrv : r = v <;>
   by_cases hcu : c = u <;> by_cases hcv : c = v
   all_goals
@@ -551,7 +550,8 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
         | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
         | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
         | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | omega
+        | (dsimp only [elemE]; omega)
+
 
 /-- **Лемма 3 (Лиево выделение блока `(u, v)` — итоговая сборка).** -/
 theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
