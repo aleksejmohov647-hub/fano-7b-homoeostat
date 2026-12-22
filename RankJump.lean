@@ -347,13 +347,14 @@ theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
     (неустранимый любой знаковой калибровкой `s`). -/
 theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     (s : SignGauge n) (hs : IsValidGauge s) :
-    let e0 : Fin n := ⟨0, by omega⟩
-    let e2 : Fin n := ⟨2, by omega⟩
-    ¬ IsSkewMat (matComm (compressedL (applyGauge s (cubicCochain n)) e0)
-                          (compressedR (applyGauge s (cubicCochain n)) e2)) := by
-  dsimp only; have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn
-  let e0 : Fin n := ⟨0, by omega⟩; let e2 : Fin n := ⟨2, by omega⟩
-  let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩; let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+    ¬ IsSkewMat (matComm
+      (compressedL (applyGauge s (cubicCochain n)) ⟨0, Nat.lt_of_lt_of_le (by decide) hn⟩)
+      (compressedR (applyGauge s (cubicCochain n)) ⟨2, Nat.lt_of_lt_of_le (by decide) hn⟩)) := by
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn
+  let e0 : Fin n := ⟨0, Nat.lt_of_lt_of_le (by decide) hn⟩
+  let e2 : Fin n := ⟨2, Nat.lt_of_lt_of_le (by decide) hn⟩
+  let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
+  let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
   have hi : xorIdx (xorIdx (genIdx e0) (embedWork j)) (genIdx e2) = embedWork i := by
     apply Fin.ext; dsimp [xorIdx, genIdx, embedWork, e0, e2, i, j]; decide
   have hL : inWorkMask (xorIdx (genIdx e0) (embedWork j)) = true := by
@@ -379,11 +380,9 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     симметрийный пробой `so(2^n - 2)` для всех `n ≥ 4`. -/
 theorem rank_jump_law (n : Nat) (hn : 4 ≤ n) (s : SignGauge n) (hs : IsValidGauge s) :
     IsValidCochain (cubicCochain n) ∧
-    let e0 : Fin n := ⟨0, by omega⟩
-    let e2 : Fin n := ⟨2, by omega⟩
-    ¬ IsSkewMat (matComm (compressedL (applyGauge s (cubicCochain n)) e0)
-                          (compressedR (applyGauge s (cubicCochain n)) e2)) :=
+    ¬ IsSkewMat (matComm
+      (compressedL (applyGauge s (cubicCochain n)) ⟨0, Nat.lt_of_lt_of_le (by decide) hn⟩)
+      (compressedR (applyGauge s (cubicCochain n)) ⟨2, Nat.lt_of_lt_of_le (by decide) hn⟩)) :=
   ⟨cubicCochain_isValid n, cubic_twist_escapes_so_for_all_n_ge_4 n hn s hs⟩
 
 end CliffordOdd.RankJump
-
