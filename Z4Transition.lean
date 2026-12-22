@@ -186,7 +186,11 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
     unfold compressedR; rw [matMul_monomial_right]
     by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
     · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
-    · simp [hm]
+      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+      · rw [ite_eq_left hi, ite_eq_left hi]
+      · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+    · simp only [hm, ↓reduceDIte]
+      rw [ite_eq_right (fun h => hm h.1)]
   have hRL : matMul (compressedR F b) (compressedL F a) i j =
       if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
          xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
@@ -194,24 +198,31 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
     unfold compressedL; rw [matMul_monomial_right]
     by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
     · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
-    · simp [hm]
+      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+      · rw [ite_eq_left hi, ite_eq_left hi]
+      · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+    · simp only [hm, ↓reduceDIte]
+      rw [ite_eq_right (fun h => hm h.1)]
   rw [hLR, hRL]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-  · simp only [hi, and_true, ↓reduceIte]
-  · simp only [hi, and_false, ↓reduceIte, Int.sub_self]
+  · rw [ite_eq_left hi]
+    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true <;>
+    by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true <;>
+    simp [hi, hR, hL]
+  · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2)]; rfl
 
 theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
     (a b : Fin n) (i j : WorkIdx n)
     (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
     (hxor : inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠ inWorkMask (xorIdx (embedWork j) (genIdx b))) :
     (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 := by
-  rw [matComm_LR_entry F a b i j, if_pos hi]
+  rw [matComm_LR_entry F a b i j, ite_eq_left hi]
   cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
   cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
   · exact absurd (hL.trans hR.symm) hxor
-  · rw [if_pos rfl, if_neg (by decide), Int.sub_zero]
+  · rw [ite_eq_left rfl, ite_eq_right (by decide), Int.sub_zero]
     rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
-  · rw [if_neg (by decide), if_pos rfl, Int.zero_sub]
+  · rw [ite_eq_right (by decide), ite_eq_left rfl, Int.zero_sub]
     rcases pm_mul (hF.1 _ _) (hF.1 _ _) with h | h <;> rw [h] <;> decide
   · exact absurd (hL.trans hR.symm) hxor
 
@@ -223,7 +234,7 @@ theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCoc
     matComm (compressedL F a) (compressedR F b) i j =
       (F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)) *
         (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b)) := by
-  rw [matComm_LR_entry F a b i j, if_pos hi, if_pos hR, if_pos hL]
+  rw [matComm_LR_entry F a b i j, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL]
   set u := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
   set p := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
   have hu : u = 1 ∨ u = -1 := pm_mul (hF.1 _ _) (hF.1 _ _)
