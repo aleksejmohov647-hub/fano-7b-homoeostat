@@ -251,4 +251,37 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
   · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2),
         Int.sub_self]
 
+/-!
+### Часть 2 (Блок 2.2б-2): Факторизация во внутренней области через `1 - ∂F`
+-/
+
+theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
+    (a b : Fin n) (i j : WorkIdx n)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)) *
+          (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b))
+      else 0 := by
+  dsimp only [SignCochain] at F ⊢
+  rw [matComm_LR_entry F a b i j]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL, Int.one_mul, Int.one_mul]
+    set u := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+    set p := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+    have hcob : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = p * u := by
+      unfold coboundary3
+      dsimp only [p, u]
+      ac_rfl
+    have hu : u = 1 ∨ u = -1 := pm_mul (hF.1 _ _) (hF.1 _ _)
+    rw [hcob, Int.mul_sub, Int.mul_one]
+    symm
+    calc
+      u - u * (p * u) = u - p * (u * u) := by congr 1; ac_rfl
+      _ = u - p * 1 := by rw [pm_sq_one hu]
+      _ = u - p := by rw [Int.mul_one]
+  · rw [ite_eq_right hi, ite_eq_right hi]
+
 end CliffordOdd.Z4Transition
+
