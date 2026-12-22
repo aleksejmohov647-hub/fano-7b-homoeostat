@@ -180,7 +180,7 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
          inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then
         F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
       else 0 := by
-  dsimp only [compressedR]
+  unfold compressedR
   rw [matMul_compressed_right (compressedL F a)
     (fun col => xorIdx (embedWork col) (genIdx b)) (fun col => F (embedWork col) (genIdx b)) i j]
   by_cases hmask : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
