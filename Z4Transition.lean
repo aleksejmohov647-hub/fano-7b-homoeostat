@@ -80,4 +80,88 @@ theorem coboundary3_applyGauge {n : Nat} {s : SignGauge n} (hs : IsValidGauge s)
           pm_sq_one (hs.1 (xorIdx x (xorIdx y z)))]
     _ = F y z * F (xorIdx x y) z * F x (xorIdx y z) * F x y := by simp only [Int.mul_one]
 
+/-!
+### Часть 2 (Блок 2.1): Мономиальные операторы сдвига и редукция сумм
+-/
+
+def WorkMat (n : Nat) := WorkIdx n → WorkIdx n → Int
+
+def monomialShift {n : Nat} (sh : WorkIdx n → CubeIdx n) (wt : WorkIdx n → Int) : WorkMat n :=
+  fun i j => if sh j = embedWork i then wt j else 0
+
+def compressedL {n : Nat} (F : SignCochain n) (a : Fin n) : WorkMat n :=
+  monomialShift (fun j => xorIdx (genIdx a) (embedWork j)) (fun j => F (genIdx a) (embedWork j))
+
+def compressedR {n : Nat} (F : SignCochain n) (b : Fin n) : WorkMat n :=
+  monomialShift (fun j => xorIdx (embedWork j) (genIdx b)) (fun j => F (embedWork j) (genIdx b))
+
+def matMul {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => Fin.foldl (workDim n) (fun acc k => acc + A i k * B k j) 0
+
+def matComm {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => matMul A B i j - matMul B A i j
+
+theorem mask_bounds {n : Nat} {x : CubeIdx n} (hm : inWorkMask x = true) :
+    0 < x.val ∧ x.val - 1 < workDim n := by
+  dsimp [inWorkMask, workDim] at hm ⊢
+  simp only [decide_eq_true_eq] at hm
+  omega
+
+def maskToWorkIdx {n : Nat} {x : CubeIdx n} (hm : inWorkMask x = true) : WorkIdx n :=
+  ⟨x.val - 1, (mask_bounds hm).2⟩
+
+theorem embedWork_maskToWorkIdx {n : Nat} {x : CubeIdx n} (hm : inWorkMask x = true) :
+    embedWork (maskToWorkIdx hm) = x := by
+  have hb := (mask_bounds hm).1
+  apply Fin.ext
+  dsimp [embedWork, maskToWorkIdx]
+  omega
+
+private theorem foldl_all_zero (m : Nat) (f : Fin m → Int) (hz : ∀ k : Fin m, f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 = 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), hz ⟨d, hl⟩, Int.zero_add]
+  exact gen m (Nat.le_refl m)
+
+private theorem foldl_single_idx (m : Nat) (f : Fin m → Int) (idx : Nat)
+    (hz : ∀ k : Fin m, k.val ≠ idx → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = if h : idx < m then f ⟨idx, h⟩ else 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : idx < lim then f ⟨idx, Nat.lt_of_lt_of_le h hl⟩ else 0 := by
+    intro lim; induction lim with
+    | zero => intro _; simp [Fin.foldl]
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hlast : d = idx
+      · subst hlast
+        rw [dif_neg (Nat.lt_irrefl d), dif_pos (Nat.lt_succ_self d), Int.zero_add]
+      · rw [hz ⟨d, hl⟩ hlast, Int.add_zero]
+        by_cases hp : idx < d
+        · rw [dif_pos hp, dif_pos (Nat.lt_succ_of_lt hp)]
+        · rw [dif_neg hp, dif_neg (by omega : ¬ (idx < d + 1))]
+  exact gen m (Nat.le_refl m)
+
+theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
+    (sh : WorkIdx n → CubeIdx n) (wt : WorkIdx n → Int) (i j : WorkIdx n) :
+    matMul A (monomialShift sh wt) i j =
+      if h : inWorkMask (sh j) = true then A i (maskToWorkIdx h) * wt j else 0 := by
+  dsimp [matMul, monomialShift]
+  by_cases hm : inWorkMask (sh j) = true
+  · have hb := (mask_bounds hm).2
+    rw [foldl_single_idx (workDim n) (fun k => A i k * (if sh j = embedWork k then wt j else 0)) ((sh j).val - 1)]
+    · rw [dif_pos hb, dif_pos hm, embedWork_maskToWorkIdx hm, ite_eq_left rfl]
+    · intro k hne; rw [ite_eq_right, Int.mul_zero]; intro heq
+      have hk : k = maskToWorkIdx hm := embedWork_inj (heq.symm.trans (embedWork_maskToWorkIdx hm))
+      exact hne (congrArg Fin.val hk)
+  · rw [foldl_all_zero, dif_neg hm]
+    intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
+
 end CliffordOdd.Z4Transition
+
