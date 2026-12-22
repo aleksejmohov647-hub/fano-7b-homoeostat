@@ -528,29 +528,65 @@ theorem extract_step2_K3 {m : Nat} (α β : Int) (u w w' : Fin m)
         | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
         | omega
 
+private theorem comm_elemE_elemSkew_first {m : Nat} (u v w' : Fin m)
+    (huv : u ≠ v) (huw' : u ≠ w') (hvw' : v ≠ w') :
+    matComm (elemE u w') (elemSkew w' v) = elemE u v := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  funext r c
+  dsimp only [matSub]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  dsimp only [elemE]
+  by_cases h : r = u ∧ c = v
+  · repeat' split
+    all_goals first
+      | contradiction
+      | exact absurd ‹v = u› (Ne.symm huv)
+      | exact absurd ‹w' = u› (Ne.symm huw')
+      | exact absurd ‹w' = v› (Ne.symm hvw')
+      | decide
+  · repeat' split
+    all_goals first
+      | contradiction
+      | exact absurd ‹v = u› (Ne.symm huv)
+      | exact absurd ‹w' = u› (Ne.symm huw')
+      | exact absurd ‹w' = v› (Ne.symm hvw')
+      | decide
+
+private theorem comm_elemE_elemSkew_second {m : Nat} (u v w' : Fin m)
+    (huv : u ≠ v) (huw' : u ≠ w') (hvw' : v ≠ w') :
+    matComm (elemE w' u) (elemSkew w' v) = elemE v u := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  funext r c
+  dsimp only [matSub]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  dsimp only [elemE]
+  by_cases h : r = v ∧ c = u
+  · repeat' split
+    all_goals first
+      | contradiction
+      | exact absurd ‹u = v› huv
+      | exact absurd ‹u = w'› huw'
+      | exact absurd ‹v = w'› hvw'
+      | decide
+  · repeat' split
+    all_goals first
+      | contradiction
+      | exact absurd ‹u = v› huv
+      | exact absurd ‹u = w'› huw'
+      | exact absurd ‹v = w'› hvw'
+      | decide
+
 /-- **Шаг 3в:** Коммутирование с `A_{w',v}` возвращает блок из `(u, w')` в `(u, v)`. -/
 theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
     (huv : u ≠ v) (huw' : u ≠ w') (hvw' : v ≠ w') :
     matComm (matAdd (matSmul α (elemE u w')) (matSmul β (elemE w' u))) (elemSkew w' v) =
       matAdd (matSmul α (elemE u v)) (matSmul β (elemE v u)) := by
   rw [matComm_add_left, matComm_smul_left, matComm_smul_left,
-      comm_elemE_elemSkew, comm_elemE_elemSkew]
-  funext r c
-  dsimp only [matAdd, matSub, matSmul, elemE]
-  by_cases hru : r = u <;> by_cases hrv : r = v <;>
-  by_cases hcu : c = u <;> by_cases hcv : c = v
-  all_goals
-    first
-    | exact absurd (hru.symm.trans hrv) huv
-    | exact absurd (hcu.symm.trans hcv) huv
-    | (dsimp only [elemE]; repeat' split
-       all_goals first
-         | contradiction
+      comm_elemE_elemSkew_first u v w' huv huw' hvw',
+      comm_elemE_elemSkew_second u v w' huv huw' hvw']
 
-         | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
-         | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
-         | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-         | omega)
 
 
 /-- **Лемма 3 (Лиево выделение блока `(u, v)` — итоговая сборка).** -/
