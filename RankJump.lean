@@ -100,14 +100,28 @@ theorem matComm_anticomm {n : Nat} (A B : WorkMat n) (i j : WorkIdx n) :
     matComm B A i j = - matComm A B i j := by
   dsimp [matComm]; omega
 
-/-- Вспомогательная лемма: свёртка `Fin.foldl` с единственным ненулевым таргетом `target`. -/
-theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
-    (hzero : ∀ k : Fin m, k.val + 1 ≠ target → f k = 0) :
+/-- Вспомогательная лемма: свёртка `Fin.foldl` равна `0`, если все слагаемые равны `0`. -/
+theorem foldl_all_zero (m : Nat) (f : Fin m → Int) (hzero : ∀ k : Fin m, f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = 0 := by
+  have gen : ∀ (lim : Nat) (hlim : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hlim⟩) 0 = 0 := by
+    intro lim
+    induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hlim
+      rw [Fin.foldl_succ_last]; simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hlim), hzero ⟨d, hlim⟩, Int.zero_add]
+  exact gen m (Nat.le_refl m)
+
+/-- Вспомогательная лемма: свёртка `Fin.foldl` с единственным ненулевым индексом `idx`. -/
+theorem foldl_single_idx (m : Nat) (f : Fin m → Int) (idx : Nat)
+    (hzero : ∀ k : Fin m, k.val ≠ idx → f k = 0) :
     Fin.foldl m (fun acc k => acc + f k) 0 =
-      if h : 0 < target ∧ target - 1 < m then f ⟨target - 1, h.2⟩ else 0 := by
+      if h : idx < m then f ⟨idx, h⟩ else 0 := by
   have gen : ∀ (lim : Nat) (hlim : lim ≤ m),
       Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hlim⟩) 0 =
-      if h : 0 < target ∧ target - 1 < lim then f ⟨target - 1, Nat.lt_of_lt_of_le h.2 hlim⟩ else 0 := by
+      if h : idx < lim then f ⟨idx, Nat.lt_of_lt_of_le h hlim⟩ else 0 := by
     intro lim
     induction lim with
     | zero => intro _; simp [Fin.foldl]
@@ -115,18 +129,18 @@ theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
       intro hlim
       rw [Fin.foldl_succ_last]; simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hlim)]
-      by_cases hlast : d + 1 = target
+      by_cases hlast : d = idx
       · subst hlast
-        have h1 : ¬ (0 < d + 1 ∧ d + 1 - 1 < d) := by omega
-        have h2 : 0 < d + 1 ∧ d + 1 - 1 < d + 1 := by omega
-        rw [dif_neg h1, dif_pos h2, Int.zero_add]
+        have h1 : ¬ (d < d) := Nat.lt_irrefl d
+        have h2 : d < d + 1 := Nat.lt_succ_self d
+        rw [dite_eq_right h1, dite_eq_left h2, Int.zero_add]
       · have hfk : f ⟨d, hlim⟩ = 0 := hzero ⟨d, hlim⟩ hlast
         rw [hfk, Int.add_zero]
-        by_cases hprev : 0 < target ∧ target - 1 < d
-        · have hcurr : 0 < target ∧ target - 1 < d + 1 := ⟨hprev.1, Nat.lt_succ_of_lt hprev.2⟩
-          rw [dif_pos hprev, dif_pos hcurr]
-        · have hcurr : ¬ (0 < target ∧ target - 1 < d + 1) := by omega
-          rw [dif_neg hprev, dif_neg hcurr]
+        by_cases hprev : idx < d
+        · have hcurr : idx < d + 1 := Nat.lt_succ_of_lt hprev
+          rw [dite_eq_left hprev, dite_eq_left hcurr]
+        · have hcurr : ¬ (idx < d + 1) := by omega
+          rw [dite_eq_right hprev, dite_eq_right hcurr]
   exact gen m (Nat.le_refl m)
 
 end CliffordOdd.RankJump
