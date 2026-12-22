@@ -513,12 +513,16 @@ theorem extract_step2_K3 {m : Nat} (α β : Int) (u w w' : Fin m)
       comm_elemE_elemSkew, comm_elemE_elemSkew]
   funext r c
   dsimp only [matAdd, matSub, matSmul, elemE]
-  by_cases hru : r = u <;> by_cases hrw' : r = w' <;>
-  by_cases hcu : c = u <;> by_cases hcw' : c = w'
+  by_cases hru : r = u <;> by_cases hrw : r = w <;> by_cases hrw' : r = w' <;>
+  by_cases hcu : c = u <;> by_cases hcw : c = w <;> by_cases hcw' : c = w'
   all_goals
     first
+    | exact absurd (hru.symm.trans hrw) huw
     | exact absurd (hru.symm.trans hrw') huw'
+    | exact absurd (hrw.symm.trans hrw') hww'
+    | exact absurd (hcu.symm.trans hcw) huw
     | exact absurd (hcu.symm.trans hcw') huw'
+    | exact absurd (hcw.symm.trans hcw') hww'
     | repeat' split
       all_goals first
         | contradiction
@@ -526,7 +530,8 @@ theorem extract_step2_K3 {m : Nat} (α β : Int) (u w w' : Fin m)
         | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
         | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
         | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | omega
+        | (simp only [Int.mul_zero, Int.mul_one, Int.sub_zero, Int.zero_sub,
+                      Int.neg_neg, Int.add_zero, Int.zero_add]; try omega)
 
 private theorem comm_elemE_elemSkew_first {m : Nat} (u v w' : Fin m)
     (huv : u ≠ v) (huw' : u ≠ w') (hvw' : v ≠ w') :
