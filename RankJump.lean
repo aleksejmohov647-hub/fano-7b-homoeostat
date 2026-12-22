@@ -113,7 +113,7 @@ theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
     | zero => intro _; simp [Fin.foldl]
     | succ d ih =>
       intro hlim
-      rw [Fin.foldl_succ_last]; dsimp only; rw [ih (Nat.le_of_succ_le hlim)]
+      rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hlim)]
       by_cases hlast : d + 1 = target
       · subst hlast
         have h1 : ¬ (0 < d + 1 ∧ d + 1 - 1 < d) := by omega
@@ -129,4 +129,3 @@ theorem foldl_single_target (m : Nat) (f : Fin m → Int) (target : Nat)
   exact gen m (Nat.le_refl m)
 
 end CliffordOdd.RankJump
-
