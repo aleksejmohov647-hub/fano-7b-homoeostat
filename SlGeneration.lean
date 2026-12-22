@@ -246,7 +246,10 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
   rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
       matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
   have hvu : v ≠ u := Ne.symm huv
-  rw [ite_eq_right hvu, ite_eq_left rfl, ite_eq_right huv]
+  rw [ite_eq_right hvu]
+  rw [ite_eq_right huv]
+  rw [ite_eq_left (rfl : v = v)]
+  rw [ite_eq_left (rfl : u = u)]
   dsimp only [elemE]
   by_cases h1 : i = u ∧ j = u
   · by_cases h2 : i = v ∧ j = v
