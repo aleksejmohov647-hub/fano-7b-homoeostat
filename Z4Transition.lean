@@ -268,20 +268,22 @@ theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCoc
   rw [matComm_LR_entry F a b i j]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
   · rw [ite_eq_left hi, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL, Int.one_mul, Int.one_mul]
-    set u := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
-    set p := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
+    let u : Int := F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+    let p : Int := F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
     have hcob : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = p * u := by
       unfold coboundary3
       dsimp only [p, u]
       ac_rfl
-    have hu : u = 1 ∨ u = -1 := pm_mul (hF.1 _ _) (hF.1 _ _)
+    have hu : u = 1 ∨ u = -1 :=
+      pm_mul (hF.1 (genIdx a) (xorIdx (embedWork j) (genIdx b))) (hF.1 (embedWork j) (genIdx b))
+    have hcomm : u * (p * u) = p * (u * u) := by ac_rfl
+    change u - p = u * (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b))
     rw [hcob, Int.mul_sub, Int.mul_one]
     symm
     calc
-      u - u * (p * u) = u - p * (u * u) := by congr 1; ac_rfl
+      u - u * (p * u) = u - p * (u * u) := by rw [hcomm]
       _ = u - p * 1 := by rw [pm_sq_one hu]
       _ = u - p := by rw [Int.mul_one]
   · rw [ite_eq_right hi, ite_eq_right hi]
 
 end CliffordOdd.Z4Transition
-
