@@ -83,6 +83,7 @@ theorem foldl_add (m : Nat) (f g : Fin m → Int) :
     | zero => intro _; rfl
     | succ d ih =>
       intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hl)]; omega
   exact gen m (Nat.le_refl m)
 
@@ -98,8 +99,10 @@ theorem foldl_sub (m : Nat) (f g : Fin m → Int) :
     | zero => intro _; rfl
     | succ d ih =>
       intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hl)]; omega
   exact gen m (Nat.le_refl m)
+
 
 theorem matMul_add_left {m : Nat} (A B C : Mat m) :
     matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
