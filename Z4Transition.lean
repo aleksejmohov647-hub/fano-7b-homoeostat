@@ -286,4 +286,47 @@ theorem matComm_LR_interior_entry {n : Nat} {F : SignCochain n} (hF : IsValidCoc
       _ = u - p := by rw [Int.mul_one]
   · rw [ite_eq_right hi, ite_eq_right hi]
 
+
+/-!
+### Часть 2 (Блок 2.2б-3): Полный спектр элементов `[L_a, R_b]` в `{0, ±1, ±2}`
+-/
+
+theorem matComm_LR_entry_spectrum {n : Nat} {F : SignCochain n} (hF : IsValidCochain F)
+    (a b : Fin n) (i j : WorkIdx n) :
+    let v := matComm (compressedL F a) (compressedR F b) i j
+    v = 0 ∨ v = 1 ∨ v = -1 ∨ v = 2 ∨ v = -2 := by
+  dsimp only [SignCochain] at F ⊢
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
+    · by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+      · rw [matComm_LR_interior_entry hF a b i j hL hR, ite_eq_left hi]
+        rcases coboundary3_pm_one hF (genIdx a) (embedWork j) (genIdx b) with hd | hd
+        · rw [hd, Int.sub_self, Int.mul_zero]
+          exact Or.inl rfl
+        · rw [hd]
+          rcases pm_mul (hF.1 (genIdx a) (xorIdx (embedWork j) (genIdx b)))
+            (hF.1 (embedWork j) (genIdx b)) with hu | hu
+          · rw [hu]
+            exact Or.inr (Or.inr (Or.inr (Or.inl (by decide))))
+          · rw [hu]
+            exact Or.inr (Or.inr (Or.inr (Or.inr (by decide))))
+      · rw [matComm_LR_entry F a b i j, ite_eq_left hi, ite_eq_right hR, ite_eq_left hL,
+            Int.zero_mul, Int.one_mul, Int.zero_sub]
+        rcases pm_mul (hF.1 (xorIdx (genIdx a) (embedWork j)) (genIdx b))
+          (hF.1 (genIdx a) (embedWork j)) with hp | hp
+        · rw [hp]; exact Or.inr (Or.inr (Or.inl (by decide)))
+        · rw [hp]; exact Or.inr (Or.inl (by decide))
+    · by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+      · rw [matComm_LR_entry F a b i j, ite_eq_left hi, ite_eq_left hR, ite_eq_right hL,
+            Int.one_mul, Int.zero_mul, Int.sub_zero]
+        rcases pm_mul (hF.1 (genIdx a) (xorIdx (embedWork j) (genIdx b)))
+          (hF.1 (embedWork j) (genIdx b)) with hu | hu
+        · rw [hu]; exact Or.inr (Or.inl (by decide))
+        · rw [hu]; exact Or.inr (Or.inr (Or.inl (by decide)))
+      · rw [matComm_LR_entry F a b i j, ite_eq_left hi, ite_eq_right hR, ite_eq_right hL,
+            Int.zero_mul, Int.zero_mul, Int.sub_self]
+        exact Or.inl rfl
+  · rw [matComm_LR_entry F a b i j, ite_eq_right hi]
+    exact Or.inl rfl
+
 end CliffordOdd.Z4Transition
