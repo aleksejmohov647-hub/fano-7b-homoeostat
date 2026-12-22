@@ -262,7 +262,7 @@ private theorem gauge_prod_cancel (s1 s2 s3 s4 s5 f1 f2 : Int)
     (h4 : s4 = 1 ∨ s4 = -1) (h5 : s5 = 1 ∨ s5 = -1) :
     (s1 * s3 * s5 * f1) * (s2 * s4 * s3 * f2) = s5 * s2 * (f1 * f2) := by
   rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> rcases h3 with rfl | rfl <;>
-  rcases h4 with rfl | rfl <;> rcases h5 with rfl | rfl <;> omega
+  rcases h4 with rfl | rfl <;> rcases h5 with rfl | rfl <;> simp
 
 /-- Калибровочное сопряжение элемента коммутатора `[L_a^{(F^s)}, R_b^{(F^s)}]_{i, j}`. -/
 theorem matComm_LR_applyGauge {n : Nat} (s : SignGauge n) (hs : IsValidGauge s)
@@ -325,9 +325,9 @@ def cubicCochain (n : Nat) : SignCochain n := fun x y =>
 
 theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
   refine ⟨fun x y => ?_, fun x => ⟨?_, ?_⟩⟩
-  · dsimp [cubicCochain]; split <;> simp
-  · dsimp [cubicCochain]; rw [ite_eq_right]; omega
-  · dsimp [cubicCochain]; rw [ite_eq_right]; omega
+  · unfold cubicCochain; split <;> simp
+  · unfold cubicCochain; split <;> simp_all
+  · unfold cubicCochain; split <;> simp_all
 
 /-- Конструктивный симметрийный пробой `so(2^n - 2)` на кубическом твисте для всех `n ≥ 4`. -/
 theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
@@ -351,13 +351,13 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     rw [matComm_LR_entry, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL]
     have hx1 : (genIdx e0).val = 1 := rfl
     have hx2 : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by dsimp [xorIdx, genIdx, embedWork, e2, j]; decide
+    have hx3 : (embedWork j).val = 6 := rfl
+    have hx4 : (genIdx e2).val = 4 := rfl
     have hx5 : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by dsimp [xorIdx, genIdx, embedWork, e0, j]; decide
-    dsimp [cubicCochain, embedWork, genIdx, e0, e2, j]; rw [hx1, hx2, hx5]; decide
+    unfold cubicCochain; rw [hx1, hx2, hx3, hx4, hx5]; decide
   have hji_ne : xorIdx (xorIdx (genIdx e0) (embedWork i)) (genIdx e2) ≠ embedWork j := by
     intro heq; have hv := congrArg Fin.val heq; dsimp [xorIdx, genIdx, embedWork, e0, e2, i, j] at hv; contradiction
   exact applyGauge_preserves_escape_so s hs (cubicCochain n) e0 e2 i j (Or.inr hentry_ij)
     (by rw [matComm_LR_entry, ite_eq_right hji_ne])
 
 end CliffordOdd.RankJump
-
-
