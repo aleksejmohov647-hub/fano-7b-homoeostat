@@ -272,18 +272,8 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
           decide
         · rw [ite_eq_right hju, ite_eq_right hjv, ite_and_eq_zero (Or.inr hjv),
               ite_and_eq_zero (Or.inr hju), ite_and_eq_zero (Or.inl hvu), ite_and_eq_zero (Or.inl hvu)]
-          decide
-    · rw [ite_eq_right hiu, ite_eq_right hiv, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
-      by_cases hju : j = u
-      · subst hju
-        rw [ite_eq_left rfl, ite_eq_right hvu, ite_and_eq_zero (Or.inl hiv), ite_and_eq_zero (Or.inl hiu)]
-        decide
-      · by_cases hjv : j = v
-        · subst hjv
-          rw [ite_eq_right hju, ite_eq_left rfl, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
-          decide
-        · rw [ite_eq_right hju, ite_eq_right hjv]
-          decide
+          
+        · rw [ite_eq_right hiu, ite_eq_right hiv, ite_and_eq_zero (Or.inl hiu), ite_and_eq_zero (Or.inl hiv)]
+        decide 
 
 end CliffordOdd.SlGeneration
-
