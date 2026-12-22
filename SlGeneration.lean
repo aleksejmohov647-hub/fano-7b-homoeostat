@@ -381,7 +381,135 @@ theorem all_elemCartan_in_span {m : Nat} (c : Int) (u₀ v₀ x y : Fin m)
   rw [hsmul] at hcomm
   exact hcomm
 
+/-! ### Часть 3: Выделение чистого корня `S_{u,v}` из разреженной матрицы `M` скобками Ли -/
+
+/-- Универсальный коммутатор базисной единицы `E_{a,b}` с кососимметрическим генератором `A_{c,d}`. -/
+theorem comm_elemE_elemSkew {m : Nat} (a b c d : Fin m) :
+    matComm (elemE a b) (elemSkew c d) =
+      matSub
+        (matSub (if b = c then elemE a d else fun _ _ => 0)
+                (if b = d then elemE a c else fun _ _ => 0))
+        (matSub (if d = a then elemE c b else fun _ _ => 0)
+                (if c = a then elemE d b else fun _ _ => 0)) := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  funext i j
+  dsimp only [matSub]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  dsimp only [elemE]
+  repeat' split
+  all_goals first | contradiction | decide
+
+private theorem matComm_add_left {m : Nat} (A B C : Mat m) :
+    matComm (matAdd A B) C = matAdd (matComm A C) (matComm B C) := by
+  funext i j
+  dsimp only [matComm]
+  rw [matMul_add_left, matMul_add_right]
+  dsimp only [matAdd, matSub]
+  omega
+
+/-- **Лемма 3 (Лиево выделение корня `S_{u,v}`):**
+    Если `u, v, w, w'` попарно различны и матрица `M` зануляется на вспомогательных
+    пересечениях с `(w, w')`, то четырёхкратный коммутатор с кососимметрическими
+    генераторами `A_{u,w}, A_{w',v}, A_{w,u}, A_{w',v} ∈ so(m)` выделяет чистый
+    блок `M_{u,v} E_{u,v} + M_{v,u} E_{v,u}` (в частности, при `M_{u,v} = M_{v,u} = c`
+    даёт точный симметрический корень `c • S_{u,v}`). -/
+theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
+    (huw' : u ≠ w') (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_wv : M w v = 0) (hM_vw : M v w = 0)
+    (hM_uw' : M u w' = 0) (hM_w'u : M w' u = 0)
+    (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
+    (hM_ww : M w w = 0) (hM_w'w' : M w' w' = 0) :
+    let K1 := matComm M (elemSkew u w)
+    let K2 := matComm K1 (elemSkew w' v)
+    let K3 := matComm K2 (elemSkew w u)
+    let K4 := matComm K3 (elemSkew w' v)
+    K4 = matAdd (matSmul (M u v) (elemE u v)) (matSmul (M v u) (elemE v u)) := by
+  intro K1 K2 K3 K4
+  have hK1 : ∀ r c : Fin m, K1 r c =
+      (if c = w then M r u else 0) - (if c = u then M r w else 0) -
+      ((if r = u then M w c else 0) - (if r = w then M u c else 0)) := by
+    intro r c
+    dsimp only [K1, matComm, elemSkew]
+    rw [matMul_sub_right, matMul_sub_left]
+    dsimp only [matSub]
+    rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
+  have hK2 : K2 = matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) := by
+    funext r c
+    dsimp only [K2, matComm, elemSkew]
+    rw [matMul_sub_right, matMul_sub_left]
+    dsimp only [matAdd, matSub, matSmul, elemE]
+    rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
+    rw [hK1, hK1, hK1, hK1]
+    by_cases hrw : r = w <;> by_cases hrw' : r = w' <;>
+    by_cases hcw : c = w <;> by_cases hcw' : c = w'
+    all_goals
+      first
+      | exact absurd (hrw.symm.trans hrw') hww'
+      | exact absurd (hcw.symm.trans hcw') hww'
+      | repeat' split
+        all_goals first
+          | contradiction
+          | exact absurd ‹u = v› huv
+          | exact absurd ‹v = u› (Ne.symm huv)
+          | exact absurd ‹u = w› huw
+          | exact absurd ‹w = u› (Ne.symm huw)
+          | exact absurd ‹v = w› hvw
+          | exact absurd ‹w = v› (Ne.symm hvw)
+          | exact absurd ‹u = w'› huw'
+          | exact absurd ‹w' = u› (Ne.symm huw')
+          | exact absurd ‹v = w'› hvw'
+          | exact absurd ‹w' = v› (Ne.symm hvw')
+          | exact absurd ‹w = w'› hww'
+          | exact absurd ‹w' = w› (Ne.symm hww')
+          | (rw [hM_wv, hM_vw, hM_uw', hM_w'u, hM_ww', hM_w'w, hM_ww, hM_w'w']; decide)
+  have hK3 : K3 = matAdd (matSmul (M u v) (elemE u w')) (matSmul (M v u) (elemE w' u)) := by
+    dsimp only [K3]
+    rw [hK2, matComm_add_left, matComm_smul_left, matComm_smul_left,
+        comm_elemE_elemSkew, comm_elemE_elemSkew]
+    funext r c
+    dsimp only [matAdd, matSub, matSmul, elemE]
+    by_cases hru : r = u <;> by_cases hrw' : r = w' <;>
+    by_cases hcu : c = u <;> by_cases hcw' : c = w'
+    all_goals
+      first
+      | exact absurd (hru.symm.trans hrw') huw'
+      | exact absurd (hcu.symm.trans hcw') huw'
+      | repeat' split
+        all_goals first
+          | contradiction
+          | exact absurd ‹u = w› huw
+          | exact absurd ‹w = u› (Ne.symm huw)
+          | exact absurd ‹u = w'› huw'
+          | exact absurd ‹w' = u› (Ne.symm huw')
+          | exact absurd ‹w = w'› hww'
+          | exact absurd ‹w' = w› (Ne.symm hww')
+          | omega
+  dsimp only [K4]
+  rw [hK3, matComm_add_left, matComm_smul_left, matComm_smul_left,
+      comm_elemE_elemSkew, comm_elemE_elemSkew]
+  funext r c
+  dsimp only [matAdd, matSub, matSmul, elemE]
+  by_cases hru : r = u <;> by_cases hrv : r = v <;>
+  by_cases hcu : c = u <;> by_cases hcv : c = v
+  all_goals
+    first
+    | exact absurd (hru.symm.trans hrv) huv
+    | exact absurd (hcu.symm.trans hcv) huv
+    | repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹u = v› huv
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = w'› huw'
+        | exact absurd ‹w' = u› (Ne.symm huw')
+        | exact absurd ‹v = w'› hvw'
+        | exact absurd ‹w' = v› (Ne.symm hvw')
+        | omega
+
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
+#print axioms CliffordOdd.SlGeneration.extract_root_block_by_comm
