@@ -329,9 +329,9 @@ theorem applyGauge_preserves_escape_so {n : Nat}
     rcases h1 with hm | hm <;> simp [ha, hb, hi, hj, hm]
   · rw [matComm_LR_applyGauge s hs F a b j i, h2, Int.mul_zero]
 
-/-- Кубический твист `F_cub(x, y) = (-1)^{x_0 y_1 (x_2 ⊕ y_2)}` для любого `n ≥ 4`. -/
+/-- Асимметричный кубический твист `F_cub(x, y) = (-1)^{x_0 y_0 y_2}` (`∂F = (-1)^{x_0(y_0 z_2 ⊕ y_2 z_0)}`). -/
 def cubicCochain (n : Nat) : SignCochain n := fun x y =>
-  if (x.val % 2) * ((y.val / 2) % 2) * (((x.val / 4) % 2 + (y.val / 4) % 2) % 2) = 1 then -1 else 1
+  if (x.val % 2) * (y.val % 2) * ((y.val / 4) % 2) = 1 then -1 else 1
 
 theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
   refine ⟨fun x y => ?_, fun x => ?_⟩
@@ -355,35 +355,53 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
   have hpow : 16 ≤ 2 ^ n := by
     induction hn with
     | refl => decide
-    | step _ ih => rw [Nat.pow_succ]; omega
+    | step _ ih => exact Nat.le_trans ih (Nat.le_mul_of_pos_right _ (by decide : 0 < 2))
   let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
   let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
   have hi : xorIdx (xorIdx (genIdx (axis0 hn)) (embedWork j)) (genIdx (axis2 hn)) = embedWork i := by
-    apply Fin.ext; dsimp [xorIdx, genIdx, embedWork, axis0, axis2, i, j]; decide
-  have hL : inWorkMask (xorIdx (genIdx (axis0 hn)) (embedWork j)) = true := by
+    apply Fin.ext; dsimp [xorIdx, genIdx, embedWork, axis0, axis2, i, j]
+  have hj : xorIdx (xorIdx (genIdx (axis0 hn)) (embedWork i)) (genIdx (axis2 hn)) = embedWork j := by
+    apply Fin.ext; dsimp [xorIdx, genIdx, embedWork, axis0, axis2, i, j]
+  have hL_j : inWorkMask (xorIdx (genIdx (axis0 hn)) (embedWork j)) = true := by
     have hv : (xorIdx (genIdx (axis0 hn)) (embedWork j)).val = 7 := by
-      dsimp [xorIdx, genIdx, embedWork, axis0, j]; decide
+      dsimp [xorIdx, genIdx, embedWork, axis0, j]
     dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
-  have hR : inWorkMask (xorIdx (embedWork j) (genIdx (axis2 hn))) = true := by
+  have hR_j : inWorkMask (xorIdx (embedWork j) (genIdx (axis2 hn))) = true := by
     have hv : (xorIdx (embedWork j) (genIdx (axis2 hn))).val = 2 := by
-      dsimp [xorIdx, genIdx, embedWork, axis2, j]; decide
+      dsimp [xorIdx, genIdx, embedWork, axis2, j]
+    dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
+  have hL_i : inWorkMask (xorIdx (genIdx (axis0 hn)) (embedWork i)) = true := by
+    have hv : (xorIdx (genIdx (axis0 hn)) (embedWork i)).val = 2 := by
+      dsimp [xorIdx, genIdx, embedWork, axis0, i]
+    dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
+  have hR_i : inWorkMask (xorIdx (embedWork i) (genIdx (axis2 hn))) = true := by
+    have hv : (xorIdx (embedWork i) (genIdx (axis2 hn))).val = 7 := by
+      dsimp [xorIdx, genIdx, embedWork, axis2, i]
     dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
   have hentry_ij : matComm (compressedL (cubicCochain n) (axis0 hn))
-                           (compressedR (cubicCochain n) (axis2 hn)) i j = -2 := by
-    rw [matComm_LR_entry, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL]
+                           (compressedR (cubicCochain n) (axis2 hn)) i j = 0 := by
+    rw [matComm_LR_entry, ite_eq_left hi, ite_eq_left hR_j, ite_eq_left hL_j]
     have hx1 : (genIdx (axis0 hn)).val = 1 := rfl
     have hx2 : (xorIdx (embedWork j) (genIdx (axis2 hn))).val = 2 := by
-      dsimp [xorIdx, genIdx, embedWork, axis2, j]; decide
+      dsimp [xorIdx, genIdx, embedWork, axis2, j]
     have hx3 : (embedWork j).val = 6 := rfl
     have hx4 : (genIdx (axis2 hn)).val = 4 := rfl
     have hx5 : (xorIdx (genIdx (axis0 hn)) (embedWork j)).val = 7 := by
-      dsimp [xorIdx, genIdx, embedWork, axis0, j]; decide
+      dsimp [xorIdx, genIdx, embedWork, axis0, j]
     unfold cubicCochain; rw [hx1, hx2, hx3, hx4, hx5]; decide
-  have hji_ne : xorIdx (xorIdx (genIdx (axis0 hn)) (embedWork i)) (genIdx (axis2 hn)) ≠ embedWork j := by
-    intro heq; have hv := congrArg Fin.val heq
-    dsimp [xorIdx, genIdx, embedWork, axis0, axis2, i, j] at hv; contradiction
-  exact applyGauge_preserves_escape_so s hs (cubicCochain n) (axis0 hn) (axis2 hn) i j (Or.inr hentry_ij)
-    (by rw [matComm_LR_entry, ite_eq_right hji_ne])
+  have hentry_ji : matComm (compressedL (cubicCochain n) (axis0 hn))
+                           (compressedR (cubicCochain n) (axis2 hn)) j i = -2 := by
+    rw [matComm_LR_entry, ite_eq_left hj, ite_eq_left hR_i, ite_eq_left hL_i]
+    have hx1 : (genIdx (axis0 hn)).val = 1 := rfl
+    have hx2 : (xorIdx (embedWork i) (genIdx (axis2 hn))).val = 7 := by
+      dsimp [xorIdx, genIdx, embedWork, axis2, i]
+    have hx3 : (embedWork i).val = 3 := rfl
+    have hx4 : (genIdx (axis2 hn)).val = 4 := rfl
+    have hx5 : (xorIdx (genIdx (axis0 hn)) (embedWork i)).val = 2 := by
+      dsimp [xorIdx, genIdx, embedWork, axis0, i]
+    unfold cubicCochain; rw [hx1, hx2, hx3, hx4, hx5]; decide
+  exact applyGauge_preserves_escape_so s hs (cubicCochain n) (axis0 hn) (axis2 hn) j i
+    (Or.inr hentry_ji) hentry_ij
 
 /-- Сводный сертификат модуля `RankJump`: валидность кубического твиста и калибровочно-защищённый
     симметрийный пробой `so(2^n - 2)` для всех `n ≥ 4`. -/
