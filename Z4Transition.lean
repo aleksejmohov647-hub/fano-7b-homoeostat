@@ -176,15 +176,20 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
          xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
         F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
       else 0 := by
-  unfold compressedR; rw [matMul_monomial_right]
+  dsimp only [compressedR]
+  rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-  · simp only [hm, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
+  · rw [dif_pos hm]
+    dsimp only [compressedL, monomialShift]
+    rw [embedWork_maskToWorkIdx hm]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · simp only [hi, ↓reduceDIte]
-      rw [ite_eq_left trivial, ite_eq_left trivial]
-    · simp only [hi, ↓reduceDIte]
-      rw [ite_eq_right False.elim, ite_eq_right False.elim, Int.zero_mul]
-  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
+    · have hi' : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) = embedWork i := by
+        rw [← xorIdx_assoc]; exact hi
+      rw [if_pos hi', if_pos ⟨hm, hi⟩]
+    · have hi' : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) ≠ embedWork i := by
+        rw [← xorIdx_assoc]; exact hi
+      rw [if_neg hi', if_neg (fun h => hi h.2), Int.zero_mul]
+  · rw [dif_neg hm, if_neg (fun h => hm h.1)]
 
 theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
     matMul (compressedR F b) (compressedL F a) i j =
@@ -192,14 +197,15 @@ theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
          xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
         F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j)
       else 0 := by
-  unfold compressedL; rw [matMul_monomial_right]
+  dsimp only [compressedL]
+  rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-  · simp only [hm, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
+  · rw [dif_pos hm]
+    dsimp only [compressedR, monomialShift]
+    rw [embedWork_maskToWorkIdx hm]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · simp only [hi, ↓reduceDIte]
-      rw [ite_eq_left trivial, ite_eq_left trivial]
-    · simp only [hi, ↓reduceDIte]
-      rw [ite_eq_right False.elim, ite_eq_right False.elim, Int.zero_mul]
-  · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
+    · rw [if_pos hi, if_pos ⟨hm, hi⟩]
+    · rw [if_neg hi, if_neg (fun h => hi h.2), Int.zero_mul]
+  · rw [dif_neg hm, if_neg (fun h => hm h.1)]
 
 end CliffordOdd.Z4Transition
