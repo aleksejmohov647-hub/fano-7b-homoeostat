@@ -167,10 +167,10 @@ theorem matMul_monomial_right {n : Nat} (A : WorkMat n)
     · intro k; rw [ite_eq_right, Int.mul_zero]; intro heq; apply hm; rw [heq]; exact inWorkMask_embedWork k
 
 /-!
-### Часть 2 (Блок 2.2а-1): Формула коммутатора `[L_a, R_b]`
+### Часть 2 (Блок 2.2а-1): Формулы произведений `L_a R_b` и `R_b L_a`
 -/
 
-private theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
     matMul (compressedL F a) (compressedR F b) i j =
       if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
          xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
@@ -178,13 +178,13 @@ private theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j
       else 0 := by
   unfold compressedR; rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-  · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
+  · simp only [hm, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · rw [ite_eq_left hi, ite_eq_left hi]
-    · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+    · simp only [hi, ↓reduceDIte, ↓reduceIte]
+    · simp only [hi, ↓reduceDIte, ↓reduceIte, Int.zero_mul]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
 
-private theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
     matMul (compressedR F b) (compressedL F a) i j =
       if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
          xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
@@ -192,32 +192,10 @@ private theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j
       else 0 := by
   unfold compressedL; rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-  · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
+  · simp only [hm, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-    · rw [ite_eq_left hi, ite_eq_left hi]
-    · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
+    · simp only [hi, ↓reduceDIte, ↓reduceIte]
+    · simp only [hi, ↓reduceDIte, ↓reduceIte, Int.zero_mul]
   · rw [dite_eq_right hm, ite_eq_right (fun h => hm h.1)]
-
-theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
-    matComm (compressedL F a) (compressedR F b) i j =
-      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
-        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then
-          F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b) else 0) -
-        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true then
-          F (xorIdx (genIdx a) (embedWork j)) (genIdx b) * F (genIdx a) (embedWork j) else 0)
-      else 0 := by
-  dsimp [matComm]; rw [matMul_LR_entry, matMul_RL_entry]
-  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
-  · rw [ite_eq_left hi]
-    by_cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-    · rw [ite_eq_left ⟨hR, hi⟩, ite_eq_left hR]
-      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-      · rw [ite_eq_left ⟨hL, hi⟩, ite_eq_left hL]
-      · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL]
-    · rw [ite_eq_right (fun h => hR h.1), ite_eq_right hR]
-      by_cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-      · rw [ite_eq_left ⟨hL, hi⟩, ite_eq_left hL]
-      · rw [ite_eq_right (fun h => hL h.1), ite_eq_right hL]
-  · rw [ite_eq_right hi, ite_eq_right (fun h => hi h.2), ite_eq_right (fun h => hi h.2)]; rfl
 
 end CliffordOdd.Z4Transition
