@@ -329,4 +329,107 @@ theorem matComm_LR_entry_spectrum {n : Nat} {F : SignCochain n} (hF : IsValidCoc
   · rw [matComm_LR_entry F a b i j, ite_eq_right hi]
     exact Or.inl rfl
 
+/-!
+### Часть 3: Кубическая коцепь и предикат `HasExactTwoScale` для всех `n ≥ 4`
+-/
+
+/-- Точный масштаб `v₂ = 1`: среди коммутаторов `[L_a, R_b]` существует элемент `±2`,
+    и все матричные элементы лежат в `{0, ±1, ±2}` (отсутствие кратности 4). -/
+def HasExactTwoScale {n : Nat} (F : SignCochain n) : Prop :=
+  (∃ (a b : Fin n) (i j : WorkIdx n),
+    matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+    matComm (compressedL F a) (compressedR F b) i j = -2) ∧
+  (∀ (a b : Fin n) (i j : WorkIdx n),
+    let v := matComm (compressedL F a) (compressedR F b) i j
+    v = 0 ∨ v = 1 ∨ v = -1 ∨ v = 2 ∨ v = -2)
+
+/-- Кубическая 2-коцепь `D_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}`. -/
+def cubicCochain {n : Nat} (a b c : Fin n) : SignCochain n :=
+  fun x y =>
+    if ((x.val >>> a.val) &&& 1) = 1 ∧
+       ((y.val >>> b.val) &&& 1) = 1 ∧
+       ((y.val >>> c.val) &&& 1) = 1 then -1 else 1
+
+theorem cubicCochain_valid {n : Nat} (a b c : Fin n) :
+    IsValidCochain (cubicCochain a b c) := by
+  refine ⟨fun x y => ?_, fun x => ⟨?_, ?_⟩⟩
+  · dsimp only [cubicCochain]
+    by_cases h : ((x.val >>> a.val) &&& 1) = 1 ∧
+        ((y.val >>> b.val) &&& 1) = 1 ∧ ((y.val >>> c.val) &&& 1) = 1
+    · rw [ite_eq_left h]; exact Or.inr rfl
+    · rw [ite_eq_right h]; exact Or.inl rfl
+  · dsimp only [cubicCochain]
+    have hz : ¬ ((((0 : Nat) >>> a.val) &&& 1) = 1 ∧
+        ((x.val >>> b.val) &&& 1) = 1 ∧ ((x.val >>> c.val) &&& 1) = 1) := by
+      intro h
+      have h0 : (0 : Nat) >>> a.val = 0 := Nat.zero_shiftRight a.val
+      rw [h0] at h
+      omega
+    rw [ite_eq_right hz]
+  · dsimp only [cubicCochain]
+    have hz : ¬ (((x.val >>> a.val) &&& 1) = 1 ∧
+        (((0 : Nat) >>> b.val) &&& 1) = 1 ∧ (((0 : Nat) >>> c.val) &&& 1) = 1) := by
+      intro h
+      have h0 : (0 : Nat) >>> b.val = 0 := Nat.zero_shiftRight b.val
+      rw [h0] at h
+      omega
+    rw [ite_eq_right hz]
+
+/-- Конструктивное доказательство `HasExactTwoScale` для `cubicCochain ⟨0, _⟩ ⟨1, _⟩ ⟨2, _⟩`
+    при всех `n ≥ 4` без `sorry` и аксиом. -/
+theorem cubicCochain_hasExactTwoScale (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    HasExactTwoScale (cubicCochain e0 e1 e2) := by
+  intro e0 e1 e2
+  have hF := cubicCochain_valid e0 e1 e2
+  refine ⟨?_, fun a b i j => matComm_LR_entry_spectrum hF a b i j⟩
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
+  let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  refine ⟨e0, e2, i, j, ?_⟩
+  have hL_val : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by
+    change 2 ^ 0 ^^^ (5 + 1) = 7; decide
+  have hR_val : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by
+    change (5 + 1) ^^^ 2 ^ 2 = 2; decide
+  have hL : inWorkMask (xorIdx (genIdx e0) (embedWork j)) = true := by
+    dsimp only [inWorkMask]
+    rw [hL_val]
+    exact decide_eq_true (by omega)
+  have hR : inWorkMask (xorIdx (embedWork j) (genIdx e2)) = true := by
+    dsimp only [inWorkMask]
+    rw [hR_val]
+    exact decide_eq_true (by omega)
+  have hi : xorIdx (xorIdx (genIdx e0) (embedWork j)) (genIdx e2) = embedWork i := by
+    apply Fin.ext
+    change (2 ^ 0 ^^^ (5 + 1)) ^^^ 2 ^ 2 = 2 + 1
+    decide
+  rw [matComm_LR_interior_entry hF e0 e2 i j hL hR, ite_eq_left hi]
+  have hval :
+      cubicCochain e0 e1 e2 (genIdx e0) (xorIdx (embedWork j) (genIdx e2)) *
+      cubicCochain e0 e1 e2 (embedWork j) (genIdx e2) = -1 := by
+    change
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
+    decide
+  have hcob : coboundary3 (cubicCochain e0 e1 e2) (genIdx e0) (embedWork j) (genIdx e2) = -1 := by
+    change
+      (if (((5 + 1) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
+      (if (((2 ^ 0 ^^^ (5 + 1)) >>> 0) &&& 1) = 1 ∧ ((2 ^ 2 >>> 1) &&& 1) = 1 ∧
+          ((2 ^ 2 >>> 2) &&& 1) = 1 then (-1 : Int) else 1) *
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) ^^^ 2 ^ 2) >>> 1 &&& 1) = 1 ∧
+          (((5 + 1) ^^^ 2 ^ 2) >>> 2 &&& 1) = 1 then (-1 : Int) else 1) *
+      (if ((2 ^ 0 >>> 0) &&& 1) = 1 ∧ (((5 + 1) >>> 1) &&& 1) = 1 ∧
+          (((5 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = -1
+    decide
+  rw [hval, hcob]
+  exact Or.inr (by decide)
+
 end CliffordOdd.Z4Transition
+
+#print axioms CliffordOdd.Z4Transition.cubicCochain_hasExactTwoScale
+
