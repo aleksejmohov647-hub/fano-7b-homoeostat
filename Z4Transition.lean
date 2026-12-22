@@ -189,7 +189,7 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
       by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
       · rw [ite_eq_left hi, ite_eq_left hi]
       · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-    · simp only [hm, ↓reduceDIte]
+    · simp only [hm]
       rw [ite_eq_right (fun h => hm h.1)]
   have hRL : matMul (compressedR F b) (compressedL F a) i j =
       if inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
@@ -201,7 +201,7 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
       by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
       · rw [ite_eq_left hi, ite_eq_left hi]
       · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-    · simp only [hm, ↓reduceDIte]
+    · simp only [hm]
       rw [ite_eq_right (fun h => hm h.1)]
   rw [hLR, hRL]
   by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
@@ -233,5 +233,4 @@ theorem matComm_LR_boundary_odd {n : Nat} {F : SignCochain n} (hF : IsValidCocha
   · exact absurd (hL.trans hR.symm) hxor
 
 end CliffordOdd.Z4Transition
-
 
