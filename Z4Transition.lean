@@ -657,20 +657,21 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
     dsimp only [C2, matComm]
     have hm1 : matMul C1 (compressedL F e1) i k = 2 := by
       dsimp only [compressedL]; rw [matMul_monomial_right]
-      have hmk_val : (xorIdx (embedWork k) (genIdx e1)).val = 6 := by
-        change (3 + 1) ^^^ 2 ^ 1 = 6; decide
-      have hmk : inWorkMask (xorIdx (embedWork k) (genIdx e1)) = true := by
+      have hmk_val : (xorIdx (genIdx e1) (embedWork k)).val = 6 := by
+        change 2 ^ 1 ^^^ (3 + 1) = 6; decide
+      have hmk : inWorkMask (xorIdx (genIdx e1) (embedWork k)) = true := by
         dsimp only [inWorkMask]; rw [hmk_val]; exact decide_eq_true (by omega)
       have hidx : maskToWorkIdx hmk = j := by
         apply Fin.ext
         have he := congrArg Fin.val (embedWork_maskToWorkIdx hmk)
-        dsimp only [embedWork] at he
         rw [hmk_val] at he
+        change (maskToWorkIdx hmk).val + 1 = 6 at he
         change (maskToWorkIdx hmk).val = 5
         omega
       have hFk : F (genIdx e1) (embedWork k) = 1 := by
         change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((3 + 1) >>> 1) &&& 1) = 1 ∧
             (((3 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+      dsimp only [WorkMat] at C1
       rw [dite_eq_left hmk, hidx, hC1_ij, hFk]; decide
     have hm2 : matMul (compressedL F e1) C1 i k = -1 := by
       dsimp only [matMul, compressedL, monomialShift]
@@ -695,20 +696,21 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
     dsimp only [C2, matComm]
     have hm1 : matMul C1 (compressedL F e1) k i = 1 := by
       dsimp only [compressedL]; rw [matMul_monomial_right]
-      have hmi_val : (xorIdx (embedWork i) (genIdx e1)).val = 1 := by
-        change (2 + 1) ^^^ 2 ^ 1 = 1; decide
-      have hmi : inWorkMask (xorIdx (embedWork i) (genIdx e1)) = true := by
+      have hmi_val : (xorIdx (genIdx e1) (embedWork i)).val = 1 := by
+        change 2 ^ 1 ^^^ (2 + 1) = 1; decide
+      have hmi : inWorkMask (xorIdx (genIdx e1) (embedWork i)) = true := by
         dsimp only [inWorkMask]; rw [hmi_val]; exact decide_eq_true (by omega)
       have hidx : maskToWorkIdx hmi = r0 := by
         apply Fin.ext
         have he := congrArg Fin.val (embedWork_maskToWorkIdx hmi)
-        dsimp only [embedWork] at he
         rw [hmi_val] at he
+        change (maskToWorkIdx hmi).val + 1 = 1 at he
         change (maskToWorkIdx hmi).val = 0
         omega
       have hFi : F (genIdx e1) (embedWork i) = 1 := by
         change (if ((2 ^ 1 >>> 0) &&& 1) = 1 ∧ (((2 + 1) >>> 1) &&& 1) = 1 ∧
             (((2 + 1) >>> 2) &&& 1) = 1 then (-1 : Int) else 1) = 1; decide
+      dsimp only [WorkMat] at C1
       rw [dite_eq_left hmi, hidx, hC1_kr0, hFi]; decide
     have hm2 : matMul (compressedL F e1) C1 k i = -2 := by
       dsimp only [matMul, compressedL, monomialShift]
