@@ -245,18 +245,28 @@ theorem comm_elemSym_elemSkew_eq_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) 
   dsimp only [matAdd, matSub, matSmul, elemCartan]
   rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE,
       matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
-  have hvu : v ≠ u := Ne.symm huv
-  rw [ite_eq_right hvu]
-  rw [ite_eq_right huv]
-  rw [ite_eq_left (rfl : v = v)]
-  rw [ite_eq_left (rfl : u = u)]
   dsimp only [elemE]
   by_cases h1 : i = u ∧ j = u
   · by_cases h2 : i = v ∧ j = v
-    · rw [ite_eq_left h1, ite_eq_left h2]; decide
-    · rw [ite_eq_left h1, ite_eq_right h2]; decide
+    · exact absurd (h1.1.symm.trans h2.1) huv
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = v› huv
+        | decide
   · by_cases h2 : i = v ∧ j = v
-    · rw [ite_eq_right h1, ite_eq_left h2]; decide
-    · rw [ite_eq_right h1, ite_eq_right h2]; decide
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = v› huv
+        | decide
+    · repeat' split
+      all_goals first
+        | contradiction
+        | exact absurd ‹v = u› (Ne.symm huv)
+        | exact absurd ‹u = v› huv
+        | decide
 
 end CliffordOdd.SlGeneration
