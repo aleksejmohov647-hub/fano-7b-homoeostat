@@ -105,14 +105,6 @@ theorem matMul_add_left {m : Nat} (A B C : Mat m) :
     matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
   funext i j
   dsimp only [matMul, matAdd]
-  have hfn : (fun k => (A i k + B i k) * C k j) = (fun k => A i k * C k j + B i k * C k j) := by
-    funext k; exact Int.add_mul (A i k) (B i k) (C k j)
-  rw [hfn, foldl_add]
-
-theorem matMul_add_left {m : Nat} (A B C : Mat m) :
-    matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
-  funext i j
-  dsimp only [matMul, matAdd]
   have hfn : (fun acc k => acc + (A i k + B i k) * C k j) =
       (fun acc k => acc + (A i k * C k j + B i k * C k j)) := by
     funext acc k; rw [Int.add_mul]
@@ -144,5 +136,33 @@ theorem matMul_sub_right {m : Nat} (A B C : Mat m) :
       (fun acc k => acc + (A i k * B k j - A i k * C k j)) := by
     funext acc k; rw [Int.mul_sub]
   rw [hfn, foldl_sub]
+
+/-! ### Умножение с матричной единицей `E_{u,v}` -/
+
+theorem matMul_elemE_left {m : Nat} (u v : Fin m) (B : Mat m) (i j : Fin m) :
+    matMul (elemE u v) B i j = if i = u then B v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · rw [ite_eq_left hiu]
+    rw [foldl_single m (fun k => (if i = u ∧ k = v then (1 : Int) else 0) * B k j) v]
+    · rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+    · intro k hkv
+      rw [ite_eq_right (fun h => hkv h.2), Int.zero_mul]
+  · rw [ite_eq_right hiu]
+    apply foldl_zero; intro k
+    rw [ite_eq_right (fun h => hiu h.1), Int.zero_mul]
+
+theorem matMul_elemE_right {m : Nat} (A : Mat m) (u v : Fin m) (i j : Fin m) :
+    matMul A (elemE u v) i j = if j = v then A i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv]
+    rw [foldl_single m (fun k => A i k * (if k = u ∧ j = v then (1 : Int) else 0)) u]
+    · rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+    · intro k hku
+      rw [ite_eq_right (fun h => hku h.1), Int.mul_zero]
+  · rw [ite_eq_right hjv]
+    apply foldl_zero; intro k
+    rw [ite_eq_right (fun h => hjv h.2), Int.mul_zero]
 
 end CliffordOdd.SlGeneration
