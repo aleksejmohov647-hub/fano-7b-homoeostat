@@ -355,7 +355,8 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
   have hpow : 16 ≤ 2 ^ n := by
     induction hn with
     | refl => decide
-    | step _ ih => exact Nat.le_trans ih (Nat.le_mul_of_pos_right _ (by decide : 0 < 2))
+    | step _ ih => exact Nat.le_trans (ih s hs) (Nat.le_mul_of_pos_right _ (by decide : 0 < 2))
+ 
   let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
   let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
   have hi : xorIdx (xorIdx (genIdx (axis0 hn)) (embedWork j)) (genIdx (axis2 hn)) = embedWork i := by
