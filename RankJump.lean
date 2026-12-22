@@ -143,4 +143,61 @@ theorem foldl_single_idx (m : Nat) (f : Fin m → Int) (idx : Nat)
           rw [dite_eq_right hprev, dite_eq_right hcurr]
   exact gen m (Nat.le_refl m)
 
+/-- Общая теорема умножения произвольной матрицы `A` справа на сжатый мономиальный
+    оператор `B_{k, j} = if shift j = embedWork k then weight j else 0` на `W_n`. -/
+theorem matMul_compressed_right {n : Nat} (A : WorkMat n)
+    (shift : WorkIdx n → CubeIdx n) (weight : WorkIdx n → Int) (i j : WorkIdx n) :
+    matMul A (fun k col => if shift col = embedWork k then weight col else 0) i j =
+      if h : inWorkMask (shift j) = true then
+        A i ⟨(shift j).val - 1, by
+          dsimp [inWorkMask, workDim] at h; simp only [decide_eq_true_eq] at h; omega⟩ * weight j
+      else 0 := by
+  dsimp [matMul]
+  by_cases hmask : inWorkMask (shift j) = true
+  · have hbounds : (shift j).val - 1 < workDim n := by
+      dsimp [inWorkMask, workDim] at hmask; simp only [decide_eq_true_eq] at hmask; omega
+    rw [foldl_single_idx (workDim n)
+      (fun k => A i k * (if shift j = embedWork k then weight j else 0)) ((shift j).val - 1)]
+    · rw [dite_eq_left hbounds, dite_eq_left hmask]
+      have hk_eq : embedWork ⟨(shift j).val - 1, hbounds⟩ = shift j := by
+        apply Fin.ext; dsimp [embedWork, inWorkMask] at hmask ⊢
+        simp only [decide_eq_true_eq] at hmask; omega
+      rw [hk_eq, if_pos rfl]
+    · intro k hne
+      rw [if_neg, Int.mul_zero]
+      intro heq; apply hne
+      have hv := congrArg Fin.val heq
+      dsimp [embedWork, inWorkMask] at hv hmask; simp only [decide_eq_true_eq] at hmask; omega
+  · rw [foldl_all_zero, dite_eq_right hmask]
+    intro k
+    rw [if_neg, Int.mul_zero]
+    intro heq; apply hmask; rw [← heq]; exact inWorkMask_embedWork k
+
+/-- Точная формула произведения `(L_a^{(F)} * R_b^{(F)})_{i, j}` на `W_n`. -/
+theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+         inWorkMask (xorIdx (embedWork j) (genIdx b)) = true then
+        F (genIdx a) (xorIdx (embedWork j) (genIdx b)) * F (embedWork j) (genIdx b)
+      else 0 := by
+  rw [matMul_compressed_right (compressedL F a)
+    (fun col => xorIdx (embedWork col) (genIdx b)) (fun col => F (embedWork col) (genIdx b)) i j]
+  by_cases hmask : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
+  · rw [dite_eq_left hmask]
+    have hk_eq : embedWork ⟨(xorIdx (embedWork j) (genIdx b)).val - 1, by
+        dsimp [inWorkMask, workDim] at hmask; simp only [decide_eq_true_eq] at hmask; omega⟩ =
+        xorIdx (embedWork j) (genIdx b) := by
+      apply Fin.ext; dsimp [embedWork, inWorkMask] at hmask ⊢
+      simp only [decide_eq_true_eq] at hmask; omega
+    dsimp [compressedL]; rw [hk_eq]
+    have hassoc : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) =
+        xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) := by
+      apply Fin.ext; dsimp [xorIdx]; exact (Nat.xor_assoc _ _ _).symm
+    rw [hassoc]
+    by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+    · rw [if_pos hi, if_pos ⟨hi, hmask⟩]
+    · rw [if_neg hi, if_neg (fun h => hi h.1), Int.zero_mul]
+  · rw [dite_eq_right hmask, if_neg (fun h => hmask h.2)]
+
 end CliffordOdd.RankJump
+
