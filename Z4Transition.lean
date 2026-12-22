@@ -178,8 +178,7 @@ private theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j
       else 0 := by
   unfold compressedR; rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true
-  · simp only [hm]
-    simp only [compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
+  · simp only [hm, ↓reduceDIte, compressedL, monomialShift, embedWork_maskToWorkIdx, xorIdx_assoc, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
     · rw [ite_eq_left hi, ite_eq_left hi]
     · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
@@ -193,8 +192,7 @@ private theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j
       else 0 := by
   unfold compressedL; rw [matMul_monomial_right]
   by_cases hm : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true
-  · simp only [hm]
-    simp only [compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
+  · simp only [hm, ↓reduceDIte, compressedR, monomialShift, embedWork_maskToWorkIdx, true_and]
     by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
     · rw [ite_eq_left hi, ite_eq_left hi]
     · rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
