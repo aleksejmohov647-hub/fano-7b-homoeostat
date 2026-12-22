@@ -537,6 +537,7 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
       comm_elemE_elemSkew, comm_elemE_elemSkew]
   funext r c
   dsimp only [matAdd, matSub, matSmul, elemE]
+  dsimp only []
   by_cases hru : r = u <;> by_cases hrv : r = v <;>
   by_cases hcu : c = u <;> by_cases hcv : c = v
   all_goals
@@ -552,7 +553,7 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
         | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
         | omega
 
-/-- **Лемма 3 (Лиево выделение корня `S_{u,v}` — итоговая сборка).** -/
+/-- **Лемма 3 (Лиево выделение блока `(u, v)` — итоговая сборка).** -/
 theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w') (hvw' : v ≠ w') (hww' : w ≠ w')
     (hM_wv : M w v = 0) (hM_vw : M v w = 0)
@@ -570,9 +571,28 @@ theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
       extract_step2_K3 (M u v) (M v u) u w w' huw huw' hww',
       extract_step3_K4 (M u v) (M v u) u v w' huv huw' hvw']
 
+/-- **Следствие (Мост на генерацию всей `sl(m)`):**
+    Если `M u v = c` и `M v u = c`, то 4-кратный коммутатор с кососимметрическими
+    генераторами даёт чистый симметрический корень `c • S_{u,v}`, запускающий
+    порождение всего базиса `sl(m)`. -/
+theorem extract_symRoot_from_equal_entries {m : Nat} (M : Mat m) (c : Int) (u v w w' : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w') (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_wv : M w v = 0) (hM_vw : M v w = 0)
+    (hM_uw' : M u w' = 0) (hM_w'u : M w' u = 0)
+    (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
+    (hM_ww : M w w = 0) (hM_w'w' : M w' w' = 0)
+    (hM_uv : M u v = c) (hM_vu : M v u = c) :
+    matComm (matComm (matComm (matComm M (elemSkew u w)) (elemSkew v w')) (elemSkew w u))
+      (elemSkew w' v) = matSmul c (elemSym u v) := by
+  rw [extract_root_block_by_comm M u v w w' huv huw huw' hvw' hww'
+        hM_wv hM_vw hM_uw' hM_w'u hM_ww' hM_w'w hM_ww hM_w'w', hM_uv, hM_vu]
+  funext r c'
+  dsimp only [matAdd, matSmul, elemSym]
+  rw [Int.mul_add]
+
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
 #print axioms CliffordOdd.SlGeneration.extract_root_block_by_comm
-   
+#print axioms CliffordOdd.SlGeneration.extract_symRoot_from_equal_entries
