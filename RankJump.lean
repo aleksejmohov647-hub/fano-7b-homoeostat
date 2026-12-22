@@ -307,4 +307,83 @@ theorem matComm_LR_applyGauge {n : Nat} (s : SignGauge n) (hs : IsValidGauge s)
       · rw [ite_eq_right hL, ite_eq_right hL, Int.sub_self, Int.mul_zero]
   · rw [ite_eq_right hi, ite_eq_right hi, Int.mul_zero]
 
+/-- Выход сжатого коммутатора за пределы `so(W_n)` при асимметричном дефекте `±2`. -/
+theorem coboundary_defect_escapes_so {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n)
+    (h1 : matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+          matComm (compressedL F a) (compressedR F b) i j = -2)
+    (h2 : matComm (compressedL F a) (compressedR F b) j i = 0) :
+    ¬ IsSkewMat (matComm (compressedL F a) (compressedR F b)) := by
+  intro hSkew; have h := hSkew i j; rcases h1 with hm | hm <;> omega
+
+/-- Калибровочная защита симметрийного пробоя относительно любой `s : SignGauge n`. -/
+theorem applyGauge_preserves_escape_so {n : Nat}
+    (s : SignGauge n) (hs : IsValidGauge s) (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n)
+    (h1 : matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+          matComm (compressedL F a) (compressedR F b) i j = -2)
+    (h2 : matComm (compressedL F a) (compressedR F b) j i = 0) :
+    ¬ IsSkewMat (matComm (compressedL (applyGauge s F) a) (compressedR (applyGauge s F) b)) := by
+  apply coboundary_defect_escapes_so (applyGauge s F) a b i j
+  · rw [matComm_LR_applyGauge s hs F a b i j]
+    rcases hs.1 (genIdx a) with ha | ha <;> rcases hs.1 (genIdx b) with hb | hb <;>
+    rcases hs.1 (embedWork i) with hi | hi <;> rcases hs.1 (embedWork j) with hj | hj <;>
+    rcases h1 with hm | hm <;> simp [ha, hb, hi, hj, hm]
+  · rw [matComm_LR_applyGauge s hs F a b j i, h2, Int.mul_zero]
+
+/-- Кубический твист `F_cub(x, y) = (-1)^{x_0 y_1 (x_2 ⊕ y_2)}` для любого `n ≥ 4`. -/
+def cubicCochain (n : Nat) : SignCochain n := fun x y =>
+  if (x.val % 2) * ((y.val / 2) % 2) * (((x.val / 4) % 2 + (y.val / 4) % 2) % 2) = 1 then -1 else 1
+
+theorem cubicCochain_isValid (n : Nat) : IsValidCochain (cubicCochain n) := by
+  refine ⟨fun x y => ?_, fun x => ⟨?_, ?_⟩⟩
+  · unfold cubicCochain; split <;> simp
+  · unfold cubicCochain; split
+    · next h => exfalso; change (0 % 2) * _ * _ = 1 at h; omega
+    · rfl
+  · unfold cubicCochain; split
+    · next h => exfalso; change _ * ((0 / 2) % 2) * _ = 1 at h; omega
+    · rfl
+
+/-- Конструктивный симметрийный пробой `so(2^n - 2)` на кубическом твисте для всех `n ≥ 4`
+    (неустранимый любой знаковой калибровкой `s`). -/
+theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
+    (s : SignGauge n) (hs : IsValidGauge s) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    ¬ IsSkewMat (matComm (compressedL (applyGauge s (cubicCochain n)) e0)
+                          (compressedR (applyGauge s (cubicCochain n)) e2)) := by
+  dsimp only; have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn
+  let e0 : Fin n := ⟨0, by omega⟩; let e2 : Fin n := ⟨2, by omega⟩
+  let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩; let j : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  have hi : xorIdx (xorIdx (genIdx e0) (embedWork j)) (genIdx e2) = embedWork i := by
+    apply Fin.ext; dsimp [xorIdx, genIdx, embedWork, e0, e2, i, j]; decide
+  have hL : inWorkMask (xorIdx (genIdx e0) (embedWork j)) = true := by
+    have hv : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by dsimp [xorIdx, genIdx, embedWork, e0, j]; decide
+    dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
+  have hR : inWorkMask (xorIdx (embedWork j) (genIdx e2)) = true := by
+    have hv : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by dsimp [xorIdx, genIdx, embedWork, e2, j]; decide
+    dsimp [inWorkMask]; rw [hv]; simp only [decide_eq_true_eq]; omega
+  have hentry_ij : matComm (compressedL (cubicCochain n) e0) (compressedR (cubicCochain n) e2) i j = -2 := by
+    rw [matComm_LR_entry, ite_eq_left hi, ite_eq_left hR, ite_eq_left hL]
+    have hx1 : (genIdx e0).val = 1 := rfl
+    have hx2 : (xorIdx (embedWork j) (genIdx e2)).val = 2 := by dsimp [xorIdx, genIdx, embedWork, e2, j]; decide
+    have hx3 : (embedWork j).val = 6 := rfl
+    have hx4 : (genIdx e2).val = 4 := rfl
+    have hx5 : (xorIdx (genIdx e0) (embedWork j)).val = 7 := by dsimp [xorIdx, genIdx, embedWork, e0, j]; decide
+    unfold cubicCochain; rw [hx1, hx2, hx3, hx4, hx5]; decide
+  have hji_ne : xorIdx (xorIdx (genIdx e0) (embedWork i)) (genIdx e2) ≠ embedWork j := by
+    intro heq; have hv := congrArg Fin.val heq; dsimp [xorIdx, genIdx, embedWork, e0, e2, i, j] at hv; contradiction
+  exact applyGauge_preserves_escape_so s hs (cubicCochain n) e0 e2 i j (Or.inr hentry_ij)
+    (by rw [matComm_LR_entry, ite_eq_right hji_ne])
+
+/-- Сводный сертификат модуля `RankJump`: валидность кубического твиста и калибровочно-защищённый
+    симметрийный пробой `so(2^n - 2)` для всех `n ≥ 4`. -/
+theorem rank_jump_law (n : Nat) (hn : 4 ≤ n) (s : SignGauge n) (hs : IsValidGauge s) :
+    IsValidCochain (cubicCochain n) ∧
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    ¬ IsSkewMat (matComm (compressedL (applyGauge s (cubicCochain n)) e0)
+                          (compressedR (applyGauge s (cubicCochain n)) e2)) :=
+  ⟨cubicCochain_isValid n, cubic_twist_escapes_so_for_all_n_ge_4 n hn s hs⟩
+
 end CliffordOdd.RankJump
+
