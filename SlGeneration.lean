@@ -543,14 +543,14 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
     first
     | exact absurd (hru.symm.trans hrv) huv
     | exact absurd (hcu.symm.trans hcv) huv
-    | repeat' split
-      all_goals first
-        | contradiction
+    | (dsimp only [elemE]; repeat' split
+       all_goals first
+         | contradiction
 
-        | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
-        | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | (dsimp only [elemE]; omega)
+         | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
+         | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
+         | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
+         | omega)
 
 
 /-- **Лемма 3 (Лиево выделение блока `(u, v)` — итоговая сборка).** -/
