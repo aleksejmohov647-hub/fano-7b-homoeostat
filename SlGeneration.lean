@@ -537,7 +537,7 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
       comm_elemE_elemSkew, comm_elemE_elemSkew]
   funext r c
   dsimp only [matAdd, matSub, matSmul, elemE]
-  dsimp only []
+  
   by_cases hru : r = u <;> by_cases hrv : r = v <;>
   by_cases hcu : c = u <;> by_cases hcv : c = v
   all_goals
