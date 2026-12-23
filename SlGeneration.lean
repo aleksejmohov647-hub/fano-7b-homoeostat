@@ -397,11 +397,13 @@ theorem comm_elemE_elemSkew {m : Nat} (a b c d : Fin m) :
   dsimp only [matSub]
   rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
   by_cases hbc : b = c
-  · rw [ite_eq_left hbc]; dsimp only [elemE]
+  · rw [ite_eq_left hbc]
     repeat' split
+    all_goals (try dsimp only [elemE]; repeat' split)
     all_goals first | contradiction | omega
-  · rw [ite_eq_right hbc]; dsimp only [elemE]
+  · rw [ite_eq_right hbc]
     repeat' split
+    all_goals (try dsimp only [elemE]; repeat' split)
     all_goals first | contradiction | omega
 
 private theorem matComm_add_left {m : Nat} (A B C : Mat m) :
@@ -426,4 +428,3 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
 #print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
-
