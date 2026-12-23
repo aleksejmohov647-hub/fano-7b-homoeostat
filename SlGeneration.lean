@@ -694,7 +694,8 @@ theorem extract_step3_K4 {m : Nat} (α β : Int) (u v w' : Fin m)
 
 /-- **Лемма 3 (Лиево выделение блока `(u, v)` — итоговая сборка).** -/
 theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
-    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w') (hvw' : v ≠ w') (hww' : w ≠ w')
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
     (hM_wv : M w v = 0) (hM_vw : M v w = 0)
     (hM_uw' : M u w' = 0) (hM_w'u : M w' u = 0)
     (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
@@ -706,7 +707,8 @@ theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
     K4 = matAdd (matSmul (M u v) (elemE u v)) (matSmul (M v u) (elemE v u)) := by
   intro K1 K2 K3 K4
   dsimp only [K4, K3, K2, K1]
-  rw [extract_step1_K2 M u v w w' huw hvw' hww' hM_wv hM_vw hM_uw' hM_w'u hM_ww' hM_w'w hM_ww hM_w'w',
+  rw [extract_step1_K2 M u v w w' huv huw huw' hvw hvw' hww'
+        hM_wv hM_vw hM_uw' hM_w'u hM_ww' hM_w'w hM_ww hM_w'w',
       extract_step2_K3 (M u v) (M v u) u w w' huw huw' hww',
       extract_step3_K4 (M u v) (M v u) u v w' huv huw' hvw']
 
@@ -715,7 +717,8 @@ theorem extract_root_block_by_comm {m : Nat} (M : Mat m) (u v w w' : Fin m)
     генераторами даёт чистый симметрический корень `c • S_{u,v}`, запускающий
     порождение всего базиса `sl(m)`. -/
 theorem extract_symRoot_from_equal_entries {m : Nat} (M : Mat m) (c : Int) (u v w w' : Fin m)
-    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w') (hvw' : v ≠ w') (hww' : w ≠ w')
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
     (hM_wv : M w v = 0) (hM_vw : M v w = 0)
     (hM_uw' : M u w' = 0) (hM_w'u : M w' u = 0)
     (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
@@ -723,7 +726,7 @@ theorem extract_symRoot_from_equal_entries {m : Nat} (M : Mat m) (c : Int) (u v 
     (hM_uv : M u v = c) (hM_vu : M v u = c) :
     matComm (matComm (matComm (matComm M (elemSkew u w)) (elemSkew v w')) (elemSkew w u))
       (elemSkew w' v) = matSmul c (elemSym u v) := by
-  rw [extract_root_block_by_comm M u v w w' huv huw huw' hvw' hww'
+  rw [extract_root_block_by_comm M u v w w' huv huw huw' hvw hvw' hww'
         hM_wv hM_vw hM_uw' hM_w'u hM_ww' hM_w'w hM_ww hM_w'w', hM_uv, hM_vu]
   funext r c'
   dsimp only [matAdd, matSmul, elemSym]
