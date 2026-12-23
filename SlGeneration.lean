@@ -877,9 +877,49 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 
 -- === [SL-BLOCK 5.1 END] ===
 
-end CliffordOdd.SlGeneration
+-- === [SL-BLOCK 5.2e START: Прямое арифметическое построение свободных индексов без List] ===
 
-#print axioms CliffordOdd.SlGeneration.InDefectLieAlg.sub
-#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_alg
-#print axioms CliffordOdd.SlGeneration.full_chevalley_basis_in_alg
-#print axioms CliffordOdd.SlGeneration.alg_transitivity_from_root
+/-- Пропуск двух запрещённых индексов `u, v` при выборе очередного свободного числа. -/
+private def nextFree2 (u v x : Nat) : Nat :=
+  let x1 := if x = u ∨ x = v then x + 1 else x
+  if x1 = u ∨ x1 = v then x1 + 1 else x1
+
+private theorem nextFree2_spec (u v x : Nat) :
+    let r := nextFree2 u v x
+    x ≤ r ∧ r ≤ x + 2 ∧ r ≠ u ∧ r ≠ v ∧
+    (r = x + 1 → x = u ∨ x = v) ∧
+    (r = x + 2 → (x = u ∧ x + 1 = v) ∨ (x = v ∧ x + 1 = u)) := by
+  dsimp [nextFree2]
+  by_cases h1 : x = u ∨ x = v
+  · rw [ite_eq_left h1]
+    by_cases h2 : x + 1 = u ∨ x + 1 = v
+    · rw [ite_eq_left h2]
+      rcases h1 with rfl | rfl <;> rcases h2 with h | h <;> omega
+    · rw [ite_eq_right h2]; omega
+  · rw [ite_eq_right h1]
+    by_cases h2 : x = u ∨ x = v
+    · exact absurd h2 h1
+    · rw [ite_eq_right h2]; omega
+
+/-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
+    Для любого `m ≥ 5` и любых `u, v : Fin m` существуют три попарно различных индекса
+    `w, w', z` вне `{u, v}`. -/
+theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
+    ∃ (w w' z : Fin m),
+      u ≠ w ∧ u ≠ w' ∧ u ≠ z ∧
+      v ≠ w ∧ v ≠ w' ∧ v ≠ z ∧
+      w ≠ w' ∧ w ≠ z ∧ w' ≠ z := by
+  let a := nextFree2 u.val v.val 0
+  let b := nextFree2 u.val v.val (a + 1)
+  let c := nextFree2 u.val v.val (b + 1)
+  have ha := nextFree2_spec u.val v.val 0
+  have hb := nextFree2_spec u.val v.val (a + 1)
+  have hc := nextFree2_spec u.val v.val (b + 1)
+  refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals
+    intro h
+    have hv := congrArg Fin.val h
+    dsimp at hv
+    omega
+
+-- === [SL-BLOCK 5.2e END] ===
