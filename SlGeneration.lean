@@ -553,10 +553,10 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) := by
   funext r c
   by_cases hrw : r = w
-  · subst hrw
+  · rw [hrw]
     exact extract_step1_K2_rw M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w' u)
   by_cases hrw' : r = w'
-  · subst hrw'
+  · rw [hrw']
     exact extract_step1_K2_rw' M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w v)
   have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
   have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
