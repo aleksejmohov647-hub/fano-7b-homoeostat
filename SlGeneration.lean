@@ -486,80 +486,83 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
               omega
             · rw [ite_eq_right hcu]
               omega
-    · simp only [hrw, hrw', false_and, ite_false]
-      by_cases hrv : r = v
-      · subst hrv
-        rw [ite_eq_right (Ne.symm huv), ite_eq_right hvw]
+  · simp only [hrw, hrw', false_and, ite_false]
+    by_cases hrv : r = v
+    · subst hrv
+      rw [ite_eq_right (Ne.symm huv), ite_eq_right hvw]
+      by_cases hcw' : c = w'
+      · subst hcw'
+        rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+            hM_vw, hM_w'w, hM_w'u]
+        omega
+      · rw [ite_eq_right hcw']
+        by_cases hcr : c = r
+        · subst hcr
+          rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_vw, hM_w'w]
+          omega
+        · rw [ite_eq_right hcr]
+          by_cases hcw : c = w
+          · subst hcw
+            rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_vw, hM_w'u]
+            omega
+          · rw [ite_eq_right hcw]
+            by_cases hcu : c = u
+            · subst hcu
+              rw [ite_eq_left rfl, hM_w'w]
+              omega
+            · rw [ite_eq_right hcu]
+              omega
+    · rw [ite_eq_right hrv]
+      by_cases hru : r = u
+      · subst hru
+        rw [ite_eq_left rfl, ite_eq_right huw]
         by_cases hcw' : c = w'
         · subst hcw'
           rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
-              hM_vw, hM_w'w, hM_w'u]
+              hM_uw', hM_ww, hM_ww']
           omega
         · rw [ite_eq_right hcw']
           by_cases hcv : c = v
           · subst hcv
-            rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_vw, hM_w'w]
+            rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_uw', hM_ww]
             omega
           · rw [ite_eq_right hcv]
             by_cases hcw : c = w
             · subst hcw
-              rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_vw, hM_w'u]
+              rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_uw', hM_ww]
               omega
             · rw [ite_eq_right hcw]
               by_cases hcu : c = u
               · subst hcu
-                rw [ite_eq_left rfl, hM_w'w]
+                rw [ite_eq_left rfl, hM_ww]
                 omega
               · rw [ite_eq_right hcu]
                 omega
-        by_cases hru : r = u
-        · subst hru
-          rw [ite_eq_left rfl, ite_eq_right huw]
-          by_cases hcw' : c = w'
-          · subst hcw'
-            rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
-                hM_uw', hM_ww, hM_ww']
+      · rw [ite_eq_right hru]
+        by_cases hcw' : c = w'
+        · subst hcw'
+          rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+              hM_wv]
+          omega
+        · rw [ite_eq_right hcw']
+          by_cases hcv : c = v
+          · subst hcv
+            rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_ww']
             omega
-          · rw [ite_eq_right hcw']
-            by_cases hcv : c = v
-            · subst hcv
-              rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_uw', hM_ww]
+          · rw [ite_eq_right hcv]
+            by_cases hcw : c = w
+            · subst hcw
+              rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw)]
               omega
-            · rw [ite_eq_right hcv]
-              by_cases hcw : c = w
-              · subst hcw
-                rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_uw', hM_ww]
+            · rw [ite_eq_right hcw]
+              by_cases hcu : c = u
+              · subst hcu
+                rw [ite_eq_left rfl]
                 omega
-              · rw [ite_eq_right hcw]
-                by_cases hcu : c = u
-                · subst hcu
-                  rw [ite_eq_left rfl, hM_ww]
-                  omega
-                · rw [ite_eq_right hcu]
-                  omega
-        · rw [ite_eq_right hru]
-          by_cases hcw' : c = w'
-          · subst hcw'
-            rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
-                hM_wv]
-            omega
-          · rw [ite_eq_right hcw']
-            by_cases hcv : c = v
-            · subst hcv
-              rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_ww']
-              omega
-            · rw [ite_eq_right hcv]
-              by_cases hcw : c = w
-              · subst hcw
-                rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw)]
+              · rw [ite_eq_right hcu]
                 omega
-              · rw [ite_eq_right hcw]
-                by_cases hcu : c = u
-                · subst hcu
-                  rw [ite_eq_left rfl]
-                  omega
-                · rw [ite_eq_right hcu]
-                  omega
+
+
  
 private theorem comm_elemE_elemSkew_step2_first {m : Nat} (u w w' : Fin m)
     (huw : u ≠ w) (huw' : u ≠ w') (hww' : w ≠ w') :
