@@ -435,14 +435,14 @@ theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
   by_cases hcw' : c = w'
-  · subst hcw'; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w; omega
+  · subst hcw'; simp [*]
   by_cases hcv : c = v
-  · subst hcv; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw'; omega
+  · subst hcv; simp [*]
   by_cases hcu : c = u
-  · subst hcu; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv; omega
+  · subst hcu; simp [*]
   by_cases hcw : c = w
-  · subst hcw; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu; omega
-  (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu hcw; omega
+  · subst hcw; simp [*]
+  simp [*]
 
 end CliffordOdd.SlGeneration
 
