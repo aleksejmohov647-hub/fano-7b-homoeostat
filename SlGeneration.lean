@@ -465,6 +465,47 @@ theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
   · subst hcu; simp [*]
   simp [*]
 
+-- === [SL-BLOCK 1 START: Глобальные алгебраические леммы выделения elemSym] ===
+
+/-- Вспомогательная лемма: вычитание нулевой матрицы справа не меняет матрицу. -/
+private theorem matSub_zero_right {m : Nat} (A : Mat m) :
+    matSub A (fun _ _ => (0 : Int)) = A := by
+  funext i j; dsimp only [matSub]; exact Int.sub_zero (A i j)
+
+/-- Глобальный коммутатор `[E_{w, w'}, A_{w', z}] = E_{w, z}` для попарно различных `w, w', z`. -/
+theorem comm_elemE_elemSkew_left {m : Nat} (w w' z : Fin m)
+    (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
+    matComm (elemE w w') (elemSkew w' z) = elemE w z := by
+  rw [comm_elemE_elemSkew w w' w' z,
+      ite_eq_left rfl,
+      ite_eq_right hw'z,
+      ite_eq_right (Ne.symm hwz),
+      ite_eq_right (Ne.symm hww'),
+      matSub_zero_right, matSub_zero_right, matSub_zero_right]
+
+/-- Глобальный коммутатор `[E_{w', w}, A_{w', z}] = E_{z, w}` для попарно различных `w, w', z`. -/
+theorem comm_elemE_elemSkew_right {m : Nat} (w w' z : Fin m)
+    (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
+    matComm (elemE w' w) (elemSkew w' z) = elemE z w := by
+  rw [comm_elemE_elemSkew w' w w' z,
+      ite_eq_right hww',
+      ite_eq_right hwz,
+      ite_eq_right (Ne.symm hw'z),
+      ite_eq_left rfl]
+  funext i j; dsimp only [matSub]; omega
+
+/-- **Глобальное перенесение симметрического блока** `[α • E_{w, w'} + α • E_{w', w}, A_{w', z}] = α • elemSym w z`. -/
+theorem transport_symBlock_global {m : Nat} (α : Int) (w w' z : Fin m)
+    (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
+    matComm (matAdd (matSmul α (elemE w w')) (matSmul α (elemE w' w))) (elemSkew w' z) =
+      matSmul α (elemSym w z) := by
+  rw [matComm_add_left, matComm_smul_left, matComm_smul_left,
+      comm_elemE_elemSkew_left w w' z hww' hwz hw'z,
+      comm_elemE_elemSkew_right w w' z hww' hwz hw'z]
+  funext i j; dsimp only [matAdd, matSmul, elemSym]; omega
+
+-- === [SL-BLOCK 1 END] ===
+
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
@@ -472,3 +513,4 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw'
+#print axioms CliffordOdd.SlGeneration.transport_symBlock_global
