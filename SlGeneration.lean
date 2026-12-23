@@ -417,9 +417,11 @@ private theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
   dsimp only [matSub]
   rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
 
-/-- **Шаг 3а:** Двойной коммутатор `[[M, A_{u,w}], A_{v,w'}]` переносит блок `(u, v)` в `(w, w')`. -/
+/-- **Шаг 3а:** Двойной коммутатор `[[M, A_{u,w}], A_{v,w'}]` переносит блок `(u, v)` в `(w, w')`
+    для попарно различных индексов `u, v, w, w'` (требует `m ≥ 4`). -/
 theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
-    (huw : u ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
     (hM_wv : M w v = 0) (hM_vw : M v w = 0)
     (hM_uw' : M u w' = 0) (hM_w'u : M w' u = 0)
     (hM_ww' : M w w' = 0) (hM_w'w : M w' w = 0)
@@ -432,63 +434,133 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
   dsimp only [matAdd, matSmul, elemE]
   by_cases hrw : r = w
   · subst hrw
+    rw [ite_eq_right hww', ite_eq_right (Ne.symm huw)]
     by_cases hcw' : c = w'
     · subst hcw'
-      repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ⟨rfl, rfl⟩ ‹¬ (w = w ∧ w' = w')›
-
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-           (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
-    · repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ‹w = w ∧ c = w'›.2 hcw'
-
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-           (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
+      rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+          ite_eq_right (Ne.symm hvw), ite_eq_right huv, hM_wv, hM_ww]
+      simp only [hww', Ne.symm hww', and_self, false_and, ite_true, ite_false]
+      omega
+    · rw [ite_eq_right hcw']
+      simp only [hcw', and_false, ite_false]
+      by_cases hcv : c = v
+      · subst hcv
+        rw [ite_eq_left rfl, ite_eq_right (Ne.symm hvw), ite_eq_right (Ne.symm huv), hM_wv, hM_ww]
+        simp only [hvw, and_false, ite_false]
+        omega
+      · rw [ite_eq_right hcv]
+        by_cases hcu : c = u
+        · subst hcu
+          rw [ite_eq_right (Ne.symm huw'), ite_eq_left rfl, hM_ww']
+          simp only [Ne.symm huw, and_false, ite_false]
+          omega
+        · rw [ite_eq_right hcu]
+          simp only [Ne.symm hww', false_and, ite_false]
+          omega
   · by_cases hrw' : r = w'
     · subst hrw'
+      rw [ite_eq_right (Ne.symm huw'), ite_eq_right (Ne.symm hww')]
+      simp only [hrw, false_and, ite_false]
       by_cases hcw : c = w
       · subst hcw
-        repeat' split
-        all_goals first
-          | contradiction
-          | exact absurd ⟨rfl, rfl⟩ ‹¬ (w' = w' ∧ w = w)›
-
-          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-          | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-             (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
-      · repeat' split
-        all_goals first
-          | contradiction
-          | exact absurd ‹w' = w' ∧ c = w›.2 hcw
-
-          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-          | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-             (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
-    · repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ‹r = w ∧ c = w'›.1 hrw
-        | exact absurd ‹r = w' ∧ c = w›.1 hrw'
-
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-           (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
+        rw [ite_eq_right hww', ite_eq_right hvw, ite_eq_left rfl, ite_eq_right (Ne.symm huw),
+            ite_eq_right huv, ite_eq_right (Ne.symm hvw'), hM_vw, hM_w'w']
+        simp only [and_self, ite_true]
+        omega
+      · rw [ite_eq_right hcw]
+        simp only [hcw, and_false, ite_false]
+        by_cases hcw' : c = w'
+        · subst hcw'
+          rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+              hM_w'u, hM_w'w, hM_w'w']
+          omega
+        · rw [ite_eq_right hcw']
+          by_cases hcv : c = v
+          · subst hcv
+            rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_w'u, hM_w'w]
+            omega
+          · rw [ite_eq_right hcv]
+            by_cases hcu : c = u
+            · subst hcu
+              rw [ite_eq_left rfl, hM_w'w']
+              omega
+            · rw [ite_eq_right hcu]
+              omega
+    · simp only [hrw, hrw', false_and, ite_false]
+      by_cases hrv : r = v
+      · subst hrv
+        rw [ite_eq_right (Ne.symm huv), ite_eq_right hvw]
+        by_cases hcw' : c = w'
+        · subst hcw'
+          rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+              hM_vw, hM_w'w, hM_w'u]
+          omega
+        · rw [ite_eq_right hcw']
+          by_cases hcv : c = v
+          · subst hcv
+            rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_vw, hM_w'w]
+            omega
+          · rw [ite_eq_right hcv]
+            by_cases hcw : c = w
+            · subst hcw
+              rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_vw, hM_w'u]
+              omega
+            · rw [ite_eq_right hcw]
+              by_cases hcu : c = u
+              · subst hcu
+                rw [ite_eq_left rfl, hM_w'w]
+                omega
+              · rw [ite_eq_right hcu]
+                omega
+      · rw [ite_eq_right hrv]
+        by_cases hru : r = u
+        · subst hru
+          rw [ite_eq_left rfl, ite_eq_right huw]
+          by_cases hcw' : c = w'
+          · subst hcw'
+            rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+                hM_uw', hM_ww, hM_ww']
+            omega
+          · rw [ite_eq_right hcw']
+            by_cases hcv : c = v
+            · subst hcv
+              rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_uw', hM_ww]
+              omega
+            · rw [ite_eq_right hcv]
+              by_cases hcw : c = w
+              · subst hcw
+                rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw), hM_uw', hM_ww]
+                omega
+              · rw [ite_eq_right hcw]
+                by_cases hcu : c = u
+                · subst hcu
+                  rw [ite_eq_left rfl, hM_ww]
+                  omega
+                · rw [ite_eq_right hcu]
+                  omega
+        · rw [ite_eq_right hru, ite_eq_right hrw]
+          by_cases hcw' : c = w'
+          · subst hcw'
+            rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
+                hM_wv]
+            omega
+          · rw [ite_eq_right hcw']
+            by_cases hcv : c = v
+            · subst hcv
+              rw [ite_eq_left rfl, ite_eq_right hvw, ite_eq_right (Ne.symm huv), hM_ww']
+              omega
+            · rw [ite_eq_right hcv]
+              by_cases hcw : c = w
+              · subst hcw
+                rw [ite_eq_left rfl, ite_eq_right (Ne.symm huw)]
+                omega
+              · rw [ite_eq_right hcw]
+                by_cases hcu : c = u
+                · subst hcu
+                  rw [ite_eq_left rfl]
+                  omega
+                · rw [ite_eq_right hcu]
+                  omega
 
 private theorem comm_elemE_elemSkew_step2_first {m : Nat} (u w w' : Fin m)
     (huw : u ≠ w) (huw' : u ≠ w') (hww' : w ≠ w') :
