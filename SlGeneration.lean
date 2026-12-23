@@ -502,7 +502,7 @@ theorem transport_symBlock_global {m : Nat} (α : Int) (w w' z : Fin m)
   rw [matComm_add_left, matComm_smul_left, matComm_smul_left,
       comm_elemE_elemSkew_left w w' z hww' hwz hw'z,
       comm_elemE_elemSkew_right w w' z hww' hwz hw'z]
-  funext i j; dsimp only [matAdd, matSmul, elemSym]; omega
+  funext i j; dsimp only [matAdd, matSmul, elemSym]; exact (Int.mul_add α (elemE w z i j) (elemE z w i j)).symm
 
 -- === [SL-BLOCK 1 END] ===
 
