@@ -396,7 +396,7 @@ theorem comm_elemE_elemSkew {m : Nat} (a b c d : Fin m) :
   funext i j
   dsimp only [matSub]
   rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
-  dsimp only [elemE]
+  try dsimp only [elemE]
   repeat' split
   all_goals first | contradiction | decide
 
@@ -408,6 +408,15 @@ private theorem matComm_add_left {m : Nat} (A B C : Mat m) :
   dsimp only [matAdd, matSub]
   omega
 
+private theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
+    matComm X (elemSkew a b) r c =
+      (if c = b then X r a else 0) - (if c = a then X r b else 0) -
+      ((if r = a then X b c else 0) - (if r = b then X a c else 0)) := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  dsimp only [matSub]
+  rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
+
 /-- **Шаг 3а:** Двойной коммутатор `[[M, A_{u,w}], A_{v,w'}]` переносит блок `(u, v)` в `(w, w')`. -/
 theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
     (huw : u ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
@@ -417,68 +426,26 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
     (hM_ww : M w w = 0) (hM_w'w' : M w' w' = 0) :
     matComm (matComm M (elemSkew u w)) (elemSkew v w') =
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) := by
-  have hK1 : ∀ r c : Fin m, matComm M (elemSkew u w) r c =
-      (if c = w then M r u else 0) - (if c = u then M r w else 0) -
-      ((if r = u then M w c else 0) - (if r = w then M u c else 0)) := by
-    intro r c
-    dsimp only [matComm, elemSkew]
-    rw [matMul_sub_right, matMul_sub_left]
-    dsimp only [matSub]
-    simp only [matMul_elemE_right, matMul_elemE_left]
   funext r c
-  conv_lhs =>
-    dsimp only [matComm, elemSkew]
-    rw [matMul_sub_right, matMul_sub_left]
-    dsimp only [matSub]
-    simp only [matMul_elemE_right, matMul_elemE_left]
-  simp only [hK1]
+  rw [matComm_elemSkew_apply]
+  simp only [matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
-  by_cases hrw : r = w
-  · subst hrw
-    by_cases hcw' : c = w'
-    · subst hcw'
-      repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | omega
-    · repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-           (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
-  · by_cases hrw' : r = w'
-    · subst hrw'
-      by_cases hcw : c = w
-      · subst hcw
-        repeat' split
-        all_goals first
-          | contradiction
-          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-          | omega
-      · repeat' split
-        all_goals first
-          | contradiction
-          | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-          | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-          | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-          | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-             (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
-    · repeat' split
-      all_goals first
-        | contradiction
-        | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-        | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-        | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-        | ((try rw [hM_wv]); (try rw [hM_vw]); (try rw [hM_uw']); (try rw [hM_w'u]);
-           (try rw [hM_ww']); (try rw [hM_w'w]); (try rw [hM_ww]); (try rw [hM_w'w']); omega)
+  by_cases hrw : r = w <;> by_cases hrw' : r = w' <;>
+  by_cases hcw : c = w <;> by_cases hcw' : c = w'
+  all_goals
+    try exact absurd (hrw.symm.trans hrw') hww'
+    try exact absurd (hcw.symm.trans hcw') hww'
+    simp only [*, ite_true, ite_false]
+    repeat' split
+    all_goals first
+      | contradiction
+      | exact absurd ‹u = w› huw
+      | exact absurd ‹w = u› (Ne.symm huw)
+      | exact absurd ‹v = w'› hvw'
+      | exact absurd ‹w' = v› (Ne.symm hvw')
+      | exact absurd ‹w = w'› hww'
+      | exact absurd ‹w' = w› (Ne.symm hww')
+      | (simp only [*, hM_wv, hM_vw, hM_uw', hM_w'u, hM_ww', hM_w'w, hM_ww, hM_w'w']; omega)
 
 private theorem comm_elemE_elemSkew_step2_first {m : Nat} (u w w' : Fin m)
     (huw : u ≠ w) (huw' : u ≠ w') (hww' : w ≠ w') :
