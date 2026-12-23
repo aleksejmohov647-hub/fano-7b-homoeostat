@@ -429,7 +429,6 @@ theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (hM_uw' : M u w' = 0) :
     matComm (matComm M (elemSkew u w)) (elemSkew v w') w c =
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w c := by
-  have _ := ⟨huv, huw, huw', hvw, hvw', hww'⟩
   rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
@@ -451,7 +450,6 @@ theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (hM_vw : M v w = 0) :
     matComm (matComm M (elemSkew u w)) (elemSkew v w') w' c =
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w' c := by
-  have _ := ⟨huv, huw, huw', hvw, hvw', hww'⟩
   rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
@@ -474,4 +472,3 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw'
-
