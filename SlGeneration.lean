@@ -506,6 +506,36 @@ theorem transport_symBlock_global {m : Nat} (α : Int) (w w' z : Fin m)
 
 -- === [SL-BLOCK 1 END] ===
 
+-- === [SL-BLOCK 2 START: Линейность скобки и выделение чистой единицы 2 E_{x,y}] ===
+
+/-- Антикоммутативность матричной скобки Ли: `[B, A] = - [A, B]`. -/
+theorem matComm_anticomm {m : Nat} (A B : Mat m) :
+    matComm B A = matSmul (-1) (matComm A B) := by
+  funext i j; dsimp only [matComm, matSub, matSmul]; omega
+
+/-- Линейность матричной скобки Ли по правому аргументу: `[A, c • B] = c • [A, B]`. -/
+theorem matComm_smul_right {m : Nat} (c : Int) (A B : Mat m) :
+    matComm A (matSmul c B) = matSmul c (matComm A B) := by
+  rw [matComm_anticomm A (matSmul c B), matComm_smul_left, matComm_anticomm A B]
+  funext i j; dsimp only [matSmul]
+  simp only [Int.neg_mul, Int.one_mul, Int.neg_neg]
+
+/-- Тождество выделения чистой матричной единицы: `S_{x, y} + A_{x, y} = 2 • E_{x, y}`. -/
+theorem elemSym_add_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
+    matAdd (elemSym x y) (elemSkew x y) = matSmul 2 (elemE x y) := by
+  funext i j
+  dsimp only [matAdd, elemSym, elemSkew, matSmul]
+  omega
+
+/-- Двойственное тождество для транспонированной единицы: `S_{x, y} - A_{x, y} = 2 • E_{y, x}`. -/
+theorem elemSym_sub_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
+    matSub (elemSym x y) (elemSkew x y) = matSmul 2 (elemE y x) := by
+  funext i j
+  dsimp only [matSub, elemSym, elemSkew, matSmul]
+  omega
+
+-- === [SL-BLOCK 2 END] ===
+
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
@@ -514,3 +544,6 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
 #print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw'
 #print axioms CliffordOdd.SlGeneration.transport_symBlock_global
+#print axioms CliffordOdd.SlGeneration.matComm_smul_right
+#print axioms CliffordOdd.SlGeneration.elemSym_add_elemSkew_eq_two_elemE
+#print axioms CliffordOdd.SlGeneration.elemSym_sub_elemSkew_eq_two_elemE
