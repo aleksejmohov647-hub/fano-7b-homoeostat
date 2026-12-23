@@ -538,12 +538,10 @@ theorem elemSym_sub_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
 
 -- === [SL-BLOCK 2 END] ===
 
--- === [SL-BLOCK 3 START: Глобальная редукция extract_step1_K2] ===
+-- === [SL-BLOCK 3 START: Сборка леммы extract_step1_K2] ===
 
-/-- Первый шаг редукции `K_2 = [[M, A_{u,w}], A_{v,w'}]`: если матрица `M` зануляется
-    на строках и столбцах вспомогательных индексов `w, w'` (`{u, v} ∩ {w, w'} = ∅`),
-    то `K_2` глобально по всей матрице `m × m` равен чистому `2×2`-блоку
-    `M_{u,v} • E_{w,w'} + M_{v,u} • E_{w',w}`. -/
+/-- Первый шаг редукции `K_2 = [[M, A_{u,w}], A_{v,w'}]`: выделение чистого `2×2` блока
+    `M_{u,v} • E_{w,w'} + M_{v,u} • E_{w',w}` по всей матрице `m × m`. -/
 theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
     (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
@@ -555,16 +553,29 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) := by
   funext r c
   by_cases hrw : r = w
-  · rw [hrw]
+  · subst hrw
     exact extract_step1_K2_rw M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w' u)
   by_cases hrw' : r = w'
-  · rw [hrw']
+  · subst hrw'
     exact extract_step1_K2_rw' M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w v)
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
   rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
-  simp [hrw, hrw', hM_row_w, hM_col_w, hM_row_w', hM_col_w']
+  simp [*]
 
 -- === [SL-BLOCK 3 END] ===
 
 end CliffordOdd.SlGeneration
+
+#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
+#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
+#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw'
+#print axioms CliffordOdd.SlGeneration.transport_symBlock_global
+#print axioms CliffordOdd.SlGeneration.matComm_smul_right
+#print axioms CliffordOdd.SlGeneration.elemSym_add_elemSkew_eq_two_elemE
+#print axioms CliffordOdd.SlGeneration.elemSym_sub_elemSkew_eq_two_elemE
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2
