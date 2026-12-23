@@ -516,9 +516,9 @@ theorem matComm_anticomm {m : Nat} (A B : Mat m) :
 /-- Линейность матричной скобки Ли по правому аргументу: `[A, c • B] = c • [A, B]`. -/
 theorem matComm_smul_right {m : Nat} (c : Int) (A B : Mat m) :
     matComm A (matSmul c B) = matSmul c (matComm A B) := by
-  rw [matComm_anticomm A (matSmul c B)]
+  rw [matComm_anticomm (matSmul c B) A]
   rw [matComm_smul_left c B A]
-  rw [matComm_anticomm A B]
+  rw [matComm_anticomm B A]
   funext i j; dsimp only [matSmul]
   calc (-1 : Int) * (c * ((-1 : Int) * matComm A B i j))
       = -(c * (-matComm A B i j)) := by simp only [Int.neg_mul, Int.one_mul]
