@@ -436,13 +436,13 @@ theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
   dsimp only [matAdd, matSmul, elemE]
   by_cases hcw' : c = w'
   · subst hcw'; (try simp [*]); clear * -; omega
-  · by_cases hcv : c = v
-    · subst hcv; (try simp [*]); clear * -; omega
-    · by_cases hcu : c = u
-      · subst hcu; (try simp [*]); clear * -; omega
-      · by_cases hcw : c = w
-        · subst hcw; (try simp [*]); clear * -; omega
-        · (try simp [*]); clear * -; omega
+  by_cases hcv : c = v
+  · subst hcv; (try simp [*]); clear * -; omega
+  by_cases hcu : c = u
+  · subst hcu; (try simp [*]); clear * -; omega
+  by_cases hcw : c = w
+  · subst hcw; (try simp [*]); clear * -; omega
+  (try simp [*]); clear * -; omega
 
 theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
@@ -457,13 +457,13 @@ theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
   dsimp only [matAdd, matSmul, elemE]
   by_cases hcw : c = w
   · subst hcw; (try simp [*]); clear * -; omega
-  · by_cases hcw' : c = w'
-    · subst hcw'; (try simp [*]); clear * -; omega
-    · by_cases hcv : c = v
-      · subst hcv; (try simp [*]); clear * -; omega
-      · by_cases hcu : c = u
-        · subst hcu; (try simp [*]); clear * -; omega
-        · (try simp [*]); clear * -; omega
+  by_cases hcw' : c = w'
+  · subst hcw'; (try simp [*]); clear * -; omega
+  by_cases hcv : c = v
+  · subst hcv; (try simp [*]); clear * -; omega
+  by_cases hcu : c = u
+  · subst hcu; (try simp [*]); clear * -; omega
+  (try simp [*]); clear * -; omega
 
 end CliffordOdd.SlGeneration
 
