@@ -516,22 +516,27 @@ theorem matComm_anticomm {m : Nat} (A B : Mat m) :
 /-- Линейность матричной скобки Ли по правому аргументу: `[A, c • B] = c • [A, B]`. -/
 theorem matComm_smul_right {m : Nat} (c : Int) (A B : Mat m) :
     matComm A (matSmul c B) = matSmul c (matComm A B) := by
-  rw [matComm_anticomm A (matSmul c B), matComm_smul_left, matComm_anticomm A B]
+  rw [matComm_anticomm A (matSmul c B)]
+  rw [matComm_smul_left c B A]
+  rw [matComm_anticomm A B]
   funext i j; dsimp only [matSmul]
-  simp only [Int.neg_mul, Int.one_mul, Int.neg_neg]
+  calc (-1 : Int) * (c * ((-1 : Int) * matComm A B i j))
+      = -(c * (-matComm A B i j)) := by simp only [Int.neg_mul, Int.one_mul]
+    _ = -(-(c * matComm A B i j)) := by rw [Int.mul_neg]
+    _ = c * matComm A B i j := Int.neg_neg _
 
 /-- Тождество выделения чистой матричной единицы: `S_{x, y} + A_{x, y} = 2 • E_{x, y}`. -/
 theorem elemSym_add_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
     matAdd (elemSym x y) (elemSkew x y) = matSmul 2 (elemE x y) := by
   funext i j
-  dsimp only [matAdd, elemSym, elemSkew, matSmul]
+  dsimp only [matAdd, matSub, elemSym, elemSkew, matSmul]
   omega
 
 /-- Двойственное тождество для транспонированной единицы: `S_{x, y} - A_{x, y} = 2 • E_{y, x}`. -/
 theorem elemSym_sub_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
     matSub (elemSym x y) (elemSkew x y) = matSmul 2 (elemE y x) := by
   funext i j
-  dsimp only [matSub, elemSym, elemSkew, matSmul]
+  dsimp only [matAdd, matSub, elemSym, elemSkew, matSmul]
   omega
 
 -- === [SL-BLOCK 2 END] ===
