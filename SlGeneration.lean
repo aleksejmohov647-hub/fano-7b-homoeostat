@@ -538,7 +538,7 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
                   omega
                 · rw [ite_eq_right hcu]
                   omega
-        · rw [ite_eq_right hru, ite_eq_right hrw]
+          · rw [ite_eq_right hru]
           by_cases hcw' : c = w'
           · subst hcw'
             rw [ite_eq_left rfl, ite_eq_right hvw', ite_eq_right hww', ite_eq_right (Ne.symm huw),
