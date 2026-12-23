@@ -381,30 +381,50 @@ theorem all_elemCartan_in_span {m : Nat} (c : Int) (u₀ v₀ x y : Fin m)
   rw [hsmul] at hcomm
   exact hcomm
 
-theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
-    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
-    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
-    (hM_uw' : M u w' = 0) :
-    matComm (matComm M (elemSkew u w)) (elemSkew v w') w c =
-      matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w c := by
-  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
-  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
-  rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
-      matComm_elemSkew_apply, matComm_elemSkew_apply]
-  dsimp only [matAdd, matSmul, elemE]
-  by_cases hcw' : c = w'
-  · subst hcw'; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w; omega
-  by_cases hcv : c = v
-  · subst hcv; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw'; omega
-  by_cases hcu : c = u
-  · subst hcu; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv; omega
-  by_cases hcw : c = w
-  · subst hcw; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu; omega
-  (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu hcw; omega
+/-! ### Часть 3 (Блок 3.1): Базовые леммы линейности и коммутатора с `elemSkew` -/
+
+/-- Универсальный коммутатор базисной единицы `E_{a,b}` с кососимметрическим генератором `A_{c,d}`. -/
+theorem comm_elemE_elemSkew {m : Nat} (a b c d : Fin m) :
+    matComm (elemE a b) (elemSkew c d) =
+      matSub
+        (matSub (if b = c then elemE a d else fun _ _ => (0 : Int))
+                (if b = d then elemE a c else fun _ _ => (0 : Int)))
+        (matSub (if d = a then elemE c b else fun _ _ => (0 : Int))
+                (if c = a then elemE d b else fun _ _ => (0 : Int))) := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  funext i j
+  dsimp only [matSub]
+  rw [matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE, matMul_elemE_elemE]
+  by_cases hbc : b = c
+  · rw [ite_eq_left hbc]
+    repeat' split
+    all_goals (try dsimp only [elemE]; repeat' split)
+    all_goals first | contradiction | omega
+  · rw [ite_eq_right hbc]
+    repeat' split
+    all_goals (try dsimp only [elemE]; repeat' split)
+    all_goals first | contradiction | omega
+
+private theorem matComm_add_left {m : Nat} (A B C : Mat m) :
+    matComm (matAdd A B) C = matAdd (matComm A C) (matComm B C) := by
+  funext i j
+  dsimp only [matComm]
+  rw [matMul_add_left, matMul_add_right]
+  dsimp only [matAdd, matSub]
+  omega
+
+private theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
+    matComm X (elemSkew a b) r c =
+      (if c = b then X r a else 0) - (if c = a then X r b else 0) -
+      ((if r = a then X b c else 0) - (if r = b then X a c else 0)) := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_right, matMul_sub_left]
+  dsimp only [matSub]
+  rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
 
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
 #print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
