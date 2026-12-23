@@ -429,20 +429,20 @@ theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (hM_uw' : M u w' = 0) :
     matComm (matComm M (elemSkew u w)) (elemSkew v w') w c =
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w c := by
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
   rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
-  repeat' split
-  all_goals first
-    | contradiction
-
-    | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
-    | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-    | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
-    | exact absurd ‹v = w› hvw | exact absurd ‹w = v› (Ne.symm hvw)
-    | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-    | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-    | ((try rw [hM_uw']); omega)
+  by_cases hcw' : c = w'
+  · subst hcw'; simp only [ite_true, ite_false, *]; omega
+  · by_cases hcv : c = v
+    · subst hcv; simp only [ite_true, ite_false, *]; omega
+    · by_cases hcu : c = u
+      · subst hcu; simp only [ite_true, ite_false, *]; omega
+      · by_cases hcw : c = w
+        · subst hcw; simp only [ite_true, ite_false, *]; omega
+        · simp only [ite_false, *]; omega
 
 theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
@@ -450,20 +450,20 @@ theorem extract_step1_K2_rw' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (hM_vw : M v w = 0) :
     matComm (matComm M (elemSkew u w)) (elemSkew v w') w' c =
       matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w' c := by
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
   rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
       matComm_elemSkew_apply, matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE]
-  repeat' split
-  all_goals first
-    | contradiction
-
-    | exact absurd ‹u = v› huv | exact absurd ‹v = u› (Ne.symm huv)
-    | exact absurd ‹u = w› huw | exact absurd ‹w = u› (Ne.symm huw)
-    | exact absurd ‹u = w'› huw' | exact absurd ‹w' = u› (Ne.symm huw')
-    | exact absurd ‹v = w› hvw | exact absurd ‹w = v› (Ne.symm hvw)
-    | exact absurd ‹v = w'› hvw' | exact absurd ‹w' = v› (Ne.symm hvw')
-    | exact absurd ‹w = w'› hww' | exact absurd ‹w' = w› (Ne.symm hww')
-    | ((try rw [hM_vw]); omega)
+  by_cases hcw : c = w
+  · subst hcw; simp only [ite_true, ite_false, *]; omega
+  · by_cases hcw' : c = w'
+    · subst hcw'; simp only [ite_true, ite_false, *]; omega
+    · by_cases hcv : c = v
+      · subst hcv; simp only [ite_true, ite_false, *]; omega
+      · by_cases hcu : c = u
+        · subst hcu; simp only [ite_true, ite_false, *]; omega
+        · simp only [ite_false, *]; omega
 
 end CliffordOdd.SlGeneration
 
