@@ -423,8 +423,30 @@ private theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
   dsimp only [matSub]
   rw [matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
 
+theorem extract_step1_K2_rw {m : Nat} (M : Mat m) (u v w w' c : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_uw' : M u w' = 0) :
+    matComm (matComm M (elemSkew u w)) (elemSkew v w') w c =
+      matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w c := by
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
+  rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
+      matComm_elemSkew_apply, matComm_elemSkew_apply]
+  dsimp only [matAdd, matSmul, elemE]
+  by_cases hcw' : c = w'
+  · subst hcw'; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w; omega
+  by_cases hcv : c = v
+  · subst hcv; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw'; omega
+  by_cases hcu : c = u
+  · subst hcu; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv; omega
+  by_cases hcw : c = w
+  · subst hcw; (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu; omega
+  (try simp [*]); clear huv hvu huw hwu huw' hw'u hvw hwv hvw' hw'v hww' hw'w hcw' hcv hcu hcw; omega
+
 end CliffordOdd.SlGeneration
 
 #print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
 #print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
 #print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
