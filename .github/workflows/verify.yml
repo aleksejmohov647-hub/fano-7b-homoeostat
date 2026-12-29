@@ -33,6 +33,15 @@ jobs:
           if [ -f "ShiftedMagma_02_MagmaAtoms.lean" ]; then
             LEAN_PATH=build lean -o build/ShiftedMagma_02_MagmaAtoms.olean ShiftedMagma_02_MagmaAtoms.lean
           fi
+          if [ -f "RankJump.lean" ]; then
+            LEAN_PATH=build lean -o build/RankJump.olean RankJump.lean
+          fi
+          if [ -f "CohomologicalRankJump.lean" ]; then
+            LEAN_PATH=build lean -o build/CohomologicalRankJump.olean CohomologicalRankJump.lean
+          fi
+          if [ -f "Z4Transition.lean" ]; then
+            LEAN_PATH=build lean -o build/Z4Transition.olean Z4Transition.lean
+          fi
 
           FILES=$(find . -name "*.lean" -not -path "./.lake/*")
           if [ -z "$FILES" ]; then
