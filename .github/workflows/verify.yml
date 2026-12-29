@@ -27,21 +27,12 @@ jobs:
       - name: Find and verify Lean 4 files
         run: |
           mkdir -p build
-          if [ -f "ShiftedMagma_1_BasicPrimes.lean" ]; then
-            lean -o build/ShiftedMagma_1_BasicPrimes.olean ShiftedMagma_1_BasicPrimes.lean
-          fi
-          if [ -f "ShiftedMagma_02_MagmaAtoms.lean" ]; then
-            LEAN_PATH=build lean -o build/ShiftedMagma_02_MagmaAtoms.olean ShiftedMagma_02_MagmaAtoms.lean
-          fi
-          if [ -f "RankJump.lean" ]; then
-            LEAN_PATH=build lean -o build/RankJump.olean RankJump.lean
-          fi
-          if [ -f "CohomologicalRankJump.lean" ]; then
-            LEAN_PATH=build lean -o build/CohomologicalRankJump.olean CohomologicalRankJump.lean
-          fi
-          if [ -f "Z4Transition.lean" ]; then
-            LEAN_PATH=build lean -o build/Z4Transition.olean Z4Transition.lean
-          fi
+          for mod in ShiftedMagma_1_BasicPrimes ShiftedMagma_02_MagmaAtoms RankJump CohomologicalRankJump Z4Transition; do
+            if [ -f "${mod}.lean" ]; then
+              echo "Precompiling ${mod}.lean..."
+              LEAN_PATH=build lean -o "build/${mod}.olean" "${mod}.lean"
+            fi
+          done
 
           FILES=$(find . -name "*.lean" -not -path "./.lake/*")
           if [ -z "$FILES" ]; then
@@ -63,3 +54,4 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Total verified:** $COUNT file(s) with zero \`sorry\` or custom \`axiom\`." >> $GITHUB_STEP_SUMMARY
           echo "Successfully verified $COUNT Lean 4 file(s) with zero sorry/axioms."
+
