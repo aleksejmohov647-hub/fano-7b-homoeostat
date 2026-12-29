@@ -27,10 +27,11 @@ jobs:
       - name: Find and verify Lean 4 files
         run: |
           mkdir -p build
-          for mod in ShiftedMagma_1_BasicPrimes ShiftedMagma_02_MagmaAtoms RankJump CohomologicalRankJump Z4Transition; do
-            if [ -f "${mod}.lean" ]; then
-              echo "Precompiling ${mod}.lean..."
-              LEAN_PATH=build lean -o "build/${mod}.olean" "${mod}.lean"
+          for mod in ShiftedMagma_1_BasicPrimes ShiftedMagma_02_MagmaAtoms RankJump SkewTransport BridgeCliffordSl SlGeneration CohomologicalRankJump Z4Transition; do
+            MOD_PATH=$(find . -name "${mod}.lean" -not -path "./.lake/*" | head -n 1)
+            if [ -n "$MOD_PATH" ]; then
+              echo "Precompiling $MOD_PATH..."
+              LEAN_PATH=build lean -o "build/${mod}.olean" "$MOD_PATH"
             fi
           done
 
@@ -54,4 +55,3 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Total verified:** $COUNT file(s) with zero \`sorry\` or custom \`axiom\`." >> $GITHUB_STEP_SUMMARY
           echo "Successfully verified $COUNT Lean 4 file(s) with zero sorry/axioms."
-
